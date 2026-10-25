@@ -1,0 +1,211 @@
+name: SIRH Intelligent Full CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+permissions:
+  contents: read
+
+jobs:
+
+  # ==========================================
+  # JOB 1: TEST BACKEND (Spring Boot / Java 21)
+  # ==========================================
+  test-backend:
+    name: Test Backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+
+      - name: Test Backend
+        working-directory: backend
+        run: |
+          if [ -f mvnw ]; then
+            chmod +x mvnw
+            ./mvnw clean verify
+          else
+            mvn clean verify
+          fi
+
+
+  # ==========================================
+  # JOB 2: TEST AI SERVICE (Python / FastAPI)
+  # ==========================================
+  test-ai-service:
+    name: Test AI Service
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+
+      - name: Install dependencies
+        working-directory: ai-service
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run AI Service Tests
+        working-directory: ai-service
+        run: python -m pytest
+
+
+  # ==========================================
+  # JOB 3: TEST FRONTEND (React / TypeScript)
+  # ==========================================
+  test-frontend:
+    name: Test Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build Frontend
+        working-directory: frontend
+        run: npm run build
+
+
+  # ==========================================
+  # JOB 4: BUILD AND PUSH DOCKER IMAGES
+  # Runs only after all tests pass.
+  # Does not publish images for pull requests.
+  # ==========================================
+  build-and-push:
+    name: Build and Push Docker Images
+
+    needs:
+      - test-backend
+      - test-ai-service
+      - test-frontend
+
+    if: github.event_name == 'push'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # ------------------------------------------
+      # Build and push Spring Boot backend
+      # ------------------------------------------
+      - name: Build and Push Backend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/sirh-backend:${{ github.sha }}
+
+      # ------------------------------------------
+      # Build and push Python AI service
+      # ------------------------------------------
+      - name: Build and Push AI Service Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ai-service
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/sirh-ai:${{ github.sha }}
+
+      # ------------------------------------------
+      # Build and push React frontend
+      # ------------------------------------------
+      - name: Build and Push Frontend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: |
+            ${{ secrets.DOCKER_USERNAME }}/sirh-frontend:${{ github.sha }}
+
+
+  # ==========================================
+  # JOB 5: DEPLOY TO EC2 USING DOCKER COMPOSE
+  # Deploy only when code is pushed to main.
+  # ==========================================
+  deploy:
+    name: Deploy to EC2
+
+    needs: build-and-push
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    environment: production
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+
+            # Navigate to the project directory on EC2
+            cd /home/ec2-user/sirh-project
+
+            # Select the exact image versions built by this workflow
+            export IMAGE_TAG='${{ github.sha }}'
+            export DOCKERHUB_USERNAME='${{ secrets.DOCKER_USERNAME }}'
+
+            # Download the new application images
+            docker compose pull
+
+            # Restart services using the downloaded images
+            docker compose up -d --remove-orphans
+
+            # Remove unused images to free disk space
+            docker image prune -f
