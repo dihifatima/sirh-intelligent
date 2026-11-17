@@ -42,12 +42,23 @@ jobs:
         run: mvn -B test
 
   # ETAPE 3 : SONARQUBE
-  sonarqube:
+    sonarqube:
     name: 3. Quality (SonarQube)
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # Sonar a besoin de tout l'historique git
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - name: Analyse SonarQube
-        # TODO : necessite les secrets SONAR_TOKEN et SONAR_HOST_URL
-        run: echo "TODO analyse SonarQube de backend"
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=dihifatima
+          -Dsonar.projectKey=dihifatima_sirh-intelligent
