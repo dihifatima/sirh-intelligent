@@ -5,13 +5,37 @@ on:
     branches: [main]
 
 jobs:
-  # ETAPE 4 : DEPLOYMENT (commun a tous les services)
+  # ETAPE 4a : construire et publier les images Docker (GHCR)
+  build-push:
+    name: 4a. Build & push images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend, ai-service, scraper]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connexion à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build + push ${{ matrix.service }}
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/sirh-${{ matrix.service }}:latest
+
+  # ETAPE 4b : déployer sur le serveur
   deployment:
-    name: 4. Deployment
+    name: 4b. Deployment
+    needs: build-push
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build des images Docker
-        run: echo "TODO docker compose build"
-      - name: Deploiement
-        run: echo "TODO deploiement (push GHCR + serveur)"
+      - name: Déploiement
+        run: echo "TODO deploiement sur le serveur"
