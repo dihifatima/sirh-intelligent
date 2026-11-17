@@ -1,0 +1,53 @@
+name: CI - Backend
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/ci-backend.yml'
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  # ETAPE 1 : ANALYSE
+  analyse:
+    name: 1. Analyse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          # cache: maven   # à activer quand pom.xml existe
+      - name: Analyse (lint / compilation)
+        run: echo "TODO mvn -B compile"
+
+  # ETAPE 2 : TESTING
+  test:
+    name: 2. Testing
+    needs: analyse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          # cache: maven   # à activer quand pom.xml existe
+      - name: Tests unitaires
+        run: echo "TODO mvn -B test"
+
+  # ETAPE 3 : SONARQUBE
+  sonarqube:
+    name: 3. Quality (SonarQube)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analyse SonarQube
+        # TODO : necessite les secrets SONAR_TOKEN et SONAR_HOST_URL
+        run: echo "TODO analyse SonarQube de backend"
