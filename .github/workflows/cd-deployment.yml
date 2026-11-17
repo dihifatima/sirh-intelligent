@@ -1,0 +1,17 @@
+name: CD - Deployment
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  # ETAPE 4 : DEPLOYMENT (commun a tous les services)
+  deployment:
+    name: 4. Deployment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build des images Docker
+        run: echo "TODO docker compose build"
+      - name: Deploiement
+        run: echo "TODO deploiement (push GHCR + serveur)"
