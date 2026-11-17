@@ -41,8 +41,8 @@ jobs:
       - name: Tests unitaires
         run: mvn -B test
 
-  # ETAPE 3 : SONARQUBE
-    sonarqube:
+    # ETAPE 3 : SONARQUBE
+  sonarqube:
     name: 3. Quality (SonarQube)
     needs: test
     runs-on: ubuntu-latest
