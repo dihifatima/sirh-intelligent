@@ -24,7 +24,7 @@ jobs:
           java-version: '21'
           # cache: maven   # à activer quand pom.xml existe
       - name: Analyse (lint / compilation)
-        run: echo "TODO mvn -B compile"
+        run: mvn -B compile
 
   # ETAPE 2 : TESTING
   test:
@@ -39,7 +39,7 @@ jobs:
           java-version: '21'
           # cache: maven   # à activer quand pom.xml existe
       - name: Tests unitaires
-        run: echo "TODO mvn -B test"
+        run: mvn -B test
 
   # ETAPE 3 : SONARQUBE
   sonarqube:

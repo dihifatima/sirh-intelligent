@@ -23,7 +23,7 @@ jobs:
           node-version: '20'
           # cache: npm   # à activer quand package-lock.json existe
       - name: Analyse (lint / compilation)
-        run: echo "TODO npm ci && npm run lint"
+        run: npm ci && npm run lint
 
   # ETAPE 2 : TESTING
   test:
@@ -37,7 +37,7 @@ jobs:
           node-version: '20'
           # cache: npm   # à activer quand package-lock.json existe
       - name: Tests unitaires
-        run: echo "TODO npm test"
+        run: npm ci && npm test
 
   # ETAPE 3 : SONARQUBE
   sonarqube:

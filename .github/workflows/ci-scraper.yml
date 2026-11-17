@@ -23,7 +23,7 @@ jobs:
           python-version: '3.11'
           # cache: pip   # à activer quand requirements.txt existe
       - name: Analyse (lint / compilation)
-        run: echo "TODO pip install -r requirements.txt && ruff check ."
+        run: pip install -r requirements.txt && ruff check .
 
   # ETAPE 2 : TESTING
   test:
@@ -37,7 +37,7 @@ jobs:
           python-version: '3.11'
           # cache: pip   # à activer quand requirements.txt existe
       - name: Tests unitaires
-        run: echo "TODO pytest"
+        run: pip install -r requirements.txt && pytest
 
   # ETAPE 3 : SONARQUBE
   sonarqube:
