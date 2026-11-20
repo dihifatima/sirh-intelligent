@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { SearchComposer } from "./search";
-import { Badge, Button, Card, Empty, Field, PageHeader } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Empty, Field, PageHeader } from "@/components/ui";
 import { cities, emptyFilters, knownSkills } from "@/services/matching";
 import type { SearchFilters } from "@/lib/types";
 import { matchCandidates, type CandidateMatchPage, type CandidateMatchRequest, type CandidateMatchResult } from "@/services/candidates-match-api";
@@ -46,10 +46,14 @@ function MatchResultCard({ result }: { result: CandidateMatchResult }) {
   const technologies = technologyEvidence(result);
   const criteria = technical ? Object.keys(technicalLabels) : Object.keys(result.appliedWeights);
   return <article className="talent-row api-match-card">
-    <div className="talent-row-info">
-      <div className="api-match-head"><div><h3>{result.name || "Nom non extrait"}</h3>
-        <p>{title || "Intitulé professionnel non renseigné"} · {result.city || "Ville non renseignée"}</p></div>
-        <strong className="api-match-score">{percent(result.score)}</strong></div>
+    <div className="api-match-content">
+      <div className="api-match-head"><Avatar name={result.name || "?"} color="blue" />
+        <div className="api-match-identity"><h3>{result.name || "Nom non extrait"}</h3>
+          <p className="api-match-title">{title || "Intitulé professionnel non renseigné"}</p>
+          <p className="api-match-city">{result.city || "Ville non renseignée"}</p></div>
+        <div className="api-match-score" role="img" aria-label={`Score de correspondance : ${percent(result.score)}`}
+          style={{ background: `conic-gradient(#1679c8 ${Math.max(0, Math.min(1, Number.isFinite(result.score) ? result.score : 0)) * 360}deg, #e3edf7 0deg)` }}>
+          <span><strong>{percent(result.score)}</strong><small>match</small></span></div></div>
       {technical ? <>
         <div className="api-match-technologies" aria-label="Technologies demandées">{technologies.map((technology) =>
           <Badge key={technology.name.toLocaleLowerCase("fr-FR")} tone={technology.attested ? "green" : "gray"}>
@@ -74,12 +78,13 @@ function MatchResultCard({ result }: { result: CandidateMatchResult }) {
       <p className="api-match-summary">{technical
         ? `${technologies.filter((item) => item.attested).length} technologie${technologies.filter((item) => item.attested).length === 1 ? "" : "s"} demandée${technologies.filter((item) => item.attested).length === 1 ? "" : "s"} attestée${technologies.filter((item) => item.attested).length === 1 ? "" : "s"} dans le CV.`
         : "Classement selon les critères appliqués ; le sous-score sémantique est normalisé de 0 à 1."}</p>
-      <details className="api-match-details"><summary>Voir les preuves et explications</summary><ul>{result.explanations.map((explanation, index) =>
+    </div>
+    <div className="api-match-footer"><details className="api-match-details"><summary>Voir les preuves et explications</summary><ul>{result.explanations.map((explanation, index) =>
         <li key={index}>{explanation.startsWith("Similarité cosinus brute :")
           ? "Similarité vectorielle prise en compte dans le score normalisé." : explanation}</li>)}</ul>
         {result.missingPreferredSkills.length > 0 && <p>Compétences préférées sans preuve : {result.missingPreferredSkills.join(", ")}</p>}
       </details>
-    </div><Link className="text-link" href={`/app/talents/${result.id}`}>Voir le profil</Link>
+      <Link className="text-link" href={`/app/talents/${result.id}`}>Voir le profil</Link></div>
   </article>;
 }
 export function ApiSearchPage({ initialQuery = "", initialFilters }: { initialQuery?: string; initialFilters?: SearchFilters }) {
@@ -103,7 +108,7 @@ export function ApiSearchPage({ initialQuery = "", initialFilters }: { initialQu
     if (!query.trim()) { setError("Décrivez le profil recherché avant de lancer la recherche."); return; }
     setError(""); setResults(null); setLoading(true); setPage(0); setSubmitted(toMatchRequest(query, filters));
   }
-  return <>
+  return <div className="intelligent-search-page">
     <PageHeader eyebrow="DE LA RECHERCHE À LA RENCONTRE" title="Trouvez les talents qui vous correspondent."
       description="Exprimez votre besoin. Explorez les profils. Comprenez chaque correspondance." />
     <SearchComposer value={query} onChange={setQuery} onSubmit={run} busy={loading} />
@@ -120,12 +125,12 @@ export function ApiSearchPage({ initialQuery = "", initialFilters }: { initialQu
     </div>
     {error && <p role="alert" className="form-error">{error}</p>}
     {loading && <p role="status">Recherche des candidats…</p>}
-    {!loading && results && <Card>
+    {!loading && results && <Card className="api-search-panel">
       <div className="results-caption"><strong>{results.totalElements} talent{results.totalElements === 1 ? "" : "s"} trouvé{results.totalElements === 1 ? "" : "s"}</strong><span>Score de correspondance calculé, sans valeur de probabilité de recrutement.</span></div>
       {results.content.length === 0 && <Empty title="Aucun profil pour cette recherche" description="Modifiez la question ou les filtres explicites." />}
       <div className="results-list api-match-results">{results.content.map((result) => <MatchResultCard result={result} key={result.id} />)}</div>
       {results.totalPages > 1 && <div className="flex-between"><Button variant="secondary" disabled={page === 0 || loading} onClick={() => { setLoading(true); setPage(page - 1); }}>Précédent</Button>
         <span>Page {page + 1} / {results.totalPages}</span><Button variant="secondary" disabled={page + 1 >= results.totalPages || loading} onClick={() => { setLoading(true); setPage(page + 1); }}>Suivant</Button></div>}
     </Card>}
-  </>;
+  </div>;
 }

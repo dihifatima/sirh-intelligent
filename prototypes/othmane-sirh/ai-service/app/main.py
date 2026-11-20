@@ -127,6 +127,16 @@ def period_from_source(line: str) -> tuple[str | None, str | None]:
 
 
 def source_title(line: str) -> str:
+    parts = [part.strip() for part in line.split("|")]
+    if len(parts) > 1:
+        def date_part(part: str) -> bool:
+            if not period_from_source(part)[0]:
+                return False
+            remainder = re.sub(rf"\b(?:{DATE_TOKEN})\b", "", fold(part))
+            return not re.sub(r"[\s\-–—→()./]|\bpresent\b|\ben cours\b", "", remainder)
+        titles = [part for part in parts if part and not date_part(part)]
+        if titles and any(date_part(part) for part in parts):
+            return titles[0]
     plain = fold(line)
     match = re.search(rf"\b(?:{MONTH_WORDS})\s+\d{{4}}\b|\b\d{{2}}/\d{{4}}\b", plain)
     return line[:match.start()].strip(" -–—") if match else line.strip()
@@ -437,11 +447,23 @@ def identity_from_blocks(extraction: Extraction, blocks: list[TextBlock]) -> dic
     values = extraction.identity.model_dump()
     proofs = {}
     first_page = [block for block in blocks if block.page == 1]
-    for block in first_page[:6]:
-        candidate = block.text.strip()
-        if ("name" not in proofs and 2 <= len(candidate.split()) <= 5 and len(candidate) <= 60
-                and re.fullmatch(r"[A-ZÀ-Ý][A-ZÀ-Ý'’ -]+", candidate)
-                and "CV" not in candidate.split()):
+    email_block = next((index for index, block in enumerate(first_page[:6])
+                        if re.search(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", block.text)), None)
+    email_local = (first_page[email_block].text.split("@", 1)[0].split()[-1].lower()
+                   if email_block is not None else "")
+    for index, block in enumerate(first_page[:6]):
+        candidate = re.sub(r"^(?:nom(?: complet)?|name)\s*:\s*", "", block.text.strip(), flags=re.I)
+        labeled = candidate != block.text.strip()
+        words = candidate.split()
+        uppercase = bool(re.fullmatch(r"[A-ZÀ-Ý][A-ZÀ-Ý'’ -]+", candidate))
+        titlecase = bool(re.fullmatch(r"[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]*(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]*){1,4}", candidate))
+        local_parts = [part for part in re.split(r"[._+-]+", fold(email_local)) if part]
+        corroborated = (email_block is not None and index < email_block and words
+                        and fold(words[0]) in local_parts
+                        and (fold(words[-1]) in local_parts or len(words) >= 3))
+        if ("name" not in proofs and 2 <= len(words) <= 5 and len(candidate) <= 60
+                and not candidate.upper().startswith("CV ")
+                and (uppercase or (titlecase and (labeled or corroborated)))):
             values["name"] = candidate
             proofs["name"] = EventSource(page=block.page, block=block.block, evidence=block.text)
     for block in first_page:
@@ -507,9 +529,9 @@ def reconcile_source_blocks(extraction: Extraction, segments: list[str]) -> None
                 position = next((i for i, line in enumerate(lines) if title_in_block(event.title, line) and re.search(r"\b(?:19|20)\d{2}\b", line)), None)
                 if position is None:
                     position = next((i for i, line in enumerate(lines) if match_key(line) == match_key(event.title)), None)
-                if position is None or position + 1 >= len(lines):
+                if position is None:
                     continue
-                candidate = lines[position + 1]
+                candidate = lines[position + 1] if position + 1 < len(lines) else ""
                 if field == "projects":
                     candidate = re.sub(r"^Projet (?:académique|de licence)\s*-\s*", "", candidate, flags=re.I)
                 changes = {}
@@ -517,7 +539,13 @@ def reconcile_source_blocks(extraction: Extraction, segments: list[str]) -> None
                     complete = source_title(lines[position])
                     if title_in_block(event.title, complete) or title_in_block(complete, event.title):
                         changes["title"] = complete
-                if fold(candidate) in fold(event.evidence) and not re.fullmatch(r"[A-ZÀ-Ý\s]+", candidate):
+                descriptive_project_line = field == "projects" and candidate.endswith(".") and not period_from_source(candidate)[0]
+                if descriptive_project_line:
+                    changes["description"] = candidate
+                    changes["evidence"] = "\n".join(lines[position:position + 2])
+                    if event.organization and match_key(event.organization) == match_key(candidate):
+                        changes["organization"] = None
+                elif candidate and fold(candidate) in fold(event.evidence) and not re.fullmatch(r"[A-ZÀ-Ý\s]+", candidate):
                     changes["organization"] = candidate
                 description_lines = []
                 other_titles = [item.title for category in ("education", "internships", "experience", "projects", "certifications")

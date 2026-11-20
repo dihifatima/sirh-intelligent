@@ -1,15 +1,20 @@
+import asyncio
 import json
+from io import BytesIO
 from pathlib import Path
 
 import fitz
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from fastapi import UploadFile
+from starlette.datastructures import Headers
 
 from app.main import (MAX_OLLAMA_TEXT_CHARS, app, column_segments, pdf_text, normalized_date,
                       reconcile_source_blocks, identity_from_blocks, event_sources_from_blocks,
                       remove_resolved_date_warnings, Extraction, Entry, Identity, title_in_block,
-                      stage_section, validate_grounding)
+                      stage_section, validate_grounding, TextBlock, source_title)
+from app.main import extract_pdf
 
 
 def make_pdf(pages: list[str]) -> bytes:
@@ -352,3 +357,98 @@ def test_resolved_date_warning_is_removed():
                                       "education[0]: date inconnue normalisée à null"])
     remove_resolved_date_warnings(extraction)
     assert extraction.warnings == []
+
+
+@pytest.mark.parametrize("filename,expected", [
+    ("cv-alice-fictif.pdf", "Alice Martin"),
+    ("cv-bilal-fictif.pdf", "Bilal Mansouri"),
+    ("cv-nora-deux-colonnes.pdf", "Nora El Amrani"),
+    ("cv-reference-ten-events.pdf", "YASMINE EL AMRANI"),
+])
+def test_pdf_header_name_has_exact_block_proof(filename, expected):
+    _, blocks, _, _ = pdf_text((Path("../tests/fixtures") / filename).read_bytes())
+    extraction = Extraction(identity=Identity(name=None, email=None, phone=None, location=None),
+                            education=[], internships=[], experience=[], projects=[], certifications=[], skills=[])
+    proofs = identity_from_blocks(extraction, blocks)
+    assert extraction.identity.name == expected
+    source = proofs["name"]
+    assert source.evidence == next(block.text for block in blocks if (block.page, block.block) == (source.page, source.block))
+    assert expected in source.evidence
+
+
+def test_uncertain_header_is_not_a_name():
+    blocks = [TextBlock(page=1, block=1, text="Data Engineer"),
+              TextBlock(page=1, block=2, text="contact@example.test")]
+    extraction = Extraction(identity=Identity(name=None, email=None, phone=None, location=None),
+                            education=[], internships=[], experience=[], projects=[], certifications=[], skills=[])
+    proofs = identity_from_blocks(extraction, blocks)
+    assert extraction.identity.name is None
+    assert "name" not in proofs
+    labeled = [TextBlock(page=1, block=1, text="Nom : Jeanne Dupont")]
+    assert identity_from_blocks(extraction, labeled)["name"].block == 1
+    assert extraction.identity.name == "Jeanne Dupont"
+
+
+@pytest.mark.parametrize("filename", ["cv-alice-fictif.pdf", "cv-bilal-fictif.pdf"])
+def test_pdf_project_date_title_description_and_provenance(filename):
+    data = (Path("../tests/fixtures") / filename).read_bytes()
+    text, blocks, _, _ = pdf_text(data)
+    heading = next(block for block in blocks if ("Portail RH" in block.text if filename.startswith("cv-alice")
+                                                 else block.text.startswith("2023 |")))
+    description = next(block.text for block in blocks if block.block == heading.block + 1)
+    raw = {"identity": {}, "education": [], "internships": [], "experience": [],
+           "projects": [{"title": heading.text, "organization": description,
+                         "start_date": None, "end_date": None,
+                         "evidence": heading.text + "\n" + description}],
+           "certifications": [], "skills": []}
+    extraction = validate_grounding(raw, text)
+    reconcile_source_blocks(extraction, column_segments(data, blocks))
+    identity_sources = identity_from_blocks(extraction, blocks)
+    sources = event_sources_from_blocks(extraction, blocks)
+    project = extraction.projects[0]
+    assert project.title == heading.text.split("|", 1)[1].strip()
+    assert (project.start_date, project.end_date) == (("2024-02", "2024-06") if filename.startswith("cv-alice") else ("2023", None))
+    assert project.description == description
+    assert project.organization is None
+    assert extraction.identity.name == ("Alice Martin" if filename.startswith("cv-alice") else "Bilal Mansouri")
+    assert identity_sources["name"].evidence == blocks[0].text
+    assert sources["projects"][0].model_dump() == {"page": heading.page, "block": heading.block, "evidence": heading.text}
+    assert source_title("Portail RH | 2024-02 - 2024-06") == "Portail RH"
+    assert source_title("Projet 2024 | Université") == "Projet 2024 | Université"
+
+
+def test_project_title_and_period_on_final_source_line():
+    line = "2024-02 - 2024-06 | Portail RH"
+    extraction = Extraction(identity=Identity(name=None, email=None, phone=None, location=None),
+                            education=[], internships=[], experience=[], certifications=[], skills=[],
+                            projects=[Entry(title=line, organization=None, start_date=None,
+                                            end_date=None, evidence=line)])
+    reconcile_source_blocks(extraction, [line])
+    assert (extraction.projects[0].title, extraction.projects[0].start_date,
+            extraction.projects[0].end_date) == ("Portail RH", "2024-02", "2024-06")
+
+
+@pytest.mark.parametrize("filename", ["cv-alice-fictif.pdf", "cv-bilal-fictif.pdf"])
+def test_extract_pdf_pipeline_with_simulated_ollama_keeps_name_and_project(monkeypatch, filename):
+    data = (Path("../tests/fixtures") / filename).read_bytes()
+    _, blocks, _, _ = pdf_text(data)
+    heading = next(block for block in blocks if ("Portail RH" in block.text if filename.startswith("cv-alice")
+                                                 else block.text.startswith("2023 |")))
+
+    async def fake_post(self, url, **kwargs):
+        result = {"education": [], "internships": [], "experience": [],
+                  "projects": [{"title": heading.text, "organization": None,
+                                "start_date": None, "end_date": None}],
+                  "certifications": [], "skills": []}
+        return httpx.Response(200, json={"message": {"content": json.dumps(result)}},
+                              request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", fake_post)
+    upload = UploadFile(file=BytesIO(data), filename=filename,
+                        headers=Headers({"content-type": "application/pdf"}))
+    body = asyncio.run(extract_pdf(upload))
+    project = body.extraction.projects[0]
+    assert body.extraction.identity.name == ("Alice Martin" if filename.startswith("cv-alice") else "Bilal Mansouri")
+    assert project.title == heading.text.split("|", 1)[1].strip()
+    assert project.description == next(block.text for block in blocks if block.block == heading.block + 1)
+    assert (body.event_sources["projects"][0].page, body.event_sources["projects"][0].block) == (heading.page, heading.block)

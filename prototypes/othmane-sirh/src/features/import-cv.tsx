@@ -335,7 +335,8 @@ function DemoImportCVPage({ candidateId }: { candidateId?: string } = {}) {
           </li>
         ))}
       </ol>
-      <Card>
+      <Card className="import-surface">
+        <p className="import-kicker">{step === 0 ? "01 / DOCUMENT" : step === 1 ? "02 / VÉRIFICATION FACULTATIVE" : "03 / PARCOURS"}</p>
         <h2 className="import-step-heading" ref={heading} tabIndex={-1}>
           {
             [
@@ -390,14 +391,14 @@ function DemoImportCVPage({ candidateId }: { candidateId?: string } = {}) {
                     void upload(Array.from(e.dataTransfer.files));
                   }}
                 >
-                  <Upload size={32} className="text-blue" />
+                  <span className="import-upload-icon" aria-hidden="true"><Upload size={29} /></span>
                   <h3>
                     {file
                       ? "Document prêt à être vérifié"
                       : "Déposez votre CV PDF ici"}
                   </h3>
                   <p className="muted small">
-                    Un fichier PDF, 5 Mo et 30 pages maximum. Le document est
+                    Glissez le fichier ici ou cliquez pour le choisir · PDF, 5 Mo et 30 pages maximum. Le document est
                     analysé par le serveur de cette application, sans service
                     externe.
                   </p>
@@ -429,11 +430,11 @@ function DemoImportCVPage({ candidateId }: { candidateId?: string } = {}) {
                 </p>
                 {url && (
                   <>
-                    <iframe
+                    <div className="import-preview"><div className="import-preview-heading"><FileText size={17} aria-hidden="true" /><strong>Aperçu du document sélectionné</strong></div><iframe
                       src={url}
                       title="Aperçu du CV PDF importé"
                       className="import-pdf"
-                    />
+                    /></div>
                     <p className="small muted">
                       Si le lecteur PDF est indisponible :{" "}
                       <a

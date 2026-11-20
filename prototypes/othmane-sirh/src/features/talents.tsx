@@ -569,19 +569,16 @@ function DemoTalentsPage({ initialQuery }: { initialQuery: string }) {
           : profileStatus(c) === status)),
   );
   return (
-    <>
+    <div className="demo-talents-page">
       <PageHeader
         eyebrow="VOTRE VIVIER DE COMPÉTENCES"
         title="La base de talents"
-        description="Tous les parcours, toutes les compétences. Votre prochain talent est ici."
+        description="Explorez les profils de démonstration et leurs parcours."
         action={
-          <ActionLink href={`/app/recherche`}>
-            <Search size={17} />
-            Recherche intelligente
-          </ActionLink>
+          <div className="directory-heading-actions"><span className="directory-total"><strong>{data.candidates.length}</strong><span>profils</span></span><ActionLink href={`/app/recherche`}><Search size={17} />Recherche intelligente</ActionLink></div>
         }
       />
-      <Card>
+      <Card className="directory-surface">
         <div className="filter-toolbar">
           <div className="input-with-icon">
             <Search size={17} />
@@ -667,14 +664,7 @@ function DemoTalentsPage({ initialQuery }: { initialQuery: string }) {
         <div className="talent-grid">
           {candidates.map((c) => (
             <article className="talent-card" key={c.id}>
-              <div className="flex-between">
-                <Avatar name={c.name} color={c.color} />
-                <Badge tone={c.availability === "Immédiate" ? "green" : "gray"}>
-                  {c.availability}
-                </Badge>
-              </div>
-              <h3>{c.name || "Nom non extrait"}</h3>
-              <p>{c.title || "Titre non extrait"}</p>
+              <div className="directory-card-head"><Avatar name={c.name} color={c.color} /><div className="directory-identity"><h3>{c.name || "Nom non extrait"}</h3><p>{c.title || "Titre non extrait"}</p></div><Badge tone={c.availability === "Immédiate" ? "green" : "gray"}>{c.availability}</Badge></div>
               <div className="talent-meta">
                 <span>
                   <MapPin size={13} />
@@ -687,7 +677,7 @@ function DemoTalentsPage({ initialQuery }: { initialQuery: string }) {
                 </span>
               </div>
               <div className="skill-list">
-                {c.skills.slice(0, 4).map((skill) => (
+                {uniqueDisplaySkills(c.skills).slice(0, 4).map((skill) => (
                   <Badge key={skill} tone="blue">
                     {skill}
                   </Badge>
@@ -723,7 +713,7 @@ function DemoTalentsPage({ initialQuery }: { initialQuery: string }) {
           />
         )}
       </Card>
-    </>
+    </div>
   );
 }
 export function TalentPage({

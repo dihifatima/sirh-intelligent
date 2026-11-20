@@ -521,3 +521,217 @@
   color: #1957c5;
   font-size: 13px;
 }
+
+/* Présentation propre à la page Importer un CV. */
+:is(.api-import-page, .cv-import) {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 4px 0 38px;
+}
+:is(.api-import-page, .cv-import) > .page-heading {
+  margin: 2px 0 22px;
+}
+:is(.api-import-page, .cv-import) > .page-heading h1 {
+  color: var(--navy);
+  font-size: clamp(29px, 3.3vw, 43px);
+  line-height: 1.1;
+  letter-spacing: -.047em;
+}
+:is(.api-import-page, .cv-import) > .page-heading .eyebrow {
+  color: #126b93;
+  font-weight: 750;
+  letter-spacing: .15em;
+}
+:is(.api-import-page, .cv-import) > .page-heading .page-description {
+  max-width: 680px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+:is(.api-import-page, .cv-import) .import-progress {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+}
+:is(.api-import-page, .cv-import) .import-progress li {
+  min-width: 0;
+  min-height: 56px;
+  padding: 11px 16px;
+  border: 1px solid #e0e9f3;
+  border-radius: 13px;
+  color: #59718a;
+  background: #fff;
+  box-shadow: 0 5px 17px #173c6808;
+  font-weight: 650;
+}
+:is(.api-import-page, .cv-import) .import-progress li[aria-current="step"] {
+  border-color: #8cc8ea;
+  color: #124d86;
+  background: linear-gradient(115deg, #f0f8ff, #f3fcff);
+  box-shadow: 0 7px 22px #126da414;
+}
+:is(.api-import-page, .cv-import) .import-progress li[aria-current="step"] span {
+  color: #fff;
+  background: linear-gradient(135deg, #1554a0, #168db5);
+}
+:is(.api-import-page, .cv-import) .import-surface {
+  position: relative;
+  min-width: 0;
+  padding: clamp(22px, 3.4vw, 40px);
+  border: 1px solid #dbe8f4;
+  border-radius: 22px;
+  background: radial-gradient(circle at 100% 0, #e6faff 0, transparent 29%), #fff;
+  box-shadow: 0 18px 48px #193f6c0d, inset 0 1px #fff;
+}
+:is(.api-import-page, .cv-import) .import-kicker {
+  margin: 0 0 8px;
+  color: #167598;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .18em;
+}
+:is(.api-import-page, .cv-import) .import-surface-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+:is(.api-import-page, .cv-import) .import-step-heading {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-size: clamp(20px, 2vw, 27px);
+  letter-spacing: -.035em;
+}
+.cv-import .import-step-heading { margin-bottom: 23px; }
+.api-import-page .import-surface-heading .import-step-heading { margin-bottom: 6px; }
+:is(.api-import-page, .cv-import) .import-heading-icon,
+:is(.api-import-page, .cv-import) .import-upload-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #12649e;
+  background: linear-gradient(145deg, #e2f7ff, #e9efff);
+  box-shadow: inset 0 1px #fff, 0 8px 22px #0f639c15;
+}
+.api-import-page .import-heading-icon { width: 48px; height: 48px; border-radius: 15px; }
+:is(.api-import-page, .cv-import) .import-upload {
+  position: relative;
+  min-width: 0;
+  min-height: 246px;
+  padding: 29px 20px;
+  gap: 9px;
+  border: 2px dashed #a5cbe5;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 0, #e3f6ff, transparent 58%), linear-gradient(135deg, #f6faff, #f9fdff);
+  transition: border-color .2s, background .2s, box-shadow .2s, transform .2s;
+}
+:is(.api-import-page, .cv-import) .import-upload:hover,
+:is(.api-import-page, .cv-import) .import-upload.dragging,
+:is(.api-import-page, .cv-import) .import-upload:focus-within {
+  border-color: #3b9bd0;
+  background: #eff9ff;
+  box-shadow: 0 10px 28px #1977ab16;
+}
+:is(.api-import-page, .cv-import) .import-upload-icon {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 4px;
+  border-radius: 17px;
+}
+:is(.api-import-page, .cv-import) .import-upload h3 {
+  color: var(--navy);
+  font-size: clamp(17px, 1.7vw, 21px);
+  letter-spacing: -.025em;
+}
+:is(.api-import-page, .cv-import) .import-upload > p.muted {
+  max-width: 520px;
+  line-height: 1.5;
+}
+.cv-import .import-upload .field { margin-top: 5px; }
+.cv-import .import-upload input[type="file"] { max-width: min(100%, 310px); }
+:is(.api-import-page, .cv-import) .import-document-name {
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #c9e2f1;
+  border-radius: 9px;
+  color: #165984;
+  background: #fff;
+  font-size: 12px;
+  box-shadow: 0 4px 12px #1b63900c;
+}
+:is(.api-import-page, .cv-import) .import-preview {
+  min-width: 0;
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid #dbe8f4;
+  border-radius: 14px;
+  background: #f8fbfe;
+}
+:is(.api-import-page, .cv-import) .import-preview-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px;
+  color: #244a70;
+  font-size: 12px;
+}
+:is(.api-import-page, .cv-import) .import-preview .import-pdf {
+  display: block;
+  height: 420px;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #dbe8f4;
+  border-radius: 0;
+}
+:is(.api-import-page, .cv-import) .import-navigation {
+  align-items: center;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-color: #e4edf5;
+}
+:is(.api-import-page, .cv-import) .import-navigation .btn-primary {
+  min-height: 43px;
+  padding: 0 20px;
+  border-radius: 10px;
+  box-shadow: 0 9px 19px #1e60b626;
+}
+.api-import-page .api-import-status {
+  align-items: flex-start;
+  gap: 12px;
+  margin: 21px 0 0;
+  padding: 17px 18px;
+  border-color: #b7daee;
+  border-radius: 12px;
+  color: #174e79;
+  background: #f0f9ff;
+}
+.api-import-page .api-import-status strong { display: block; margin-bottom: 3px; font-size: 13px; }
+.api-import-page .api-import-status-failed { border-color: #e7a8a8; background: #fff5f5; color: #9a2929; }
+.api-import-page .import-status-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 28px; }
+.api-import-page .import-assurance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.api-import-page .import-assurance > div { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: start; column-gap: 9px; padding: 15px 16px; border: 1px solid #e3ebf4; border-radius: 12px; background: #fff; }
+.api-import-page .import-assurance span { grid-row: span 2; color: #1984aa; font-size: 11px; font-weight: 800; }
+.api-import-page .import-assurance strong { color: #244a70; font-size: 12px; }
+.api-import-page .import-assurance p { margin: 3px 0 0; color: #667d94; font-size: 11px; line-height: 1.4; }
+.cv-import .import-review-summary { border-color: #cde3f1; background: linear-gradient(120deg, #f0f8ff, #f8fdff); }
+.cv-import .career-path { padding: 18px; border: 1px solid #dbe8f4; border-radius: 17px; background: #fff; box-shadow: 0 10px 28px #193f6c0b; }
+.cv-import .career-route { background: linear-gradient(180deg, #f4faff, #fff); }
+.cv-import .career-detail-panel { border-color: #cddfed; background: #f5faff; }
+.cv-import .analysis-technical { padding: 15px 17px; border: 1px solid #e1ebf4; border-radius: 11px; background: #fbfdff; }
+.cv-import .import-success { border: 1px solid #dbe8f4; border-radius: 20px; box-shadow: 0 16px 38px #193f6c0d; }
+@media (max-width: 680px) {
+  :is(.api-import-page, .cv-import) .import-surface { padding: 22px 16px; border-radius: 17px; }
+  :is(.api-import-page, .cv-import) .import-progress { gap: 7px; }
+  :is(.api-import-page, .cv-import) .import-progress li { min-height: 53px; padding: 9px; font-size: 11px; }
+  :is(.api-import-page, .cv-import) .import-upload { min-height: 224px; padding: 22px 12px; }
+  :is(.api-import-page, .cv-import) .import-preview .import-pdf { height: 330px; }
+  .api-import-page .import-assurance { grid-template-columns: 1fr; gap: 8px; }
+  :is(.api-import-page, .cv-import) .import-navigation { gap: 10px; }
+  :is(.api-import-page, .cv-import) .import-navigation .btn { flex: 1 1 100%; justify-content: center; }
+  .cv-import .career-path { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.api-import-page, .cv-import) .import-upload { transition: none; }
+}

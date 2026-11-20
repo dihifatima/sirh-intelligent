@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, MapPin, Search } from "lucide-react";
 import { TalentDetail } from "@/features/talents";
 import { Avatar, Badge, Button, Card, Empty, PageHeader } from "@/components/ui";
 import { getCandidate, getCandidates, toCareerEvents, type CandidatePage, type CandidateProfile } from "@/services/candidates-api";
 import type { Candidate, Match, Role } from "@/lib/types";
+import { normalize } from "@/lib/utils";
 
 export const apiCandidatesEnabled = process.env.NEXT_PUBLIC_CANDIDATES_MODE === "api";
 
@@ -29,7 +30,7 @@ export function toDisplayCandidate(profile: CandidateProfile): Candidate {
   const events = toCareerEvents(profile);
   return {
     id: `api-${profile.id}`, name: profile.name ?? "", email: profile.email ?? "", city: profile.city ?? "",
-    title: "", years: 0, experienceYearsKnown: false, skills: profile.skills.map((skill) => skill.name),
+    title: professionalTitle(profile) ?? "", years: 0, experienceYearsKnown: false, skills: profile.skills.map((skill) => skill.name),
     availability: "Non renseignée", contract: "", mode: "", bio: "", languages: [],
     education: profile.events.filter((event) => event.type === "EDUCATION").map((event) => event.title).join(" · "),
     experiences: profile.events.filter((event) => event.type === "EXPERIENCE" || event.type === "INTERNSHIP")
@@ -45,7 +46,10 @@ export function ApiTalentsPage() {
   const [data, setData] = useState<CandidatePage | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [details, setDetails] = useState<Record<number, { title: string | null; skills: string[] }>>({});
+  const [retry, setRetry] = useState(0);
+  const [query, setQuery] = useState("");
+  const [city, setCity] = useState("");
+  const [details, setDetails] = useState<Record<number, { title: string | null; skills: string[]; experienceCount: number }>>({});
   useEffect(() => {
     let active = true;
     getCandidates(page).then((value) => {
@@ -53,38 +57,48 @@ export function ApiTalentsPage() {
       return Promise.allSettled(value.content.map((candidate) => getCandidate(candidate.id)));
     }).then((profiles) => {
       if (!active) return;
-      const next: Record<number, { title: string | null; skills: string[] }> = {};
+      const next: Record<number, { title: string | null; skills: string[]; experienceCount: number }> = {};
       for (const profile of profiles) if (profile.status === "fulfilled") {
-        next[profile.value.id] = { title: professionalTitle(profile.value), skills: displaySkills(profile.value) };
+        next[profile.value.id] = { title: professionalTitle(profile.value), skills: displaySkills(profile.value),
+          experienceCount: profile.value.events.filter((event) => event.type === "EXPERIENCE").length };
       }
       setDetails(next);
     })
       .catch(() => { if (active) { setData(null); setError("Impossible de charger les candidats. Réessayez plus tard."); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page]);
+  }, [page, retry]);
+  const pageCandidates = data?.content ?? [];
+  const cities = [...new Set(pageCandidates.map((candidate) => candidate.city).filter((value): value is string => !!value))].sort((a, b) => a.localeCompare(b, "fr"));
+  const visibleCandidates = pageCandidates.filter((candidate) => {
+    const detail = details[candidate.id];
+    return (!city || normalize(candidate.city ?? "") === normalize(city)) &&
+      (!query || normalize([candidate.name, candidate.city, detail?.title, ...(detail?.skills ?? [])].filter(Boolean).join(" ")).includes(normalize(query)));
+  });
   return <div className="api-talents-page">
     <PageHeader eyebrow="VOTRE VIVIER DE COMPÉTENCES" title="La base de talents"
-      description="Tous les parcours, toutes les compétences. Votre prochain talent est ici." />
-    <Card>
-      <div className="results-caption"><strong>{data?.totalElements ?? 0} talent{data?.totalElements === 1 ? "" : "s"}</strong><span>Profils enregistrés</span></div>
-      {loading && <p role="status">Chargement des candidats…</p>}
-      {error && <p role="alert">{error}</p>}
+      description="Explorez les profils enregistrés et ouvrez leur parcours documenté."
+      action={<div className="directory-heading-actions"><span className="directory-total"><strong>{loading ? "…" : data?.totalElements ?? 0}</strong><span>profils</span></span><Link className="btn btn-primary" href="/app/recherche"><Search size={16} /> Recherche intelligente</Link></div>} />
+    <Card className="directory-surface">
+      <div className="directory-toolbar"><label className="directory-search"><Search size={18} aria-hidden="true" /><span className="sr-only">Filtrer les talents sur cette page</span><input aria-label="Filtrer les talents sur cette page" placeholder="Nom, métier ou compétence sur cette page…" value={query} onChange={(event) => setQuery(event.target.value)} /></label><label className="directory-city"><span>Localisation</span><select aria-label="Filtrer par ville sur cette page" value={city} onChange={(event) => setCity(event.target.value)}><option value="">Toutes les villes</option>{cities.map((value) => <option key={value}>{value}</option>)}</select></label></div>
+      <div className="results-caption"><strong>{query || city ? `${visibleCandidates.length} profil${visibleCandidates.length === 1 ? "" : "s"} sur cette page` : `${data?.totalElements ?? 0} profil${data?.totalElements === 1 ? "" : "s"}`}</strong><span>{data && data.totalPages > 1 ? `Page ${page + 1} sur ${data.totalPages} · ` : ""}Parcours et preuves consultables sur chaque fiche</span></div>
+      {loading && <div className="directory-state" role="status"><span className="directory-state-icon"><Search size={21} /></span><strong>Chargement des candidats…</strong><p>Les profils enregistrés arrivent.</p></div>}
+      {error && <div className="directory-state directory-state-error" role="alert"><strong>Base de talents indisponible</strong><p>{error}</p><Button variant="secondary" onClick={() => { setLoading(true); setRetry((value) => value + 1); }}>Réessayer</Button></div>}
       {!loading && !error && data?.content.length === 0 && <Empty title="Aucun candidat enregistré" description="La base de candidats est vide." />}
+      {!loading && !error && !!data?.content.length && !visibleCandidates.length && <Empty title="Aucun profil sur cette page" description="Essayez un autre nom, métier, compétence ou une autre ville." action={<Button variant="secondary" onClick={() => { setQuery(""); setCity(""); }}>Effacer les filtres</Button>} />}
       <div className="talent-grid">
-        {data?.content.map((candidate) => <article className="talent-card" key={candidate.id}>
-          <div className="flex-between"><Avatar name={candidate.name ?? ""} color="blue" /><Badge>{candidate.eventCount} événement{candidate.eventCount === 1 ? "" : "s"}</Badge></div>
-          <h3>{candidate.name || "Nom non extrait"}</h3><p>{details[candidate.id]?.title || "Intitulé professionnel non renseigné"}</p>
-          <div className="talent-meta"><span><MapPin size={13} />{candidate.city || "Localisation non extraite"}</span></div>
-          {!!details[candidate.id]?.skills.length && <div className="skill-list">{details[candidate.id].skills.slice(0, 3).map((skill) =>
+        {!loading && !error && visibleCandidates.map((candidate) => <article className="talent-card" key={candidate.id}>
+          <div className="directory-card-head"><Avatar name={candidate.name ?? ""} color="blue" /><div className="directory-identity"><h3>{candidate.name || "Nom non extrait"}</h3><p>{details[candidate.id]?.title || "Intitulé professionnel non renseigné"}</p></div><Badge>{candidate.eventCount} étape{candidate.eventCount === 1 ? "" : "s"}</Badge></div>
+          <div className="talent-meta"><span><MapPin size={14} />{candidate.city || "Localisation non extraite"}</span><span><BriefcaseBusiness size={14} />{details[candidate.id] ? `${details[candidate.id].experienceCount} emploi${details[candidate.id].experienceCount === 1 ? "" : "s"} documenté${details[candidate.id].experienceCount === 1 ? "" : "s"}` : "Expérience à consulter"}</span></div>
+          {!!details[candidate.id]?.skills.length && <div className="skill-list">{details[candidate.id].skills.slice(0, 4).map((skill) =>
             <Badge key={skill.toLocaleLowerCase("fr-FR")} tone="blue">{skill}</Badge>)}
-            {details[candidate.id].skills.length > 3 && <Badge>+{details[candidate.id].skills.length - 3}</Badge>}</div>}
+            {details[candidate.id].skills.length > 4 && <Badge>+{details[candidate.id].skills.length - 4}</Badge>}</div>}
           <div className="talent-card-footer"><span>Profil enregistré</span>
             <Link className="text-link" href={`/app/talents/${candidate.id}`}>Voir le profil <ArrowRight size={14} /></Link>
           </div>
         </article>)}
       </div>
-      {!loading && !error && data && data.totalPages > 1 && <div className="flex-between">
+      {!loading && !error && data && data.totalPages > 1 && <div className="directory-pagination">
         <Button variant="secondary" onClick={() => { setLoading(true); setPage(page - 1); }} disabled={page === 0}>Précédent</Button>
         <span>Page {page + 1} / {data.totalPages}</span>
         <Button variant="secondary" onClick={() => { setLoading(true); setPage(page + 1); }} disabled={page + 1 >= data.totalPages}>Suivant</Button>

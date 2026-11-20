@@ -255,7 +255,7 @@ function DemoSearchPage({ role, initialQuery, savedId, initialFilters }: {
     toast("Recherche et filtres enregistrés.");
   }
   return (
-    <>
+    <div className="intelligent-search-page">
       <PageHeader
         eyebrow="DE LA RECHERCHE À LA RENCONTRE"
         title="Trouvez les talents qui vous correspondent."
@@ -463,7 +463,7 @@ function DemoSearchPage({ role, initialQuery, savedId, initialFilters }: {
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }
 export function SearchesPage({}: { role: Role }) {

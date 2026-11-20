@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, test } from "node:test";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { ApiTalentPage, ApiTalentsPage, displaySkills, professionalTitle } from "../src/features/talents-api";
+import { ApiTalentPage, ApiTalentsPage, displaySkills, professionalTitle, toDisplayCandidate } from "../src/features/talents-api";
 import type { CandidateEvent, CandidateEventType, CandidateProfile } from "../src/services/candidates-api";
 
 const originalFetch = globalThis.fetch;
@@ -15,6 +15,9 @@ test("le titre professionnel provient du parcours, sinon reste neutre", () => {
   assert.equal(professionalTitle(base), null);
   assert.equal(professionalTitle({ ...base, events: [{ type: "EXPERIENCE", title: "Développeuse Java",
     organization: null, startDate: null, endDate: null, description: null, evidence: "preuve", sourcePage: 1, sourceBlock: 1 }] }), "Développeuse Java");
+  assert.equal(toDisplayCandidate(base).title, "");
+  assert.equal(toDisplayCandidate({ ...base, events: [{ type: "INTERNSHIP", title: "Stage développement",
+    organization: null, startDate: null, endDate: null, description: null, evidence: "preuve", sourcePage: 1, sourceBlock: 1 }] }).title, "Stage développement");
 });
 
 test("base API : métier, ville et badges de compétences sans doublon", async () => {
@@ -31,6 +34,32 @@ test("base API : métier, ville et badges de compétences sans doublon", async (
   await waitFor(() => assert.match(card.textContent || "", /Développeuse Backend/));
   assert.match(card.textContent || "", /Fès/);
   assert.equal(within(card).getAllByText("FastAPI").length, 1);
+  assert.match(card.textContent || "", /1 emploi documenté/);
+});
+
+test("base API : filtre rapide accentué, ville et pagination conservée", async () => {
+  const profiles = [
+    { id: 31, name: "Inès", city: "Fès", title: "Développeuse React", skill: "React" },
+    { id: 32, name: "Nora", city: "Rabat", title: "Développeuse Java", skill: "Java" },
+  ];
+  globalThis.fetch = (async (url: string) => String(url).startsWith("/api/candidates?")
+    ? Response.json({ content: profiles.map(({ id, name, city }) => ({ id, name, city, eventCount: 1 })), page: 0, size: 20, totalElements: 24, totalPages: 2 })
+    : Response.json((() => { const match = profiles.find(({ id }) => String(url).endsWith(`/${id}`))!;
+      return { id: match.id, name: match.name, city: match.city, email: null, phone: null, identitySources: [],
+        skills: [{ name: match.skill, evidence: match.skill, sourcePage: 1, sourceBlock: 1 }],
+        events: [{ type: "EXPERIENCE", title: match.title, organization: null, startDate: null, endDate: null,
+          description: null, evidence: match.title, sourcePage: 1, sourceBlock: 2 }] }; })())) as typeof fetch;
+  render(<ApiTalentsPage />);
+  await waitFor(() => assert.match(screen.getAllByRole("article")[0].textContent || "", /Développeuse React/));
+  assert.match(screen.getByText("24").textContent || "", /24/);
+  fireEvent.change(screen.getByRole("textbox", { name: "Filtrer les talents sur cette page" }), { target: { value: "INES" } });
+  assert.equal(screen.getAllByRole("article").length, 1);
+  assert.match(screen.getByRole("article").textContent || "", /Inès/);
+  fireEvent.change(screen.getByRole("textbox", { name: "Filtrer les talents sur cette page" }), { target: { value: "" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "Filtrer par ville sur cette page" }), { target: { value: "Rabat" } });
+  assert.equal(screen.getAllByRole("article").length, 1);
+  assert.match(screen.getByRole("article").textContent || "", /Nora/);
+  assert.ok(screen.getByRole("button", { name: "Suivant" }));
 });
 
 test("fiche API Salma : courbe ondulée et détails des 13 événements", async () => {

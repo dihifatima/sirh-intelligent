@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FileText, Upload } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileText, ScanText, Upload } from "lucide-react";
 import { ActionLink, Button, Card, Field, PageHeader } from "@/components/ui";
 import { getCvJob, submitCvJob, type CvJobStatus } from "@/services/cv-jobs-api";
 
@@ -74,33 +74,34 @@ export function ApiImportCVPage() {
     } finally { submitting.current = false; setBusy(false); }
   }
   return <div className="api-import-page">
-    <PageHeader eyebrow="IMPORTER UN CV" title="Importer un CV" description="Déposez un PDF pour créer un profil candidat." />
+    <PageHeader eyebrow="IMPORTER UN CV" title="Du PDF au parcours, automatiquement" description="Déposez un CV : ses informations et ses preuves seront organisées dans la fiche candidat, sans formulaire à remplir." />
     <ol className="import-progress" aria-label="Progression de l’importation"><li aria-current={!status ? "step" : undefined}><span>1</span>Document PDF</li><li aria-current={status ? "step" : undefined}><span>2</span>Parcours extrait</li></ol>
-    <Card>
-      <h2 className="import-step-heading">1. Choisir le document</h2>
+    <Card className="import-surface">
+      <div className="import-surface-heading"><div><p className="import-kicker">01 / DOCUMENT</p><h2 className="import-step-heading">Choisir le document</h2><p className="muted small">L’extraction démarre après l’envoi. Le suivi reste visible ici jusqu’à l’ouverture du profil.</p></div><span className="import-heading-icon" aria-hidden="true"><ScanText size={25} /></span></div>
       {error && <div className="import-errors" role="alert"><strong>Importation du CV</strong><ul><li>{error}</li></ul></div>}
       <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         <fieldset className="import-fieldset" disabled={busy || !!jobId}>
-          <div className="import-upload api-import-upload" onDragOver={(event) => event.preventDefault()}
+          <div className={`import-upload api-import-upload ${file ? "has-file" : ""}`} onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => { event.preventDefault(); choose(event.dataTransfer.files[0]); }}>
-            <Upload size={32} className="text-blue" />
+            <span className="import-upload-icon" aria-hidden="true"><Upload size={29} /></span>
             <h3>{file ? "Document prêt à être vérifié" : "Déposez votre CV PDF ici"}</h3>
-            <p className="muted small">Un fichier PDF de 10 Mo maximum.</p>
+            <p className="muted small">Glissez le fichier ici ou cliquez pour le choisir · PDF, 10 Mo maximum</p>
             <Field label={file ? "Remplacer le CV PDF" : "Choisir un CV PDF"}>
               <input type="file" accept=".pdf,application/pdf" onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ""; }} />
             </Field>
             {file && <p className="import-document-name"><FileText size={16} aria-hidden="true" /> <strong>{file.name}</strong> · {Math.ceil(file.size / 1024)} Ko</p>}
           </div>
-          {preview && <iframe src={preview} title="Aperçu du CV PDF importé" className="import-pdf" />}
+          {preview && <div className="import-preview"><div className="import-preview-heading"><FileText size={17} aria-hidden="true" /><strong>Aperçu du document sélectionné</strong></div><iframe src={preview} title="Aperçu du CV PDF importé" className="import-pdf" /></div>}
           <div className="import-navigation"><ActionLink href="/app" variant="secondary">Tableau de bord</ActionLink>
             <Button type="submit" busy={busy}>{busy ? "Envoi du CV…" : "Importer le CV"}<ArrowRight size={16} /></Button>
           </div>
         </fieldset>
       </form>
-      {status && <div role="status" className={`analysis-progress api-import-status api-import-status-${status.toLowerCase()}`}><p>{statusMessages[status]}</p></div>}
+      {status && <div role="status" className={`analysis-progress api-import-status api-import-status-${status.toLowerCase()}`}><span className="import-status-icon" aria-hidden="true">{status === "SUCCEEDED" ? <CheckCircle2 size={20} /> : <ScanText size={20} />}</span><div><strong>{status === "PENDING" ? "Dans la file d’attente" : status === "RUNNING" ? "Analyse en cours" : status === "SUCCEEDED" ? "Extraction terminée" : "Traitement interrompu"}</strong><p>{statusMessages[status]}</p></div></div>}
       {error && jobId && (followUpError
         ? <Button variant="secondary" onClick={() => { setError(""); setFollowUpError(false); setRetry((value) => value + 1); }}>Reprendre le suivi</Button>
         : status === "FAILED" && <Button variant="secondary" onClick={() => { setJobId(null); setStatus(null); setError(""); }}>Importer un autre CV</Button>)}
     </Card>
+    <div className="import-assurance" aria-label="Étapes de l’extraction"><div><span>01</span><strong>Déposer</strong><p>Un seul document PDF.</p></div><div><span>02</span><strong>Extraire</strong><p>Parcours, dates et compétences détectés dans le CV.</p></div><div><span>03</span><strong>Consulter</strong><p>Chronologie et preuves sur la fiche enregistrée.</p></div></div>
   </div>;
 }
