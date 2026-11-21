@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+.cache/
+*.tsbuildinfo
+.env*.local
+.env
+backend/target/
+test-results/
+ai-service/.diagnostics/
+ai-service/tests/extract_pdf_*.json
+ai-service/tests/diagnostic_*.json
+ai-service/tests/rapport_*reelle.md
+docs/validation-cv/chrome-results.json
