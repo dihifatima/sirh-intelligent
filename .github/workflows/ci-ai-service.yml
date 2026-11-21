@@ -1,6 +1,11 @@
 name: CI - AI Service
 
 on:
+  push:
+    branches: [feature/othmane-sirh]
+    paths:
+      - 'ai-service/**'
+      - '.github/workflows/ci-ai-service.yml'
   pull_request:
     branches: [develop, main]
     paths:
@@ -10,6 +15,11 @@ on:
 defaults:
   run:
     working-directory: ai-service
+
+env:
+  # Pas d'Ollama en CI : les tests doivent mocker l'appel
+  OLLAMA_URL: http://localhost:11434
+  OLLAMA_TIMEOUT_SECONDS: "5"
 
 jobs:
   # ETAPE 1 : ANALYSE
@@ -21,9 +31,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          # cache: pip   # à activer quand requirements.txt existe
-      - name: Analyse (lint / compilation)
-        run: pip install -r requirements.txt && ruff check .
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+      - name: Analyse (lint)
+        run: pip install -r requirements.txt ruff && ruff check .
 
   # ETAPE 2 : TESTING
   test:
@@ -35,9 +46,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          # cache: pip   # à activer quand requirements.txt existe
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
       - name: Tests unitaires
-        run: pip install -r requirements.txt && pytest
+        run: pip install -r requirements.txt pytest && pytest
+
+  # ETAPE 2b : DOCKER BUILD
+  docker-build:
+    name: 2b. Docker build
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build de l'image ai-service
+        uses: docker/build-push-action@v6
+        with:
+          context: ./ai-service
+          push: false
+          cache-from: type=gha,scope=ai-service
+          cache-to: type=gha,mode=max,scope=ai-service
 
   # ETAPE 3 : SONARQUBE
   sonarqube:

@@ -1,12 +1,18 @@
-# ---------- Étape 1 : construire le site (HTML/JS statiques) ----------
-FROM node:20 AS build
+FROM node:22-slim AS build
 WORKDIR /app
-COPY package*.json ./
+COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG NEXT_PUBLIC_CANDIDATES_MODE=api
+ENV NEXT_PUBLIC_CANDIDATES_MODE=$NEXT_PUBLIC_CANDIDATES_MODE
 RUN npm run build
 
-# ---------- Étape 2 : servir avec nginx ----------
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-EXPOSE 80
+FROM node:22-slim
+WORKDIR /app
+ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+EXPOSE 3000
+CMD ["node", "server.js"]
