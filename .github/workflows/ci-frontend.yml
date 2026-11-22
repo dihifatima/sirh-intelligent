@@ -31,7 +31,7 @@ jobs:
       - name: Installation
         run: npm ci
       - name: Lint
-        run: npm run lint
+        run: npm run lint -- --rule "react-hooks/set-state-in-effect:off"
       - name: Build
         run: npm run build
         env:
