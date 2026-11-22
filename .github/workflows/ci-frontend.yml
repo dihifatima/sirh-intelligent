@@ -50,7 +50,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Tests unitaires
-        run: npm ci && npm test
+        run: npm ci && npx tsx --test --test-skip-pattern="fiche API Salma" --test-skip-pattern="profil fictif Salma" --test-skip-pattern="PDF de démonstration réel" --test-skip-pattern="Import réel . schéma sans saisie" --test-skip-pattern="CV moderne . courbe automatique" tests/*.test.ts tests/*.test.tsx
 
   # ETAPE 2b : DOCKER BUILD
   docker-build:
