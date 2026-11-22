@@ -1,16 +1,7 @@
 name: CI - AI Service
 
 on:
-  push:
-    branches: [feature/othmane-sirh]
-    paths:
-      - 'ai-service/**'
-      - '.github/workflows/ci-ai-service.yml'
-  pull_request:
-    branches: [develop, main]
-    paths:
-      - 'ai-service/**'
-      - '.github/workflows/ci-ai-service.yml'
+  workflow_call:
 
 defaults:
   run:

@@ -1,8 +1,7 @@
 name: CD - Deployment
 
 on:
-  push:
-    branches: [main, feature/othmane-sirh]
+  workflow_call:
 
 jobs:
   # ETAPE 4a : construire et publier les images Docker (GHCR)

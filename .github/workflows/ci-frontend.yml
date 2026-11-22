@@ -1,17 +1,7 @@
 name: CI - Frontend
 
 on:
-  push:
-    branches: [feature/othmane-sirh]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/ci-frontend.yml'
-  pull_request:
-    branches: [develop, main]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/ci-frontend.yml'
-
+  workflow_call:
 defaults:
   run:
     working-directory: frontend
