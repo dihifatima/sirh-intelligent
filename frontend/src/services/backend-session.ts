@@ -1,11 +1,32 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 const SESSION_COOKIE = "sirh_session";
 const CSRF_COOKIE = "sirh_csrf";
 type Session = { token: string; csrf: string; expiresAt: number };
-const sessionKey = Symbol.for("sirh.backend.sessions");
-const serverGlobal = globalThis as typeof globalThis & { [sessionKey]?: Map<string, Session> };
-const sessions = serverGlobal[sessionKey] ??= new Map<string, Session>();
+// Session sans état : le jeton est chiffré (AES-256-GCM) dans le cookie. Une Map en mémoire ne survit pas
+// entre deux invocations serverless (Vercel), ce qui renvoyait l'utilisateur sur /connexion après le login.
+function secretKey(): Buffer {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET manquant");
+  return createHash("sha256").update(secret || "sirh-dev-only-secret").digest();
+}
+function seal(session: Session): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", secretKey(), iv);
+  const data = Buffer.concat([cipher.update(JSON.stringify(session), "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64url");
+}
+function unseal(value: string): Session | null {
+  try {
+    const raw = Buffer.from(value, "base64url");
+    if (raw.length < 29) return null;
+    const decipher = createDecipheriv("aes-256-gcm", secretKey(), raw.subarray(0, 12));
+    decipher.setAuthTag(raw.subarray(12, 28));
+    const json = Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
+    const s = JSON.parse(json) as Partial<Session>;
+    return typeof s.token === "string" && typeof s.csrf === "string" && typeof s.expiresAt === "number" ? s as Session : null;
+  } catch { return null; }
+}
 const DEFAULT_ALLOWED_HOSTS = "127.0.0.1:3100,localhost:3100,127.0.0.1,localhost";
 
 function cookieValue(request: Request, name: string): string | undefined {
@@ -31,10 +52,8 @@ export function createSession(token: string, expiresIn: number): string[] {
   }
   if (expiresAt <= now) throw new Error("JWT expiré");
   const cookieAge = Math.max(1, Math.ceil((expiresAt - now) / 1000));
-  for (const [key, value] of sessions) if (value.expiresAt <= Date.now()) sessions.delete(key);
-  const id = randomBytes(32).toString("base64url");
   const csrf = randomBytes(32).toString("base64url");
-  sessions.set(id, { token, csrf, expiresAt });
+  const id = seal({ token, csrf, expiresAt });
   return [cookie(SESSION_COOKIE, id, cookieAge, true), cookie(CSRF_COOKIE, csrf, cookieAge, false)];
 }
 export function readSession(request: Request): Session | null {
@@ -44,14 +63,11 @@ export function readSession(request: Request): Session | null {
 }
 export function sessionById(id: string | undefined): Session | null {
   if (!id) return null;
-  const session = sessions.get(id);
-  if (!session) return null;
-  if (session.expiresAt <= Date.now()) { sessions.delete(id); return null; }
+  const session = unseal(id);
+  if (!session || session.expiresAt <= Date.now()) return null;
   return session;
 }
 export function clearSession(request: Request): string[] {
-  const id = cookieValue(request, SESSION_COOKIE);
-  if (id) sessions.delete(id);
   return [cookie(SESSION_COOKIE, "", 0, true), cookie(CSRF_COOKIE, "", 0, false)];
 }
 export function sameOrigin(request: Request): boolean {

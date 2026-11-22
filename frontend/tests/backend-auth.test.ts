@@ -39,8 +39,10 @@ test("connexion opaque, transmission serveur et déconnexion", async () => {
   assert.equal((await match(withoutCsrf)).status, 403);
   const loggedOut = await logout(new Request(origin + "/api/auth/logout", { method: "POST", headers: { Cookie: session.header, Origin: origin, "X-CSRF-Token": session.csrf } }));
   assert.equal(loggedOut.status, 200);
-  assert.equal((await candidates(new Request(origin + "/api/candidates", { headers: { Cookie: session.header } }))).status, 401);
-  assert.equal((await sessionStatus(new Request(origin + "/api/auth/session", { headers: { Cookie: session.header } }))).status, 401);
+  // Session sans état : la déconnexion expire les cookies côté navigateur (Max-Age=0).
+  assert.ok(loggedOut.headers.getSetCookie().every((value) => /Max-Age=0/.test(value)));
+  assert.equal((await candidates(new Request(origin + "/api/candidates"))).status, 401);
+  assert.equal((await sessionStatus(new Request(origin + "/api/auth/session"))).status, 401);
 });
 test("payload matching UTF-8 inchangé et routes de recherche protégées", async () => {
   const [sessionCookie, csrfCookie] = createSession("private-token", 3600);
@@ -117,13 +119,14 @@ test("CSRF incorrect bloque matching et déconnexion même avec un Origin légit
   const loggedOut = await logout(new Request("http://localhost:3100/api/auth/logout", { method: "POST",
     headers: { ...headers, "X-CSRF-Token": valid } }));
   assert.equal(loggedOut.status, 200);
-  assert.equal((await sessionStatus(new Request(origin + "/api/auth/session", { headers: { Cookie: session } }))).status, 401);
+  assert.ok(loggedOut.headers.getSetCookie().every((value) => /Max-Age=0/.test(value)));
 });
 
 test("cookies, borne de session et expiration JWT côté serveur", async () => {
   const environment = process.env as unknown as { NODE_ENV: string | undefined };
   const originalMode = environment.NODE_ENV;
   environment.NODE_ENV = "production";
+  process.env.SESSION_SECRET = "test-secret";
   try {
     const values = createSession("opaque-test-token", 7200);
     assert.match(values[0], /HttpOnly/);
