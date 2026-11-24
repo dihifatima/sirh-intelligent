@@ -1,0 +1,142 @@
+/* Fiche complète uniquement ; les aperçus de recherche et les autres pages conservent leurs styles. */
+.candidate-detail-page { max-width: 1480px; margin: 0 auto; padding: 4px 0 42px; min-width: 0; }
+.candidate-detail-page > .back-link { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 14px; color: #25648f; font-weight: 650; }
+.candidate-detail-page > .page-heading { margin: 0 0 19px; }
+.candidate-detail-page > .page-heading h1 { color: var(--navy); font-size: clamp(27px, 3vw, 36px); letter-spacing: -.04em; }
+.candidate-detail-page .talent-detail { overflow: visible; border: 1px solid #dce9f4; border-radius: 21px; box-shadow: 0 18px 44px #193f6c0d; background: #fff; }
+.candidate-hero { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto; align-items: center; gap: 22px; padding: 31px 34px 17px; border-radius: 21px 21px 0 0; background: radial-gradient(circle at 95% 0%, #d5f4fb 0, transparent 31%), linear-gradient(115deg, #f5faff, #fff 65%); }
+.candidate-hero .avatar { width: 78px; height: 78px; border-radius: 23px; font-size: 24px; box-shadow: 0 10px 22px #1e64a422; }
+.candidate-hero-identity { min-width: 0; }
+.candidate-kicker { display: block; color: #16758f; font-size: 10px; font-weight: 800; letter-spacing: .16em; }
+.candidate-hero .name-line { margin: 6px 0 2px; }
+.candidate-hero h2 { color: var(--navy); font-size: clamp(23px, 2.6vw, 34px); line-height: 1.14; letter-spacing: -.045em; overflow-wrap: anywhere; }
+.candidate-hero-identity > p { color: #496780; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.candidate-hero-location { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; color: #54748c; font-size: 12px; }
+.candidate-hero-location svg { color: #1684a7; flex: none; }
+.candidate-hero-count { display: inline-flex; margin: 10px 0 0 16px; padding: 5px 9px; border: 1px solid #cfe5f1; border-radius: 7px; color: #23628b; background: #f2faff; font-size: 11px; font-weight: 700; }
+.candidate-hero-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-height: 19px; padding: 0 34px 19px; background: linear-gradient(115deg, #f5faff, #fff 65%); }
+.candidate-hero-actions .btn { border-radius: 9px; }
+.candidate-detail-page .tabs { gap: 5px; padding: 9px 26px 0; border-top: 1px solid #e5eff6; border-bottom-color: #e2ebf4; }
+.candidate-detail-page .tabs button { padding: 12px 15px; border-radius: 9px 9px 0 0; font-size: 12px; font-weight: 650; transition: background .18s, color .18s; }
+.candidate-detail-page .tabs button:hover { background: #f0f7fd; color: #155b96; }
+.candidate-detail-page .tabs button[aria-selected="true"] { color: #115d9c; background: #eff7ff; border-bottom-color: #267bcd; }
+.candidate-detail-page .tabs button:focus-visible { outline: 2px solid #2784da; outline-offset: -2px; }
+.candidate-detail-page .profile-body { min-width: 0; padding: clamp(18px, 2.7vw, 34px); }
+.candidate-detail-page .profile-body > .muted.small { margin: 0 0 20px; padding: 10px 13px; border: 1px solid #deebf5; border-radius: 9px; background: #f6fbff; color: #52718b; line-height: 1.5; }
+.candidate-overview-full { min-width: 0; }
+.candidate-overview-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-bottom: 18px; }
+.candidate-overview-summary > div { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border: 1px solid #dcebf5; border-radius: 13px; background: #f5faff; }
+.candidate-overview-summary strong { color: #115a99; font-size: 24px; line-height: 1; }
+.candidate-overview-summary span { color: #55718a; font-size: 11px; line-height: 1.35; }
+.candidate-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.candidate-info-card { min-width: 0; padding: 20px 22px; border: 1px solid #e1ebf4; border-radius: 14px; background: #fff; box-shadow: 0 6px 22px #153b7108; }
+.candidate-info-wide { grid-column: 1 / -1; }
+.candidate-info-card h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; color: #173b61; font-size: 14px; }
+.candidate-info-card h3 svg { color: #1d7aaf; }
+.candidate-info-card p { color: #526c84; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.candidate-facts { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; }
+.candidate-facts-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.candidate-facts li { display: grid; gap: 3px; min-width: 0; padding: 11px 0; border-top: 1px solid #eef2f7; }
+.candidate-facts li:first-child, .candidate-facts-columns li:nth-child(2) { border-top: 0; padding-top: 0; }
+.candidate-facts li:last-child { padding-bottom: 0; }
+.candidate-facts strong { color: #183e62; font-size: 12px; overflow-wrap: anywhere; }
+.candidate-facts span, .candidate-fact-note { color: #69829a; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.candidate-info-card .candidate-fact-note { margin-top: 14px; }
+.candidate-skills { display: flex; flex-wrap: wrap; gap: 7px; }
+.candidate-skills .badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.candidate-contact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.candidate-contact-grid p { display: grid; gap: 4px; margin: 0; }
+.candidate-contact-grid span { color: #748aa0; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.candidate-contact-grid strong { color: #24435e; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.candidate-detail-page .candidate-unknown { color: #7890a4; font-size: 12px; }
+.candidate-route-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding-bottom: 17px; margin-bottom: 16px; border-bottom: 1px solid #e4edf5; }
+.candidate-route-heading h3 { margin: 5px 0 0; color: var(--navy); font-size: 21px; letter-spacing: -.03em; }
+.candidate-route-heading > span { flex: none; color: #5e7890; font-size: 11px; }
+.candidate-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.candidate-step { --step-color: #3470b6; display: grid; grid-template-columns: 27px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; }
+.candidate-step-education { --step-color: #6555b5; }
+.candidate-step-internship { --step-color: #16776c; }
+.candidate-step-employment { --step-color: #2260ce; }
+.candidate-step-project { --step-color: #a04676; }
+.candidate-step-certification { --step-color: #946414; }
+.candidate-step-number { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid color-mix(in srgb, var(--step-color), white 65%); border-radius: 9px; color: var(--step-color); background: color-mix(in srgb, var(--step-color), white 93%); font-size: 11px; font-weight: 800; }
+.candidate-step-content { min-width: 0; padding: 17px 19px; border: 1px solid #e0eaf4; border-left: 3px solid var(--step-color, #3576b6); border-radius: 12px; background: #fff; box-shadow: 0 6px 22px #173d6809; overflow-wrap: anywhere; }
+.candidate-step-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; align-items: center; margin-bottom: 9px; }
+.candidate-step-kind { color: var(--step-color, #246b9d); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.candidate-step-meta time { color: #607b92; font-size: 11px; }
+.candidate-step-content h4 { margin: 0 0 5px; color: #173b61; font-size: 15px; line-height: 1.35; letter-spacing: -.02em; }
+.candidate-step-org { color: #385c78; font-size: 12px; font-weight: 650; }
+.candidate-step-description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 9px; color: #657c91; font-size: 11px; line-height: 1.5; }
+.candidate-step-caution { margin-top: 9px; color: #8b6825; font-size: 10px; }
+.candidate-step-proof { margin-top: 12px; border-top: 1px solid #edf1f6; padding-top: 10px; }
+.candidate-step-proof summary { color: #256ba0; cursor: pointer; font-size: 11px; font-weight: 650; }
+.candidate-step-proof .extracted-text { max-width: 100%; margin-top: 9px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.candidate-undated { margin-top: 23px; }
+.candidate-undated h4 { color: #173b61; font-size: 14px; }
+.candidate-undated > p { margin: 4px 0 13px; color: #6a8298; font-size: 11px; }
+.candidate-legacy-route { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.candidate-legacy-route p { margin-top: 7px; color: #58718a; font-size: 12px; }
+.candidate-detail-page .career-path.has-dated { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 340px); gap: 0 20px; align-items: start; }
+.candidate-detail-page .career-intro, .candidate-detail-page .career-legend, .candidate-detail-page .career-undated { grid-column: 1 / -1; }
+.candidate-detail-page .career-intro { margin: 0 0 14px; }
+.candidate-detail-page .career-intro h3 { margin: 0 0 5px; color: var(--navy); font-size: 21px; letter-spacing: -.03em; }
+.candidate-detail-page .career-intro p { max-width: 750px; line-height: 1.5; }
+.candidate-detail-page .career-legend { gap: 7px; margin: 0 0 16px; }
+.candidate-detail-page .career-legend > span { padding: 7px 10px; border: 1px solid #e1ebf4; border-radius: 8px; background: #f8fbff; color: #426078; font-size: 11px; }
+.candidate-detail-page .career-route { grid-column: 1; grid-row: 3; min-width: 0; border: 1px solid #dbe9f5; border-radius: 17px; background: linear-gradient(180deg, #f1f8ff, #fff 55%); }
+.candidate-detail-page .career-rail { color: #2674cc; }
+.candidate-detail-page .career-events .career-event { height: 118px; border-color: #dce9f5; border-radius: 10px; padding: 8px 10px; box-shadow: 0 6px 18px #174d8414; }
+.candidate-detail-page .career-event:hover, .candidate-detail-page .career-event.is-selected { border-color: #6fa9dc; box-shadow: 0 9px 24px #175b9b26; }
+.candidate-detail-page .career-node span { width: 14px; height: 14px; background: #fff; box-shadow: 0 0 0 4px #dcecff; }
+.candidate-detail-page .career-node.is-selected span { background: #2674cc; box-shadow: 0 0 0 5px #b8d8f6; }
+.candidate-detail-page .career-detail-panel { grid-column: 2; grid-row: 3; position: sticky; top: 22px; min-width: 0; margin: 0; padding: 20px; border-color: #cfe1f0; border-radius: 16px; background: #fff; box-shadow: 0 15px 34px #163c6814; }
+.candidate-detail-page .career-detail-panel > h3 { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid #e8eef5; color: #173b61; font-size: 13px; }
+.candidate-detail-page .career-detail-panel > p { line-height: 1.6; }
+.candidate-detail-page .career-detail { gap: 14px; }
+.candidate-detail-page .career-detail-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.candidate-detail-page .career-detail-kicker > span { color: #6c8398; font-size: 11px; }
+.candidate-detail-page .career-detail h4 { color: var(--navy); font-size: 21px; line-height: 1.25; letter-spacing: -.03em; }
+.candidate-detail-page .career-detail-meta { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.candidate-detail-page .career-detail-meta p { display: grid; gap: 3px; padding: 9px 11px; border: 1px solid #e7eef5; border-radius: 8px; background: #f7fbff; }
+.candidate-detail-page .career-detail-meta span { color: #71899e; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; }
+.candidate-detail-page .career-detail-meta strong { color: #284c6b; font-size: 12px; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.candidate-detail-page .career-full-description { padding-top: 4px; color: #46657d; font-size: 12px; line-height: 1.65; }
+.candidate-detail-page .career-cautions { border: 1px solid #f3dfb7; border-radius: 9px; font-size: 11px; }
+.candidate-detail-page .career-detail details { padding: 12px; border: 1px solid #dbe8f2; border-radius: 9px; background: #f8fbff; }
+.candidate-detail-page .career-detail summary { color: #1d679e; font-weight: 700; font-size: 11px; cursor: pointer; }
+.candidate-detail-page .career-detail .extracted-text { max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.candidate-detail-page .career-detail-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.candidate-detail-page .career-detail-actions .btn { min-width: 0; padding: 8px; font-size: 11px; justify-content: center; }
+.candidate-detail-page .career-detail-actions .btn:last-child { grid-column: 1 / -1; }
+.candidate-detail-page .career-undated { margin-top: 20px; }
+.candidate-detail-page .profile-body > .provenance { flex-direction: row; flex-wrap: wrap; gap: 8px 17px; margin-top: 25px; padding-top: 16px; }
+@media (max-width: 1120px) {
+  .candidate-detail-page .career-path.has-dated { display: block; }
+  .candidate-detail-page .career-detail-panel { position: static; margin: 16px 0 22px; }
+}
+@media (max-width: 760px) {
+  .candidate-hero { grid-template-columns: 58px minmax(0, 1fr); gap: 14px; padding: 23px 20px 12px; }
+  .candidate-hero .avatar { width: 58px; height: 58px; border-radius: 17px; font-size: 18px; }
+  .candidate-hero .score { grid-column: 2; justify-self: start; }
+  .candidate-hero-count { margin-left: 0; display: flex; width: fit-content; }
+  .candidate-hero-actions { padding: 0 20px 17px; }
+  .candidate-detail-page .tabs { padding: 7px 12px 0; gap: 0; }
+  .candidate-detail-page .tabs button { padding: 11px 12px; }
+  .candidate-overview-summary { grid-template-columns: 1fr; }
+  .candidate-overview-grid, .candidate-steps, .candidate-legacy-route { grid-template-columns: minmax(0, 1fr); }
+  .candidate-info-wide { grid-column: auto; }
+  .candidate-facts-columns { grid-template-columns: minmax(0, 1fr); }
+  .candidate-facts-columns li:nth-child(2) { border-top: 1px solid #eef2f7; padding-top: 11px; }
+  .candidate-contact-grid { grid-template-columns: minmax(0, 1fr); }
+  .candidate-detail-page .career-events .career-event { padding: 6px; }
+}
+@media (max-width: 430px) {
+  .candidate-hero { grid-template-columns: 1fr; }
+  .candidate-hero .avatar { width: 58px; }
+  .candidate-hero h2 { font-size: 24px; }
+  .candidate-detail-page .career-detail-actions { grid-template-columns: 1fr; }
+  .candidate-detail-page .career-detail-actions .btn:last-child { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .candidate-detail-page .tabs button { transition: none; }
+}

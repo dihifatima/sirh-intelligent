@@ -30,7 +30,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { sourceLabel, profileStatus } from "@/services/profiles";
-import type { Candidate, Match, Role, SearchFilters } from "@/lib/types";
+import type { Candidate, CareerEvent, Match, Role, SearchFilters } from "@/lib/types";
 import { formatDate, normalize } from "@/lib/utils";
 import {
   cities,
@@ -41,6 +41,7 @@ import {
 import { searchContext } from "@/services/search-context";
 import { readCV } from "@/services/cv-storage";
 import { CareerPath } from "@/components/career-path";
+import { careerKinds, eventPeriod, orderCareerEvents } from "@/services/career";
 import { apiCandidatesEnabled, ApiTalentsPage, ApiTalentPage } from "@/features/talents-api";
 
 export function uniqueDisplaySkills(skills: string[]): string[] {
@@ -190,6 +191,87 @@ export function CVViewer({
     </Modal>
   );
 }
+function ProfileEvent({ event, number, overlaps, uncertain }: { event: CareerEvent; number?: number; overlaps?: boolean; uncertain?: boolean }) {
+  return <li className={`candidate-step candidate-step-${event.kind}`}>
+    <span className="candidate-step-number" aria-hidden="true">{number}</span>
+    <div className="candidate-step-content">
+      <div className="candidate-step-meta"><span className="candidate-step-kind">{careerKinds[event.kind]}</span><time>{eventPeriod(event)}</time></div>
+      <h4>{event.title || "Intitulé non renseigné"}</h4>
+      {event.organization && <p className="candidate-step-org">{event.organization}</p>}
+      {event.description && <p className="candidate-step-description">{event.description}</p>}
+      {(overlaps || uncertain) && <p className="candidate-step-caution">{overlaps ? "Période simultanée possible" : "Ordre relatif incertain"}</p>}
+      {event.evidence && <details className="candidate-step-proof"><summary>Preuve PDF · page {event.evidence.page}{event.evidence.block === undefined ? "" : ` · bloc ${event.evidence.block}`}</summary><pre className="extracted-text">{event.evidence.text}</pre></details>}
+    </div>
+  </li>;
+}
+
+function CandidateOverview({ candidate }: { candidate: Candidate }) {
+  const timeline = orderCareerEvents(candidate.careerEvents ?? []);
+  const events = [...timeline.dated.map(({ event }) => event), ...timeline.undated];
+  const work = events.filter((event) => event.kind === "employment" || event.kind === "internship");
+  const education = events.filter((event) => event.kind === "education");
+  const other = events.filter((event) => event.kind === "project" || event.kind === "certification");
+  const skills = uniqueDisplaySkills(candidate.skills).filter((skill) => skill.trim());
+  return <div className="candidate-overview-full">
+    <div className="candidate-overview-summary" aria-label="Résumé du profil">
+      <div><strong>{work.length || candidate.experiences.length}</strong><span>étapes professionnelles documentées</span></div>
+      <div><strong>{education.length || (candidate.education ? 1 : 0)}</strong><span>formation{education.length === 1 ? "" : "s"} renseignée{education.length === 1 ? "" : "s"}</span></div>
+      <div><strong>{skills.length}</strong><span>compétence{skills.length === 1 ? "" : "s"} renseignée{skills.length === 1 ? "" : "s"}</span></div>
+    </div>
+    <div className="candidate-overview-grid">
+      <section className="candidate-info-card candidate-info-wide">
+        <h3><BriefcaseBusiness size={17} /> Expériences et stages</h3>
+        {work.length ? <ul className="candidate-facts">{work.map((event) => <li key={event.id}><strong>{event.title}</strong><span>{[event.organization, eventPeriod(event)].filter(Boolean).join(" · ")}</span></li>)}</ul>
+          : candidate.experiences.length ? <ul className="candidate-facts">{candidate.experiences.map((item, index) => <li key={`${item.title}-${index}`}><strong>{item.title || "Fonction non renseignée"}</strong><span>{[item.company, item.period].filter(Boolean).join(" · ")}</span></li>)}</ul>
+          : <p className="candidate-unknown">Aucune expérience documentée dans ce profil.</p>}
+        {candidate.experienceYearsKnown !== false && <p className="candidate-fact-note">{candidate.years} ans d’expérience renseignés.</p>}
+      </section>
+      <section className="candidate-info-card">
+        <h3><GraduationCap size={17} /> Formations</h3>
+        {education.length ? <ul className="candidate-facts">{education.map((event) => <li key={event.id}><strong>{event.title}</strong><span>{[event.organization, eventPeriod(event)].filter(Boolean).join(" · ")}</span></li>)}</ul>
+          : candidate.education ? <p>{candidate.education}</p> : <p className="candidate-unknown">Formation non renseignée.</p>}
+      </section>
+      <section className="candidate-info-card">
+        <h3><ShieldCheck size={17} /> Compétences</h3>
+        {skills.length ? <div className="candidate-skills">{skills.map((skill) => <Badge key={skill} tone="blue">{skill}</Badge>)}</div> : <p className="candidate-unknown">Compétences non renseignées.</p>}
+      </section>
+      {!!other.length && <section className="candidate-info-card candidate-info-wide">
+        <h3><FileText size={17} /> Projets et certifications</h3>
+        <ul className="candidate-facts candidate-facts-columns">{other.map((event) => <li key={event.id}><strong>{event.title}</strong><span>{[careerKinds[event.kind], event.organization, eventPeriod(event)].filter(Boolean).join(" · ")}</span></li>)}</ul>
+      </section>}
+      <section className="candidate-info-card candidate-info-wide">
+        <h3><MapPin size={17} /> Coordonnées et disponibilités</h3>
+        <div className="candidate-contact-grid">
+          {candidate.city && <p><span>Localisation</span><strong>{candidate.city}</strong></p>}
+          {candidate.email && <p><span>E-mail</span><strong>{candidate.email}</strong></p>}
+          {candidate.contact && <p><span>Téléphone</span><strong>{candidate.contact}</strong></p>}
+          {candidate.availability !== "Non renseignée" && <p><span>Disponibilité</span><strong>{candidate.availability}</strong></p>}
+          {candidate.contract && <p><span>Contrat</span><strong>{candidate.contract}</strong></p>}
+          {candidate.mode && <p><span>Mode de travail</span><strong>{candidate.mode}</strong></p>}
+          {!!candidate.languages.length && <p><span>Langues</span><strong>{candidate.languages.join(" · ")}</strong></p>}
+          {!candidate.city && !candidate.email && !candidate.contact && candidate.availability === "Non renseignée" && !candidate.contract && !candidate.mode && !candidate.languages.length && <p className="candidate-unknown">Aucune coordonnée ou disponibilité renseignée.</p>}
+        </div>
+      </section>
+      {candidate.bio.trim() && <section className="candidate-info-card candidate-info-wide"><h3>À propos</h3><p>{candidate.bio}</p></section>}
+    </div>
+  </div>;
+}
+
+function CandidateRoute({ candidate }: { candidate: Candidate }) {
+  const timeline = orderCareerEvents(candidate.careerEvents ?? []);
+  const rows = [...timeline.dated.map(({ event }) => event), ...timeline.undated];
+  return <section className="candidate-route-list" aria-label="Parcours du candidat">
+    <div className="candidate-route-heading"><div><span className="candidate-kicker">PARCOURS DOCUMENTÉ</span><h3>Les étapes du parcours</h3></div><span>{rows.length || candidate.experiences.length} étape{(rows.length || candidate.experiences.length) === 1 ? "" : "s"}</span></div>
+    {rows.length ? <>
+      <ol className="candidate-steps">{timeline.dated.map(({ event, overlaps, uncertain }, index) => <ProfileEvent key={event.id} event={event} number={index + 1} overlaps={overlaps} uncertain={uncertain} />)}</ol>
+      {!!timeline.undated.length && <div className="candidate-undated"><h4>Dates à préciser</h4><p>Ces étapes sont conservées sans date de début inventée.</p><ol className="candidate-steps">{timeline.undated.map((event, index) => <ProfileEvent key={event.id} event={event} number={timeline.dated.length + index + 1} />)}</ol></div>}
+    </> : candidate.experiences.length || candidate.education ? <div className="candidate-legacy-route">
+      {candidate.experiences.map((item, index) => <article key={`${item.title}-${index}`} className="candidate-step-content"><span className="candidate-step-kind">Expérience</span><h4>{item.title || "Fonction non renseignée"}</h4><p>{[item.company, item.period].filter(Boolean).join(" · ")}</p>{item.description && <p className="candidate-step-description">{item.description}</p>}</article>)}
+      {candidate.education && <article className="candidate-step-content"><span className="candidate-step-kind">Formation</span><p>{candidate.education}</p></article>}
+    </div> : <p className="candidate-unknown">Aucune étape renseignée.</p>}
+  </section>;
+}
+
 export function TalentDetail({
   candidate,
   match,
@@ -218,9 +300,10 @@ export function TalentDetail({
     <div
       className={`card talent-detail ${compact ? "talent-detail-compact" : ""}`}
     >
-      <div className="profile-top">
+      <div className={compact ? "profile-top" : "candidate-hero"}>
         <Avatar name={candidate.name} color={candidate.color} size="lg" />
-        <div>
+        <div className={compact ? "" : "candidate-hero-identity"}>
+          {!compact && <span className="candidate-kicker">PROFIL CANDIDAT · PARCOURS DOCUMENTÉ</span>}
           <div className="name-line">
             <h2>{candidate.name || "Nom non extrait"}</h2>
             {candidate.cvValidated && (
@@ -236,16 +319,17 @@ export function TalentDetail({
             )}
           </div>
           <p>{candidate.title || "Titre non extrait"}</p>
-          <span className="profile-location">
-            <MapPin size={13} />
+          <span className={compact ? "profile-location" : "candidate-hero-location"}>
+            <MapPin size={15} />
             {candidate.city || "Localisation non extraite"}
-            {candidate.importMode !== "pdf-text" ? ", Maroc" : ""}
+            {compact && candidate.city && candidate.importMode !== "pdf-text" ? ", Maroc" : ""}
           </span>
+          {!compact && <span className="candidate-hero-count">{candidate.careerEvents?.length ?? candidate.experiences.length} étape{(candidate.careerEvents?.length ?? candidate.experiences.length) === 1 ? "" : "s"} du parcours</span>}
         </div>
         {showMatching && <Score value={match.score} />}
       </div>
-      <div className="profile-actions">
-        <StatusBadge status={candidate.availability} />
+      <div className={compact ? "profile-actions" : "candidate-hero-actions"}>
+        {(compact || candidate.availability !== "Non renseignée") && <StatusBadge status={candidate.availability} />}
         {!apiReadOnly && <Button variant="secondary" onClick={() => setCv(true)}>
           <FileText size={15} />
           Voir le CV
@@ -311,7 +395,7 @@ export function TalentDetail({
           </p>
         )}
         {tab === "overview" && (
-          <>
+          compact ? <>
             <div className="profile-overview">
               <div>
                 <h3>Informations principales</h3>
@@ -360,7 +444,7 @@ export function TalentDetail({
             <p className="muted small mt-2">
               {candidate.languages.join(" · ")}
             </p>
-          </>
+          </> : <CandidateOverview candidate={candidate} />
         )}
         {tab === "matching" && (
           <>
@@ -469,7 +553,7 @@ export function TalentDetail({
           </>
         )}
         {tab === "experience" && (
-          <>
+          compact ? <>
             <h3>Expérience professionnelle</h3>
             <div className="experience-timeline">
               {candidate.experiences.map((experience, i) => (
@@ -493,14 +577,7 @@ export function TalentDetail({
               Formation
             </h3>
             <p className="muted small">{candidate.education}</p>
-          </>
-        )}
-        {!compact && (
-          <p className="muted small mt-4">
-            {apiReadOnly ? "Contact professionnel : " : "Contact professionnel de démonstration : "}{" "}
-            {[candidate.email, candidate.contact].filter(Boolean).join(" · ") ||
-              "Non renseigné"}
-          </p>
+          </> : <CandidateRoute candidate={candidate} />
         )}
         <div className="provenance">
           <span>
@@ -745,7 +822,7 @@ function DemoTalentPage({ role, id, initialQuery, searchFilters }: {
       />
     );
   return (
-    <>
+    <div className="candidate-detail-page">
       <Link
         href={
           initialQuery
@@ -791,6 +868,6 @@ function DemoTalentPage({ role, id, initialQuery, searchFilters }: {
         role={role}
         showMatching={!!initialQuery}
       />
-    </>
+    </div>
   );
 }

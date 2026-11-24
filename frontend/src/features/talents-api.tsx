@@ -124,9 +124,9 @@ export function ApiTalentPage({ id, role }: { id: string; role: Role }) {
   if (error || !profile) return <Empty title={error || "Profil introuvable"} description="Ce profil n’est pas disponible." action={<Link href="/app/talents">Retour aux talents</Link>} />;
   const candidate = toDisplayCandidate(profile);
   const match: Match = { candidate, score: 0, matched: [], missing: [], breakdown: [] };
-  return <>
+  return <div className="candidate-detail-page">
     <Link href="/app/talents" className="back-link"><ArrowLeft size={16} />Retour à la base de talents</Link>
     <PageHeader title="Fiche candidat" description="Un parcours professionnel, une provenance traçable." />
     <TalentDetail candidate={candidate} match={match} role={role} showMatching={false} apiReadOnly initialTab="career" />
-  </>;
+  </div>;
 }

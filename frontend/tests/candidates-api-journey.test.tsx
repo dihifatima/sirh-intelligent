@@ -96,4 +96,13 @@ test("fiche API Salma : courbe ondulée et détails des 13 événements", async 
   assert.ok(detail.textContent?.includes(target.description || "Description non renseignée"));
   assert.ok(detail.textContent?.includes(`page ${target.sourcePage} · bloc ${target.sourceBlock}`));
   assert.ok(detail.textContent?.includes(target.evidence));
+  assert.ok(document.querySelector(".candidate-detail-page .career-rail path"));
+  fireEvent.click(screen.getByRole("tab", { name: "Vue d’ensemble" }));
+  assert.ok(screen.getByText("Expériences et stages"));
+  assert.ok(screen.queryByText("Expérience non extraite") === null);
+  assert.ok(screen.queryByText("À propos") === null);
+  fireEvent.click(screen.getByRole("tab", { name: "Parcours", exact: true }));
+  const compactRoute = screen.getByRole("region", { name: "Parcours du candidat" });
+  assert.equal(compactRoute.querySelectorAll(".candidate-step").length, 13);
+  assert.ok(compactRoute.textContent?.includes(`page ${target.sourcePage} · bloc ${target.sourceBlock}`));
 });
