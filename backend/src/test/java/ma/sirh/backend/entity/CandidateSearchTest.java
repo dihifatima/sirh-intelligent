@@ -62,7 +62,7 @@ class CandidateSearchTest {
         skill(missingSkill, "Java"); event(missingSkill, "Développeuse backend", "API de gestion des dossiers");
         long otherCity = candidate("Search Test " + UUID.randomUUID(), "Fès");
         skill(otherCity, "Java"); skill(otherCity, "Spring Boot"); event(otherCity, "Développeuse backend", "API de gestion des dossiers");
-        JsonNode result = search("""{"query":"backend","requiredSkills":["JAVA","spring boot"],"city":"rabat","page":0,"size":20}""");
+        JsonNode result = search("{\"query\":\"backend\",\"requiredSkills\":[\"JAVA\",\"spring boot\"],\"city\":\"rabat\",\"page\":0,\"size\":20}");   
         assertTrue(contains(result, match));
         assertFalse(contains(result, missingSkill));
         assertFalse(contains(result, otherCity));

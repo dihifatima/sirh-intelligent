@@ -1,0 +1,21 @@
+name: Pipeline
+
+on:
+  push:
+    branches: [feature/othmane-sirh]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  backend:
+    uses: ./.github/workflows/ci-backend.yml
+    secrets: inherit
+  frontend:
+    uses: ./.github/workflows/ci-frontend.yml
+  ai-service:
+    uses: ./.github/workflows/ci-ai-service.yml
+  cd:
+    needs: [backend, frontend, ai-service]
+    uses: ./.github/workflows/cd-deployment.yml
