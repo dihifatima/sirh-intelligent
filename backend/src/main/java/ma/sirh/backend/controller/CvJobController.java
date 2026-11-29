@@ -20,7 +20,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/cv/jobs")
+@RequestMapping("/api")
 public class CvJobController {
     private static final int MAX_PDF_BYTES = 10 * 1024 * 1024;
     private final CvJobService service;
@@ -29,8 +29,23 @@ public class CvJobController {
         this.service = service;
     }
 
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    private final PublicUploadLimit uploadLimit = new PublicUploadLimit(java.time.Clock.systemUTC());
+
+    @PostMapping(path = "/cv/jobs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> submit(@RequestParam("file") MultipartFile file) throws IOException {
+        return submit(file, false);
+    }
+
+    @PostMapping(path = "/public/cv/jobs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> submitPublic(@RequestParam("file") MultipartFile file,
+            jakarta.servlet.http.HttpServletRequest request) throws IOException {
+        if (!uploadLimit.allow(request.getRemoteAddr())) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        }
+        return submit(file, true);
+    }
+
+    private ResponseEntity<?> submit(MultipartFile file, boolean publicSubmission) throws IOException {
         if (file.getSize() > MAX_PDF_BYTES) {
             return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("error", "PDF supérieur à 10 Mo"));
         }
@@ -46,14 +61,22 @@ public class CvJobController {
             return ResponseEntity.badRequest().body(Map.of("error", "Signature PDF invalide"));
         }
         try {
-            UUID id = service.submit(bytes);
+            UUID id = service.submit(bytes, publicSubmission);
             return ResponseEntity.accepted().body(Map.of("jobId", id));
         } catch (RejectedExecutionException exception) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", exception.getMessage()));
         }
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/public/cv/jobs/{id}")
+    public ResponseEntity<?> publicStatus(@PathVariable UUID id) {
+        String status = service.publicStatus(id);
+        if (status == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(Map.of("status", status));
+    }
+
+    @GetMapping("/cv/jobs/{id}")
     public ResponseEntity<?> get(@PathVariable UUID id) {
         CvJobResponse job = service.get(id);
         return job == null ? ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Job introuvable"))

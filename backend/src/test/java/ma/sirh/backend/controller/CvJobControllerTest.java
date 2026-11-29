@@ -118,6 +118,23 @@ class CvJobControllerTest {
         return UUID.fromString(mapper.readTree(json).get("jobId").asText());
     }
 
+    @Test
+    void anonymousReceiptExposesOnlyPublicJobStatus() throws Exception {
+        var anonymous = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous();
+        mode.set("up");
+        UUID privateId = submit();
+        awaitTerminal(privateId);
+        mvc.perform(get("/api/public/cv/jobs/{id}", privateId).with(anonymous)).andExpect(status().isNotFound());
+        var response = mvc.perform(multipart("/api/public/cv/jobs").file(pdf()).with(anonymous))
+                .andExpect(status().isAccepted()).andReturn().getResponse();
+        UUID receipt = UUID.fromString(mapper.readTree(response.getContentAsString()).get("jobId").asText());
+        awaitTerminal(receipt);
+        var publicResponse = mvc.perform(get("/api/public/cv/jobs/{id}", receipt).with(anonymous))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        assertEquals(mapper.readTree("{\"status\":\"SUCCEEDED\"}"), mapper.readTree(publicResponse.getContentAsString()));
+        mvc.perform(get("/api/cv/jobs/{id}", receipt).with(anonymous)).andExpect(status().isUnauthorized());
+    }
+
     private JsonNode awaitTerminal(UUID id) throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (System.nanoTime() < deadline) {

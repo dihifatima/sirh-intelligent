@@ -61,6 +61,8 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/health", "/api/ai/health", "/api/auth/login").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/public/cv/jobs").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/public/cv/jobs/{id}").permitAll()
                 .anyRequest().hasAuthority("SCOPE_conseiller"))
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
             .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))

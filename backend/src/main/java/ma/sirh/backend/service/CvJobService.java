@@ -40,7 +40,16 @@ public class CvJobService {
         this.indexer = indexer.getIfAvailable();
     }
 
-    public synchronized UUID submit(byte[] pdf) {
+    public UUID submit(byte[] pdf) {
+        return submit(pdf, false);
+    }
+
+    public String publicStatus(UUID receipt) {
+        Job job = jobs.get(receipt);
+        return job == null || !job.publicSubmission ? null : job.status;
+    }
+
+    public synchronized UUID submit(byte[] pdf, boolean publicSubmission) {
         while (jobs.size() >= MAX_STORED_JOBS) {
             UUID oldest = order.peekFirst();
             if (oldest == null) break;
@@ -53,7 +62,7 @@ public class CvJobService {
             throw new RejectedExecutionException("Stockage temporaire des jobs saturé");
         }
         UUID id = UUID.randomUUID();
-        Job job = new Job(id);
+        Job job = new Job(id, publicSubmission);
         try {
             worker.execute(() -> process(job, pdf));
         } catch (RejectedExecutionException exception) {
@@ -121,6 +130,10 @@ public class CvJobService {
         volatile JsonNode result;
         volatile String error;
         volatile Long candidateId;
-        Job(UUID id) { this.id = id; }
+        final boolean publicSubmission;
+        Job(UUID id, boolean publicSubmission) {
+            this.id = id;
+            this.publicSubmission = publicSubmission;
+        }
     }
 }
