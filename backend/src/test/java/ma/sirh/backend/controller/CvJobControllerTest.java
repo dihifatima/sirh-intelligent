@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -21,6 +22,11 @@ import ma.sirh.backend.service.CandidateEmbeddingIndexer;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -46,6 +53,7 @@ class CvJobControllerTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
+    @Autowired JwtEncoder encoder;
     @MockitoBean CandidateImportService importer;
     @MockitoBean CandidateEmbeddingIndexer indexer;
     @MockitoBean ma.sirh.backend.service.CandidateQueryService candidateQueryService;
@@ -116,6 +124,34 @@ class CvJobControllerTest {
         String json = mvc.perform(multipart("/api/cv/jobs").file(pdf()))
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(mapper.readTree(json).get("jobId").asText());
+    }
+
+    @Test
+    void recruiterCvRoutesRequireValidJwtWithConseillerScope() throws Exception {
+        UUID unknownId = UUID.randomUUID();
+        mvc.perform(multipart("/api/cv/jobs").file(pdf()).with(anonymous()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/cv/jobs/{id}", unknownId).with(anonymous()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/cv/jobs/{id}", unknownId).with(anonymous())
+                .header("Authorization", "Bearer " + jwt("sirh-backend", "reader", Instant.now().plusSeconds(60))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/cv/jobs/{id}", unknownId).with(anonymous())
+                .header("Authorization", "Bearer " + jwt("sirh-backend", "conseiller", Instant.now().minusSeconds(60))))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/cv/jobs/{id}", unknownId).with(anonymous())
+                .header("Authorization", "Bearer " + jwt("other-issuer", "conseiller", Instant.now().plusSeconds(60))))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/cv/jobs/{id}", unknownId).with(anonymous())
+                .header("Authorization", "Bearer " + jwt("sirh-backend", "conseiller", Instant.now().plusSeconds(60))))
+                .andExpect(status().isNotFound());
+    }
+
+    private String jwt(String issuer, String scope, Instant expiresAt) {
+        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject("test-conseiller")
+                .issuedAt(expiresAt.minusSeconds(120)).expiresAt(expiresAt).claim("scope", scope).build();
+        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
     }
 
     @Test
