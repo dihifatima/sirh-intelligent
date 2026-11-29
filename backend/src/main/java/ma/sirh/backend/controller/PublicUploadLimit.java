@@ -4,7 +4,7 @@ import java.time.Clock;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Per-peer admission before PDF buffering. The extraction queue separately bounds global work. */
+/** Per-peer admission before application PDF buffering and job submission. */
 final class PublicUploadLimit {
     private static final long WINDOW_MILLIS = 60_000;
     private static final int MAX_PEERS = 4096;

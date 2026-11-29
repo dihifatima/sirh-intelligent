@@ -122,6 +122,7 @@ class CvJobControllerTest {
     void anonymousReceiptExposesOnlyPublicJobStatus() throws Exception {
         var anonymous = org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous();
         mode.set("up");
+        when(importer.save(any(), any())).thenReturn(43L);
         UUID privateId = submit();
         awaitTerminal(privateId);
         mvc.perform(get("/api/public/cv/jobs/{id}", privateId).with(anonymous)).andExpect(status().isNotFound());
@@ -130,9 +131,13 @@ class CvJobControllerTest {
         UUID receipt = UUID.fromString(mapper.readTree(response.getContentAsString()).get("jobId").asText());
         awaitTerminal(receipt);
         var publicResponse = mvc.perform(get("/api/public/cv/jobs/{id}", receipt).with(anonymous))
-                .andExpect(status().isOk()).andReturn().getResponse();
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Cache-Control", "no-store"))
+                .andReturn().getResponse();
         assertEquals(mapper.readTree("{\"status\":\"SUCCEEDED\"}"), mapper.readTree(publicResponse.getContentAsString()));
         mvc.perform(get("/api/cv/jobs/{id}", receipt).with(anonymous)).andExpect(status().isUnauthorized());
+        verify(indexer, org.mockito.Mockito.timeout(1000).times(2)).enqueue(43L);
     }
 
     private JsonNode awaitTerminal(UUID id) throws Exception {

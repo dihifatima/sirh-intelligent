@@ -46,20 +46,17 @@ public class CvJobService {
 
     public String publicStatus(UUID receipt) {
         Job job = jobs.get(receipt);
-        return job == null || !job.publicSubmission ? null : job.status;
+        return job == null || !job.publicSubmission ? null : job.response.status();
     }
 
     public synchronized UUID submit(byte[] pdf, boolean publicSubmission) {
-        while (jobs.size() >= MAX_STORED_JOBS) {
-            UUID oldest = order.peekFirst();
-            if (oldest == null) break;
-            Job existing = jobs.get(oldest);
-            if (existing != null && !"SUCCEEDED".equals(existing.status) && !"FAILED".equals(existing.status)) break;
-            order.pollFirst();
-            jobs.remove(oldest);
-        }
+        UUID oldest = null;
         if (jobs.size() >= MAX_STORED_JOBS) {
-            throw new RejectedExecutionException("Stockage temporaire des jobs saturé");
+            oldest = order.peekFirst();
+            Job existing = oldest == null ? null : jobs.get(oldest);
+            if (existing == null || !existing.isTerminal()) {
+                throw new RejectedExecutionException("Stockage temporaire des jobs saturé");
+            }
         }
         UUID id = UUID.randomUUID();
         Job job = new Job(id, publicSubmission);
@@ -68,6 +65,11 @@ public class CvJobService {
         } catch (RejectedExecutionException exception) {
             throw new RejectedExecutionException("File d'attente IA pleine", exception);
         }
+        // Preserve existing receipts if the executor rejects the new submission.
+        if (oldest != null) {
+            order.pollFirst();
+            jobs.remove(oldest);
+        }
         jobs.put(id, job);
         order.addLast(id);
         return id;
@@ -75,11 +77,11 @@ public class CvJobService {
 
     public CvJobResponse get(UUID id) {
         Job job = jobs.get(id);
-        return job == null ? null : new CvJobResponse(id, job.status, job.result, job.error, job.candidateId);
+        return job == null ? null : job.response;
     }
 
     private void process(Job job, byte[] pdf) {
-        job.status = "RUNNING";
+        job.response = new CvJobResponse(job.id, "RUNNING", null, null, null);
         try {
             MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
             HttpHeaders headers = new HttpHeaders();
@@ -92,12 +94,11 @@ public class CvJobService {
             if (result == null || !result.isObject()) {
                 throw new IllegalStateException("Réponse JSON FastAPI invalide");
             }
-            job.candidateId = importer.save(job.id, result);
-            job.result = result;
-            job.status = "SUCCEEDED";
+            Long candidateId = importer.save(job.id, result);
+            job.response = new CvJobResponse(job.id, "SUCCEEDED", result, null, candidateId);
             if (indexer != null) {
                 try {
-                    indexer.enqueue(job.candidateId);
+                    indexer.enqueue(candidateId);
                 } catch (RuntimeException ignored) {
                     // The candidate stays saved; periodic reconciliation indexes it later.
                 }
@@ -109,13 +110,13 @@ public class CvJobService {
                 if (cause instanceof SocketTimeoutException) timeout = true;
                 cause = cause.getCause();
             }
-            job.error = timeout ? "Délai d'extraction FastAPI dépassé" :
+            String error = timeout ? "Délai d'extraction FastAPI dépassé" :
                     exception instanceof IllegalStateException ? exception.getMessage() :
                     exception instanceof RestClientResponseException responseError ?
                             "FastAPI a refusé l'extraction (HTTP " + responseError.getStatusCode().value() + ")" :
                     exception instanceof RestClientException ? "FastAPI indisponible" :
                     "Échec de la persistance du profil extrait";
-            job.status = "FAILED";
+            job.response = new CvJobResponse(job.id, "FAILED", null, error, null);
         }
     }
 
@@ -126,14 +127,17 @@ public class CvJobService {
 
     private static final class Job {
         final UUID id;
-        volatile String status = "PENDING";
-        volatile JsonNode result;
-        volatile String error;
-        volatile Long candidateId;
+        volatile CvJobResponse response;
         final boolean publicSubmission;
         Job(UUID id, boolean publicSubmission) {
             this.id = id;
             this.publicSubmission = publicSubmission;
+            this.response = new CvJobResponse(id, "PENDING", null, null, null);
+        }
+
+        boolean isTerminal() {
+            String status = response.status();
+            return "SUCCEEDED".equals(status) || "FAILED".equals(status);
         }
     }
 }
