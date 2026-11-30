@@ -19,6 +19,8 @@ services:
     build: ./ai-service
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - docling_models:/root/.cache/docling/models
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY requis}
   
@@ -62,3 +64,4 @@ services:
 
 volumes:
   postgres_data:
+  docling_models:
