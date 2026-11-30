@@ -11,9 +11,12 @@ export interface CandidateEvent extends SourceProof {
   type: CandidateEventType; title: string; organization: string | null;
   startDate: string | null; endDate: string | null; description: string | null;
 }
+export interface CvAnalysisSection { kind: string; text: string; pages: number[]; block_ids: number[] }
+export interface CvAnalysis { sections: CvAnalysisSection[]; warnings?: string[] }
 export interface CandidateProfile {
   id: number; name: string | null; email: string | null; phone: string | null; city: string | null;
   identitySources: CandidateIdentitySource[]; skills: CandidateSkill[]; events: CandidateEvent[];
+  analysis?: CvAnalysis | null;
 }
 
 export class CandidateApiError extends Error {

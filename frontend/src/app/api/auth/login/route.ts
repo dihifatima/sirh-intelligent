@@ -14,8 +14,9 @@ export async function POST(request: Request): Promise<Response> {
       body: JSON.stringify(body), cache: "no-store", signal: AbortSignal.timeout(10000),
     });
     if (!upstream.ok) {
-      const response = Response.json({ error: upstream.status === 401 ? "Identifiants invalides." : "Authentification indisponible." },
-        { status: upstream.status === 401 ? 401 : upstream.status });
+      const response = Response.json({ error: upstream.status === 401 ? "Identifiants invalides."
+        : upstream.status === 429 ? "Trop de tentatives de connexion. Réessayez plus tard."
+        : "Authentification indisponible." }, { status: upstream.status });
       if (upstream.status === 429 && upstream.headers.has("Retry-After"))
         response.headers.set("Retry-After", upstream.headers.get("Retry-After")!);
       return noStore(response);

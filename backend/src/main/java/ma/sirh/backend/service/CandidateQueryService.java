@@ -1,6 +1,8 @@
 package ma.sirh.backend.service;
 
 import java.util.Comparator;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import ma.sirh.backend.dto.CandidateProfile;
 import ma.sirh.backend.dto.CandidateSummary;
 import ma.sirh.backend.dto.CandidatePage;
@@ -14,7 +16,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class CandidateQueryService {
     private final CandidateRepository repository;
-    public CandidateQueryService(CandidateRepository repository) { this.repository = repository; }
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper mapper;
+    public CandidateQueryService(CandidateRepository repository, JdbcTemplate jdbc, ObjectMapper mapper) {
+        this.repository = repository;
+        this.jdbc = jdbc;
+        this.mapper = mapper;
+    }
 
     @Transactional(readOnly = true)
     public CandidatePage list(int page, int size) {
@@ -35,7 +43,16 @@ public class CandidateQueryService {
                         Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(event -> event.id))
                 .map(event -> new CandidateProfile.Event(event.type, event.title, event.organization, event.startDate,
                         event.endDate, event.description, event.evidence, event.sourcePage, event.sourceBlock)).toList();
+        var analyses = jdbc.queryForList("SELECT profile::text FROM cv_analyses WHERE candidate_id = ?",
+                String.class, candidate.id);
+        com.fasterxml.jackson.databind.JsonNode analysis = null;
+        if (!analyses.isEmpty()) {
+            try { analysis = mapper.readTree(analyses.getFirst()); }
+            catch (com.fasterxml.jackson.core.JsonProcessingException error) {
+                throw new IllegalStateException("Profil CV enregistré invalide", error);
+            }
+        }
         return new CandidateProfile(candidate.id, candidate.fullName, candidate.email, candidate.phone, candidate.city,
-                proofs, skills, events);
+                proofs, skills, events, analysis);
     }
 }

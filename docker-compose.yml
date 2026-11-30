@@ -15,24 +15,12 @@ services:
       timeout: 3s
       retries: 10
 
-  ollama:
-    image: ollama/ollama
-    environment:
-      OLLAMA_KEEP_ALIVE: 30m
-    volumes:
-      - ollama_data:/root/.ollama
-    ports:
-      - "127.0.0.1:11434:11434"
-
   ai-service:
     build: ./ai-service
     ports:
-      - "8000:8000"
-    depends_on:
-      - ollama
+      - "127.0.0.1:8000:8000"
     environment:
-      OLLAMA_URL: http://ollama:11434
-      OLLAMA_TIMEOUT_SECONDS: "170"
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY requis}
   
   
 
@@ -52,7 +40,6 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-sirh}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       AI_SERVICE_URL: http://ai-service:8000
-      EMBEDDING_OLLAMA_URL: http://ollama:11434
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requis}
       CONSEILLER_USERNAME: ${CONSEILLER_USERNAME:-conseiller}
       CONSEILLER_PASSWORD: ${CONSEILLER_PASSWORD:?CONSEILLER_PASSWORD requis}
@@ -68,10 +55,10 @@ services:
       - backend
     environment:
       SPRING_BOOT_URL: http://backend:18080
+      SESSION_SECRET: ${SESSION_SECRET:-${JWT_SECRET:?JWT_SECRET requis}}
       NEXT_ALLOWED_HOSTS: localhost:3000,127.0.0.1:3000
 
   
 
 volumes:
   postgres_data:
-  ollama_data:

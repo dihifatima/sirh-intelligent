@@ -18,8 +18,7 @@ class HealthControllerTest {
     @MockitoBean CandidateImportService importer;
     @MockitoBean ma.sirh.backend.service.CandidateQueryService candidateQueryService;
     @MockitoBean ma.sirh.backend.service.CandidateSearchService candidateSearchService;
-    @MockitoBean ma.sirh.backend.service.CandidateSemanticSearchService candidateSemanticSearchService;
-    @MockitoBean ma.sirh.backend.service.CandidateMatchService candidateMatchService;
+    @MockitoBean ma.sirh.backend.service.VerifiedSearchService verifiedSearchService;
     @MockitoBean ma.sirh.backend.service.ConseillerAuthService conseillerAuthService;
     @Autowired MockMvc mvc;
 

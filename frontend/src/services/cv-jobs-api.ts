@@ -1,6 +1,8 @@
 import { csrfHeaders, notifySessionExpired } from "./conseiller-auth-api";
 export type CvJobStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";
 export interface CvJob { jobId: string; status: CvJobStatus; candidateId: number | null; error: string | null }
+export type CvSubmission = { kind: "job"; jobId: string; alreadyProcessing: boolean }
+  | { kind: "existing"; candidateId: number };
 export class CvJobApiError extends Error { constructor(public readonly status: number, message: string) { super(message); } }
 
 async function responseJson(response: Response): Promise<Record<string, unknown>> {
@@ -13,7 +15,7 @@ async function responseJson(response: Response): Promise<Record<string, unknown>
   }
   return body;
 }
-export async function submitCvJob(file: File, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<string> {
+export async function submitCvJob(file: File, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<CvSubmission> {
   if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && file.type !== "application/pdf"))
     throw new CvJobApiError(415, "Choisissez un fichier PDF.");
   if (file.size > 10 * 1024 * 1024) throw new CvJobApiError(413, "Le PDF dépasse 10 Mo.");
@@ -21,8 +23,13 @@ export async function submitCvJob(file: File, signal?: AbortSignal, fetcher: typ
     throw new CvJobApiError(400, "Signature PDF invalide.");
   const form = new FormData(); form.append("file", file);
   const body = await responseJson(await fetcher("/api/cv/jobs", { method: "POST", body: form, signal, cache: "no-store", headers: csrfHeaders() }));
+  if (body.alreadyImported === true) {
+    if (!Number.isSafeInteger(body.candidateId) || (body.candidateId as number) < 1)
+      throw new CvJobApiError(502, "Identifiant du candidat existant invalide.");
+    return { kind: "existing", candidateId: body.candidateId as number };
+  }
   if (typeof body.jobId !== "string") throw new CvJobApiError(502, "Identifiant du job absent.");
-  return body.jobId;
+  return { kind: "job", jobId: body.jobId, alreadyProcessing: body.alreadyProcessing === true };
 }
 export async function getCvJob(id: string, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<CvJob> {
   const body = await responseJson(await fetcher(`/api/cv/jobs/${encodeURIComponent(id)}`, { signal, cache: "no-store" }));

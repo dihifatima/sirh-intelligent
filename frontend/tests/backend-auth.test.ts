@@ -7,6 +7,7 @@ import { GET as candidates } from "../src/app/api/candidates/route";
 import { POST as match } from "../src/app/api/candidates/match/route";
 import { POST as search } from "../src/app/api/candidates/search/route";
 import { POST as semantic } from "../src/app/api/candidates/search/semantic/route";
+import { POST as verified } from "../src/app/api/candidates/search/verified/route";
 import { createSession, readSession } from "../src/services/backend-session";
 
 const originalFetch = globalThis.fetch;
@@ -64,6 +65,27 @@ test("payload matching UTF-8 inchangé et routes de recherche protégées", asyn
   assert.equal((await search(request("/api/candidates/search"))).status, 200);
   assert.equal((await semantic(request("/api/candidates/search/semantic"))).status, 200);
   assert.equal(calls, 3);
+});
+test("verified search forwards the session JWT and requires CSRF", async () => {
+  const [sessionCookie, csrfCookie] = createSession("private-token", 3600);
+  const session = `${sessionCookie.split(";")[0]}; ${csrfCookie.split(";")[0]}`;
+  const csrf = csrfCookie.split(";")[0].split("=")[1];
+  const body = JSON.stringify({ query: "développeur web", page: 0, size: 20 });
+  let forwarded = 0;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    forwarded++;
+    assert.equal(String(url), "http://localhost:18080/api/candidates/search/verified");
+    assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer private-token");
+    assert.equal(init?.body, body);
+    return Response.json({ searchStatus: "no_verified_match", noMatch: true, content: [], excludedCandidates: [] });
+  }) as typeof fetch;
+  const request = (csrfToken?: string) => new Request(origin + "/api/candidates/search/verified", {
+    method: "POST", headers: { Cookie: session, Origin: origin, "Content-Type": "application/json",
+      ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}) }, body,
+  });
+  assert.equal((await verified(request())).status, 403);
+  assert.equal((await verified(request(csrf))).status, 200);
+  assert.equal(forwarded, 1);
 });
 test("401 backend invalide la session, 403 conservé, backend indisponible", async () => {
   const session = createSession("private-token", 3600)[0].split(";")[0];
@@ -158,6 +180,7 @@ test("hôtes publics autorisés exacts et transmission de Retry-After", async ()
     body: JSON.stringify({ username: "conseiller", password: "secret-long" }) });
   const limited = await login(allowed);
   assert.equal(limited.status, 429);
+  assert.deepEqual(await limited.json(), { error: "Trop de tentatives de connexion. Réessayez plus tard." });
   assert.equal(limited.headers.get("Retry-After"), "42");
   assert.equal(calls, 1);
   const rejected = new Request("http://localhost:3100/api/auth/login", { method: "POST",

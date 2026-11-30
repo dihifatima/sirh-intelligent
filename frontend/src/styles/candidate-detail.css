@@ -1,5 +1,13 @@
 /* Fiche complète uniquement ; les aperçus de recherche et les autres pages conservent leurs styles. */
 .candidate-detail-page { max-width: 1480px; margin: 0 auto; padding: 4px 0 42px; min-width: 0; }
+.cv-analysis-page .cv-analysis-identity { margin-bottom: 14px; padding: 18px 22px; }
+.cv-analysis-page .cv-analysis-identity h2, .cv-analysis-page .cv-analysis-section-head h2 { margin: 0 0 8px; color: var(--navy); font-size: 17px; }
+.cv-analysis-page .cv-analysis-identity p { margin: 4px 0; overflow-wrap: anywhere; }
+.cv-analysis-page .cv-analysis-sections { display: grid; gap: 14px; }
+.cv-analysis-page .cv-analysis-sections > * { padding: 18px 22px; }
+.cv-analysis-page .cv-analysis-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cv-analysis-page .cv-analysis-section-head span { color: #55718a; font-size: 12px; }
+.cv-analysis-page .cv-analysis-sections p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
 .candidate-detail-page > .back-link { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 14px; color: #25648f; font-weight: 650; }
 .candidate-detail-page > .page-heading { margin: 0 0 19px; }
 .candidate-detail-page > .page-heading h1 { color: var(--navy); font-size: clamp(27px, 3vw, 36px); letter-spacing: -.04em; }

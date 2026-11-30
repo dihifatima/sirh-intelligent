@@ -32,7 +32,12 @@ test("proxy et client : PDF multipart, jobId, statuts et erreurs HTTP", async ()
   const posted = await POST(request);
   assert.equal(posted.status, 202, await posted.text());
   assert.equal((await GET(new Request(`http://localhost/api/cv/jobs/${id}`, { headers: { Cookie: cookies } }), { params: Promise.resolve({ id }) })).status, 200);
-  assert.equal(await submitCvJob(pdf(), undefined, (async () => Response.json({ jobId: id }, { status: 202 })) as typeof fetch), id);
+  assert.deepEqual(await submitCvJob(pdf(), undefined, (async () => Response.json({ jobId: id, alreadyProcessing: false }, { status: 202 })) as typeof fetch),
+    { kind: "job", jobId: id, alreadyProcessing: false });
+  assert.deepEqual(await submitCvJob(pdf(), undefined, (async () => Response.json({ jobId: id, alreadyProcessing: true }, { status: 202 })) as typeof fetch),
+    { kind: "job", jobId: id, alreadyProcessing: true });
+  assert.deepEqual(await submitCvJob(pdf(), undefined, (async () => Response.json({ candidateId: 42, alreadyImported: true })) as typeof fetch),
+    { kind: "existing", candidateId: 42 });
   for (const status of ["PENDING", "RUNNING", "SUCCEEDED", "FAILED"]) {
     const job = await getCvJob(id, undefined, (async () => Response.json({ jobId: id, status, candidateId: null, error: null })) as typeof fetch);
     assert.equal(job.status, status);
@@ -103,6 +108,34 @@ test("page API : réussite redirige vers le profil PostgreSQL", async () => {
   fireEvent.change(input, { target: { files: [pdf()] } });
   fireEvent.click(screen.getByRole("button", { name: /Importer le CV/ }));
   await waitFor(() => assert.deepEqual(destinations, ["/app/talents/42"]));
+});
+
+test("page API : PDF déjà importé ouvre le candidat sans lancer de suivi", async () => {
+  const destinations: string[] = [];
+  let polls = 0;
+  globalThis.fetch = (async (url: string) => {
+    if (String(url) === "/api/cv/jobs") return Response.json({ candidateId: 42, alreadyImported: true });
+    polls++;
+    throw new Error("Aucun suivi requis pour un PDF déjà importé");
+  }) as typeof fetch;
+  render(<AppRouterContext.Provider value={{ back() {}, forward() {}, refresh() {}, bfcacheId: "cv-api-existing",
+    push(path) { destinations.push(path); }, replace() {}, prefetch() {} }}><ApiImportCVPage /></AppRouterContext.Provider>);
+  fireEvent.change(screen.getByLabelText("Choisir un CV PDF"), { target: { files: [pdf()] } });
+  fireEvent.click(screen.getByRole("button", { name: /Importer le CV/ }));
+  await waitFor(() => assert.deepEqual(destinations, ["/app/talents/42"]));
+  assert.equal(polls, 0);
+});
+
+test("page API : PDF déjà en traitement suit le job existant", async () => {
+  globalThis.fetch = (async (url: string) => String(url) === "/api/cv/jobs"
+    ? Response.json({ jobId: id, alreadyProcessing: true }, { status: 202 })
+    : Response.json({ jobId: id, status: "PENDING", candidateId: null, error: null })) as typeof fetch;
+  const view = render(<AppRouterContext.Provider value={{ back() {}, forward() {}, refresh() {}, bfcacheId: "cv-api-in-flight",
+    push() {}, replace() {}, prefetch() {} }}><ApiImportCVPage /></AppRouterContext.Provider>);
+  fireEvent.change(screen.getByLabelText("Choisir un CV PDF"), { target: { files: [pdf()] } });
+  fireEvent.click(screen.getByRole("button", { name: /Importer le CV/ }));
+  await screen.findByText("Ce PDF est déjà en cours d’analyse. Suivi du traitement existant.");
+  view.unmount();
 });
 
 test("polling : un seul suivi actif et arrêt après démontage", async () => {
