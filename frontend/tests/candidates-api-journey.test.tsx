@@ -1,10 +1,9 @@
 import "./setup-dom";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { afterEach, test } from "node:test";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiTalentPage, ApiTalentsPage, displaySkills, professionalTitle, toDisplayCandidate } from "../src/features/talents-api";
-import type { CandidateEvent, CandidateEventType, CandidateProfile } from "../src/services/candidates-api";
+import type { CandidateEvent, CandidateProfile } from "../src/services/candidates-api";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { cleanup(); globalThis.fetch = originalFetch; });
@@ -18,6 +17,20 @@ test("le titre professionnel provient du parcours, sinon reste neutre", () => {
   assert.equal(toDisplayCandidate(base).title, "");
   assert.equal(toDisplayCandidate({ ...base, events: [{ type: "INTERNSHIP", title: "Stage développement",
     organization: null, startDate: null, endDate: null, description: null, evidence: "preuve", sourcePage: 1, sourceBlock: 1 }] }).title, "Stage développement");
+});
+
+test("nouveau CV : la fiche affiche les sections originales et leurs pages", async () => {
+  const profile: CandidateProfile = { id: 22, name: "Profil fictif", email: null, phone: null, city: null,
+    identitySources: [], skills: [], events: [], analysis: { sections: [
+      { kind: "project", text: "Développement d'une plateforme de réservation avec Next.js.", pages: [2], block_ids: [3] },
+      { kind: "skills", text: "Java, Python", pages: [1], block_ids: [4] },
+    ] } };
+  globalThis.fetch = (async () => Response.json(profile)) as typeof fetch;
+  render(<ApiTalentPage id="22" role="recruteur" />);
+  await screen.findByText(/plateforme de réservation/);
+  assert.ok(screen.getByText("Page 2"));
+  assert.ok(screen.getByText("Compétences"));
+  assert.equal(screen.queryByTestId("career-route"), null);
 });
 
 test("base API : métier, ville et badges de compétences sans doublon", async () => {
@@ -62,21 +75,16 @@ test("base API : filtre rapide accentué, ville et pagination conservée", async
   assert.ok(screen.getByRole("button", { name: "Suivant" }));
 });
 
-test("fiche API Salma : courbe ondulée et détails des 13 événements", async () => {
-  const saved = JSON.parse(readFileSync("ai-service/tests/extract_pdf_salma_hybrid_real.json", "utf8")).response;
-  const categories: [string, CandidateEventType][] = [
-    ["education", "EDUCATION"], ["internships", "INTERNSHIP"], ["experience", "EXPERIENCE"],
-    ["projects", "PROJECT"], ["certifications", "CERTIFICATION"],
+test("fiche API historique : le parcours daté conserve ses preuves", async () => {
+  const events: CandidateEvent[] = [
+    { type: "EDUCATION", title: "Formation informatique", organization: "École fictive", startDate: "2020-09",
+      endDate: "2022-06", description: "Formation", evidence: "Formation informatique", sourcePage: 1, sourceBlock: 1 },
+    { type: "EXPERIENCE", title: "Développeuse Full Stack", organization: "Entreprise fictive", startDate: "2022-07",
+      endDate: "2024-08", description: "Développement d'applications", evidence: "Développeuse Full Stack",
+      sourcePage: 2, sourceBlock: 3 },
   ];
-  const events: CandidateEvent[] = categories.flatMap(([key, type]) =>
-    saved.extraction[key].map((entry: Record<string, string | null>, index: number) => ({
-      type, title: entry.title!, organization: entry.organization, startDate: entry.start_date,
-      endDate: entry.end_date, description: entry.description,
-      evidence: saved.event_sources[key][index].evidence,
-      sourcePage: saved.event_sources[key][index].page, sourceBlock: saved.event_sources[key][index].block,
-    })));
   const profile: CandidateProfile = { id: 17, name: "Salma El Fassi", email: null, phone: null, city: "Rabat",
-    identitySources: [], skills: saved.extraction.skills.map((name: string) => ({ name, evidence: name, sourcePage: 1, sourceBlock: 1 })), events };
+    identitySources: [], skills: [], events };
   globalThis.fetch = (async (url: string) => {
     assert.equal(url, "/api/candidates/17");
     return Response.json(profile);
@@ -84,9 +92,9 @@ test("fiche API Salma : courbe ondulée et détails des 13 événements", async 
   render(<ApiTalentPage id="17" role="recruteur" />);
   const route = await screen.findByTestId("career-route");
   assert.ok(route.querySelector("svg.career-rail path"));
-  assert.equal(route.querySelectorAll("ol.career-events > li").length, 13);
+  assert.equal(route.querySelectorAll("ol.career-events > li").length, 2);
   const legend = screen.getByLabelText("Résumé du parcours");
-  for (const count of ["Formation · 4", "Stage · 3", "Expérience professionnelle · 2", "Projet · 2", "Certification · 2"])
+  for (const count of ["Formation · 1", "Expérience professionnelle · 1"])
     assert.ok(legend.textContent?.includes(count));
   const target = events.find((event) => event.title.includes("Développeuse Full Stack"))!;
   fireEvent.click(within(route).getByRole("button", { name: `Étape ${Array.from(route.querySelectorAll("ol.career-events > li")).findIndex((li) => li.textContent?.includes(target.title)) + 1} : ${target.title}` }));
@@ -96,4 +104,13 @@ test("fiche API Salma : courbe ondulée et détails des 13 événements", async 
   assert.ok(detail.textContent?.includes(target.description || "Description non renseignée"));
   assert.ok(detail.textContent?.includes(`page ${target.sourcePage} · bloc ${target.sourceBlock}`));
   assert.ok(detail.textContent?.includes(target.evidence));
+  assert.ok(document.querySelector(".candidate-detail-page .career-rail path"));
+  fireEvent.click(screen.getByRole("tab", { name: "Vue d’ensemble" }));
+  assert.ok(screen.getByText("Expériences et stages"));
+  assert.ok(screen.queryByText("Expérience non extraite") === null);
+  assert.ok(screen.queryByText("À propos") === null);
+  fireEvent.click(screen.getByRole("tab", { name: /^Parcours$/ }));
+  const compactRoute = screen.getByRole("region", { name: "Parcours du candidat" });
+  assert.equal(compactRoute.querySelectorAll(".candidate-step").length, 2);
+  assert.ok(compactRoute.textContent?.includes(`page ${target.sourcePage} · bloc ${target.sourceBlock}`));
 });

@@ -10,6 +10,7 @@ import java.util.UUID;
 public class Candidate {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) public Long id;
     @Column(name = "job_id", unique = true) public UUID jobId;
+    @Column(name = "pdf_sha256", length = 64) public String pdfSha256;
     @Column(name = "full_name") public String fullName;
     public String email;
     public String phone;

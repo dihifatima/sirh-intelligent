@@ -9,8 +9,8 @@ Projet collaboratif DevOps — EMSI 2026-2027.
 |---|---|
 | `backend/` | API Spring Boot (Java 21) |
 | `frontend/` | React / TypeScript |
-| `ai-service/` | FastAPI + sentence-transformers |
-| `scraper/` | Pipeline d'ingestion des profils |
+| `ai-service/` | FastAPI + Docling + OpenRouter CV analysis |
+| `backend/src/main/resources/db/migration/` | Schéma candidats et passages pgvector |
 | `database/` | Scripts PostgreSQL + pgvector |
 | `devops/` | Monitoring, MLflow, scripts |
 | `docs/` | Documentation |
@@ -27,5 +27,7 @@ Projet collaboratif DevOps — EMSI 2026-2027.
 
 ```bash
 cp .env.example .env
+# Set POSTGRES_PASSWORD, JWT_SECRET, CONSEILLER_PASSWORD and OPENROUTER_API_KEY.
 docker compose up --build
 ```
+ docker compose up -d postgres ai-service backend

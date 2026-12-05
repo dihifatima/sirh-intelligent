@@ -15,6 +15,7 @@ export function ApiImportCVPage() {
   const [preview, setPreview] = useState<string | null>(null);
   const [jobId, setJobId] = useState<string | null>(null);
   const [status, setStatus] = useState<CvJobStatus | null>(null);
+  const [alreadyProcessing, setAlreadyProcessing] = useState(false);
   const [error, setError] = useState("");
   const [followUpError, setFollowUpError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -52,6 +53,7 @@ export function ApiImportCVPage() {
   function choose(next: File | undefined) {
     if (!next || busy || jobId) return;
     setError("");
+    setAlreadyProcessing(false);
     if (!next.name.toLowerCase().endsWith(".pdf") || (next.type && next.type !== "application/pdf")) {
       setError("Choisissez un fichier PDF."); return;
     }
@@ -67,8 +69,17 @@ export function ApiImportCVPage() {
     setError("");
     const controller = new AbortController(); submitController.current = controller;
     try {
-      const id = await submitCvJob(file, controller.signal);
-      if (!controller.signal.aborted) { setStatus("PENDING"); setJobId(id); }
+      const submission = await submitCvJob(file, controller.signal);
+      if (!controller.signal.aborted) {
+        if (submission.kind === "existing") {
+          setStatus("SUCCEEDED");
+          router.push(`/app/talents/${submission.candidateId}`);
+        } else {
+          setAlreadyProcessing(submission.alreadyProcessing);
+          setStatus("PENDING");
+          setJobId(submission.jobId);
+        }
+      }
     } catch (reason) {
       if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Importation indisponible.");
     } finally { submitting.current = false; setBusy(false); }
@@ -97,7 +108,7 @@ export function ApiImportCVPage() {
           </div>
         </fieldset>
       </form>
-      {status && <div role="status" className={`analysis-progress api-import-status api-import-status-${status.toLowerCase()}`}><span className="import-status-icon" aria-hidden="true">{status === "SUCCEEDED" ? <CheckCircle2 size={20} /> : <ScanText size={20} />}</span><div><strong>{status === "PENDING" ? "Dans la file d’attente" : status === "RUNNING" ? "Analyse en cours" : status === "SUCCEEDED" ? "Extraction terminée" : "Traitement interrompu"}</strong><p>{statusMessages[status]}</p></div></div>}
+      {status && <div role="status" className={`analysis-progress api-import-status api-import-status-${status.toLowerCase()}`}><span className="import-status-icon" aria-hidden="true">{status === "SUCCEEDED" ? <CheckCircle2 size={20} /> : <ScanText size={20} />}</span><div><strong>{status === "PENDING" ? "Dans la file d’attente" : status === "RUNNING" ? "Analyse en cours" : status === "SUCCEEDED" ? "Extraction terminée" : "Traitement interrompu"}</strong><p>{alreadyProcessing && (status === "PENDING" || status === "RUNNING") ? "Ce PDF est déjà en cours d’analyse. Suivi du traitement existant." : statusMessages[status]}</p></div></div>}
       {error && jobId && (followUpError
         ? <Button variant="secondary" onClick={() => { setError(""); setFollowUpError(false); setRetry((value) => value + 1); }}>Reprendre le suivi</Button>
         : status === "FAILED" && <Button variant="secondary" onClick={() => { setJobId(null); setStatus(null); setError(""); }}>Importer un autre CV</Button>)}

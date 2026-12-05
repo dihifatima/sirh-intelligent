@@ -46,6 +46,8 @@ class BackendSecurityTest {
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/candidates/search/semantic").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/candidates/search/verified").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/candidates/match").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/cv/jobs")).andExpect(status().isUnauthorized());

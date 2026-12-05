@@ -7,17 +7,20 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import ma.sirh.backend.service.CandidateImportService;
-import ma.sirh.backend.service.CandidateEmbeddingIndexer;
+import ma.sirh.backend.entity.Candidate;
+import ma.sirh.backend.repository.CandidateRepository;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
@@ -42,23 +45,25 @@ class CvJobControllerTest {
     private static final AtomicReference<String> mode = new AtomicReference<>("up");
     private static volatile CountDownLatch entered = new CountDownLatch(1);
     private static volatile CountDownLatch release = new CountDownLatch(1);
+    private static final AtomicInteger pdfSequence = new AtomicInteger();
+    private static final AtomicInteger analyzeCalls = new AtomicInteger();
     private static final HttpServer fastApi = startServer();
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @MockitoBean CandidateImportService importer;
-    @MockitoBean CandidateEmbeddingIndexer indexer;
+    @MockitoBean CandidateRepository candidates;
     @MockitoBean ma.sirh.backend.service.CandidateQueryService candidateQueryService;
     @MockitoBean ma.sirh.backend.service.CandidateSearchService candidateSearchService;
-    @MockitoBean ma.sirh.backend.service.CandidateSemanticSearchService candidateSemanticSearchService;
-    @MockitoBean ma.sirh.backend.service.CandidateMatchService candidateMatchService;
+    @MockitoBean ma.sirh.backend.service.VerifiedSearchService verifiedSearchService;
     @MockitoBean ma.sirh.backend.service.ConseillerAuthService conseillerAuthService;
 
     private static HttpServer startServer() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
             server.setExecutor(Executors.newCachedThreadPool());
-            server.createContext("/extract-pdf", exchange -> {
+            server.createContext("/analyze-pdf", exchange -> {
+                analyzeCalls.incrementAndGet();
                 String current = mode.get();
                 byte[] incoming = exchange.getRequestBody().readAllBytes();
                 if (!exchange.getRequestMethod().equals("POST") || !new String(incoming, StandardCharsets.ISO_8859_1).contains("%PDF-")) {
@@ -78,7 +83,7 @@ class CvJobControllerTest {
                     }
                 }
                 int code = "error".equals(current) ? 503 : 200;
-                byte[] body = (code == 200 ? "{\"extraction\":{\"skills\":[\"Java\"]}}" : "{\"detail\":\"unavailable\"}")
+                byte[] body = (code == 200 ? "{\"profile\":{\"name\":\"Nora\"}}" : "{\"detail\":\"unavailable\"}")
                         .getBytes(StandardCharsets.UTF_8);
                 try {
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -109,11 +114,19 @@ class CvJobControllerTest {
     }
 
     private MockMultipartFile pdf() {
-        return new MockMultipartFile("file", "cv.pdf", "application/pdf", "%PDF-1.4 test".getBytes(StandardCharsets.UTF_8));
+        return pdf("%PDF-1.4 test " + pdfSequence.incrementAndGet());
+    }
+
+    private MockMultipartFile pdf(String content) {
+        return new MockMultipartFile("file", "cv.pdf", "application/pdf", content.getBytes(StandardCharsets.UTF_8));
     }
 
     private UUID submit() throws Exception {
-        String json = mvc.perform(multipart("/api/cv/jobs").file(pdf()))
+        return submit(pdf());
+    }
+
+    private UUID submit(MockMultipartFile file) throws Exception {
+        String json = mvc.perform(multipart("/api/cv/jobs").file(file))
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(mapper.readTree(json).get("jobId").asText());
     }
@@ -133,21 +146,19 @@ class CvJobControllerTest {
     @Test
     void importsPdfAndStoresJson() throws Exception {
         mode.set("up");
-        when(importer.save(any(), any())).thenReturn(42L);
+        when(importer.save(any(), any(), any())).thenReturn(42L);
         UUID id = submit();
         JsonNode job = awaitTerminal(id);
         assertEquals("SUCCEEDED", job.get("status").asText());
         assertEquals(42L, job.get("candidateId").asLong());
-        verify(indexer, org.mockito.Mockito.timeout(1000)).enqueue(42L);
-        assertEquals("Java", job.get("result").get("extraction").get("skills").get(0).asText());
+        assertEquals("Nora", job.get("result").get("name").asText());
     }
 
     @Test
-    void failedPersistenceDoesNotQueueEmbedding() throws Exception {
+    void failedPersistenceReportsFailedJob() throws Exception {
         mode.set("up");
-        when(importer.save(any(), any())).thenThrow(new IllegalStateException("persist failed"));
+        when(importer.save(any(), any(), any())).thenThrow(new IllegalStateException("persist failed"));
         assertEquals("FAILED", awaitTerminal(submit()).get("status").asText());
-        org.mockito.Mockito.verifyNoInteractions(indexer);
     }
 
     @Test
@@ -180,6 +191,56 @@ class CvJobControllerTest {
         }
         mode.set("up");
         for (UUID id : ids) assertEquals("SUCCEEDED", awaitTerminal(id).get("status").asText());
+    }
+
+    @Test
+    void identicalPdfWhileProcessingReusesJobWithoutSecondAiCall() throws Exception {
+        mode.set("blocked");
+        entered = new CountDownLatch(1);
+        release = new CountDownLatch(1);
+        MockMultipartFile file = pdf();
+        int before = analyzeCalls.get();
+        UUID first;
+        try {
+            first = submit(file);
+            assertTrue(entered.await(2, TimeUnit.SECONDS));
+            String response = mvc.perform(multipart("/api/cv/jobs").file(file))
+                    .andExpect(status().isAccepted())
+                    .andExpect(jsonPath("$.alreadyProcessing").value(true))
+                    .andReturn().getResponse().getContentAsString();
+            assertEquals(first.toString(), mapper.readTree(response).get("jobId").asText());
+            assertEquals(before + 1, analyzeCalls.get());
+        } finally {
+            release.countDown();
+        }
+        mode.set("up");
+        assertEquals("SUCCEEDED", awaitTerminal(first).get("status").asText());
+    }
+
+    @Test
+    void completedPdfReturnsCandidateWithoutCallingAi() throws Exception {
+        mode.set("up");
+        Candidate existing = new Candidate();
+        existing.id = 42L;
+        when(candidates.findByPdfSha256(any())).thenReturn(Optional.of(existing));
+        int before = analyzeCalls.get();
+        mvc.perform(multipart("/api/cv/jobs").file(pdf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.candidateId").value(42))
+                .andExpect(jsonPath("$.alreadyImported").value(true));
+        assertEquals(before, analyzeCalls.get());
+    }
+
+    @Test
+    void failedPdfCanBeRetriedWithSameBytes() throws Exception {
+        MockMultipartFile file = pdf();
+        mode.set("error");
+        UUID first = submit(file);
+        assertEquals("FAILED", awaitTerminal(first).get("status").asText());
+        mode.set("up");
+        UUID second = submit(file);
+        assertTrue(!first.equals(second));
+        assertEquals("SUCCEEDED", awaitTerminal(second).get("status").asText());
     }
 
     @Test

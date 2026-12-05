@@ -33,7 +33,7 @@ export function CareerJourney({ timeline }: { timeline: Timeline }) {
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [dated.length]);
   const layout = careerLayout(dated.length, width);
   const index = all.findIndex((e) => e.id === selected);
   const active = all[index];
@@ -86,7 +86,7 @@ export function CareerJourney({ timeline }: { timeline: Timeline }) {
     );
   }
   return (
-    <div className="career-path" ref={container}>
+    <div className={`career-path ${dated.length ? "has-dated" : ""}`}>
       {!all.length ? (
         <Empty
           title="Un parcours à compléter"
@@ -113,6 +113,7 @@ export function CareerJourney({ timeline }: { timeline: Timeline }) {
           {!!dated.length && (
             <div
               className="career-route"
+              ref={container}
               data-testid="career-route"
               data-columns={layout.columns}
               style={{ height: layout.height }}
@@ -178,7 +179,7 @@ export function CareerJourney({ timeline }: { timeline: Timeline }) {
             </div>
           )}
           <section
-            className="career-detail-panel"
+            className={`career-detail-panel ${active ? `career-${active.kind}` : ""}`}
             id={detailId}
             aria-label="Détails de l’étape sélectionnée"
           >
@@ -192,11 +193,11 @@ export function CareerJourney({ timeline }: { timeline: Timeline }) {
             ) : (
               <>
                 <div className="career-detail" aria-live="polite">
+                  <div className="career-detail-kicker"><Badge tone="blue">{careerKinds[active.kind]}</Badge><span>Étape {index + 1} / {all.length}</span></div>
                   <h4>{active.title || "Détail de l’étape"}</h4>
                   <div className="career-detail-meta">
-                    <Badge tone="blue">{careerKinds[active.kind]}</Badge>
-                    <strong>{eventPeriod(active)}</strong>
-                    {active.organization && <span>{active.organization}</span>}
+                    {active.organization && <p><span>Entreprise ou établissement</span><strong>{active.organization}</strong></p>}
+                    <p><span>Période</span><strong>{eventPeriod(active)}</strong></p>
                   </div>
                   {(activeRow?.uncertain ||
                     activeRow?.overlaps ||
@@ -246,9 +247,6 @@ export function CareerJourney({ timeline }: { timeline: Timeline }) {
                       </pre>
                     </details>
                   )}
-                  <p className="muted small">
-                    Étape {index + 1} sur {all.length}
-                  </p>
                 </div>
                 <div className="career-detail-actions">
                   <Button

@@ -27,4 +27,13 @@ public class AiServiceConfig {
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));
         return RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
+
+    @Bean("searchRestClient")
+    RestClient searchRestClient(@Value("${ai.service.url}") String url,
+                               @Value("${ai.service.search-timeout-ms:180000}") int timeoutMs) {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofMillis(timeoutMs));
+        return RestClient.builder().baseUrl(url).requestFactory(factory).build();
+    }
 }

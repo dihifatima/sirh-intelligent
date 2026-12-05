@@ -9,6 +9,10 @@ import type { Candidate, Match, Role } from "@/lib/types";
 import { normalize } from "@/lib/utils";
 
 export const apiCandidatesEnabled = process.env.NEXT_PUBLIC_CANDIDATES_MODE === "api";
+const cvSectionLabels: Record<string, string> = {
+  summary: "Profil", experience: "Expérience professionnelle", project: "Projet", skills: "Compétences",
+  education: "Formation", languages: "Langues", other: "Autres informations",
+};
 
 export function professionalTitle(profile: CandidateProfile): string | null {
   return profile.events.find((event) => event.type === "EXPERIENCE" && event.title.trim())?.title.trim()
@@ -49,7 +53,8 @@ export function ApiTalentsPage() {
   const [retry, setRetry] = useState(0);
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
-  const [details, setDetails] = useState<Record<number, { title: string | null; skills: string[]; experienceCount: number }>>({});
+  const [details, setDetails] = useState<Record<number, { title: string | null; skills: string[];
+    experienceCount: number; sectionCount: number; searchableText: string }>>({});
   useEffect(() => {
     let active = true;
     getCandidates(page).then((value) => {
@@ -57,10 +62,14 @@ export function ApiTalentsPage() {
       return Promise.allSettled(value.content.map((candidate) => getCandidate(candidate.id)));
     }).then((profiles) => {
       if (!active) return;
-      const next: Record<number, { title: string | null; skills: string[]; experienceCount: number }> = {};
+      const next: Record<number, { title: string | null; skills: string[]; experienceCount: number;
+        sectionCount: number; searchableText: string }> = {};
       for (const profile of profiles) if (profile.status === "fulfilled") {
+        const sections = profile.value.analysis?.sections ?? [];
         next[profile.value.id] = { title: professionalTitle(profile.value), skills: displaySkills(profile.value),
-          experienceCount: profile.value.events.filter((event) => event.type === "EXPERIENCE").length };
+          experienceCount: sections.length ? sections.filter((section) => section.kind === "experience").length
+            : profile.value.events.filter((event) => event.type === "EXPERIENCE").length,
+          sectionCount: sections.length, searchableText: sections.map((section) => section.text).join(" ") };
       }
       setDetails(next);
     })
@@ -73,7 +82,8 @@ export function ApiTalentsPage() {
   const visibleCandidates = pageCandidates.filter((candidate) => {
     const detail = details[candidate.id];
     return (!city || normalize(candidate.city ?? "") === normalize(city)) &&
-      (!query || normalize([candidate.name, candidate.city, detail?.title, ...(detail?.skills ?? [])].filter(Boolean).join(" ")).includes(normalize(query)));
+      (!query || normalize([candidate.name, candidate.city, detail?.title, detail?.searchableText,
+        ...(detail?.skills ?? [])].filter(Boolean).join(" ")).includes(normalize(query)));
   });
   return <div className="api-talents-page">
     <PageHeader eyebrow="VOTRE VIVIER DE COMPÉTENCES" title="La base de talents"
@@ -88,8 +98,12 @@ export function ApiTalentsPage() {
       {!loading && !error && !!data?.content.length && !visibleCandidates.length && <Empty title="Aucun profil sur cette page" description="Essayez un autre nom, métier, compétence ou une autre ville." action={<Button variant="secondary" onClick={() => { setQuery(""); setCity(""); }}>Effacer les filtres</Button>} />}
       <div className="talent-grid">
         {!loading && !error && visibleCandidates.map((candidate) => <article className="talent-card" key={candidate.id}>
-          <div className="directory-card-head"><Avatar name={candidate.name ?? ""} color="blue" /><div className="directory-identity"><h3>{candidate.name || "Nom non extrait"}</h3><p>{details[candidate.id]?.title || "Intitulé professionnel non renseigné"}</p></div><Badge>{candidate.eventCount} étape{candidate.eventCount === 1 ? "" : "s"}</Badge></div>
-          <div className="talent-meta"><span><MapPin size={14} />{candidate.city || "Localisation non extraite"}</span><span><BriefcaseBusiness size={14} />{details[candidate.id] ? `${details[candidate.id].experienceCount} emploi${details[candidate.id].experienceCount === 1 ? "" : "s"} documenté${details[candidate.id].experienceCount === 1 ? "" : "s"}` : "Expérience à consulter"}</span></div>
+          <div className="directory-card-head"><Avatar name={candidate.name ?? ""} color="blue" /><div className="directory-identity"><h3>{candidate.name || "Nom non extrait"}</h3><p>{details[candidate.id]?.title || (details[candidate.id]?.sectionCount ? "CV analysé" : "Intitulé professionnel non renseigné")}</p></div>
+            <Badge>{details[candidate.id]?.sectionCount ? `${details[candidate.id].sectionCount} sections` : `${candidate.eventCount} étape${candidate.eventCount === 1 ? "" : "s"}`}</Badge></div>
+          <div className="talent-meta"><span><MapPin size={14} />{candidate.city || "Localisation non extraite"}</span><span><BriefcaseBusiness size={14} />{details[candidate.id]
+            ? details[candidate.id].sectionCount ? `${details[candidate.id].experienceCount} section${details[candidate.id].experienceCount === 1 ? "" : "s"} d'expérience`
+              : `${details[candidate.id].experienceCount} emploi${details[candidate.id].experienceCount === 1 ? "" : "s"} documenté${details[candidate.id].experienceCount === 1 ? "" : "s"}`
+            : "Expérience à consulter"}</span></div>
           {!!details[candidate.id]?.skills.length && <div className="skill-list">{details[candidate.id].skills.slice(0, 4).map((skill) =>
             <Badge key={skill.toLocaleLowerCase("fr-FR")} tone="blue">{skill}</Badge>)}
             {details[candidate.id].skills.length > 4 && <Badge>+{details[candidate.id].skills.length - 4}</Badge>}</div>}
@@ -122,11 +136,26 @@ export function ApiTalentPage({ id, role }: { id: string; role: Role }) {
   }, [id]);
   if (loading) return <p role="status">Chargement du profil…</p>;
   if (error || !profile) return <Empty title={error || "Profil introuvable"} description="Ce profil n’est pas disponible." action={<Link href="/app/talents">Retour aux talents</Link>} />;
+  if (profile.analysis?.sections?.length) return <div className="candidate-detail-page cv-analysis-page">
+    <Link href="/app/talents" className="back-link"><ArrowLeft size={16} />Retour à la base de talents</Link>
+    <PageHeader title={profile.name || "Fiche candidat"} description="Sections extraites du CV, avec leurs pages d'origine." />
+    <Card className="cv-analysis-identity"><h2>Identité et contact</h2>
+      <p>{profile.name || "Nom non extrait"}</p>
+      {profile.email && <p>Courriel : {profile.email}</p>}
+      {profile.phone && <p>Téléphone : {profile.phone}</p>}
+      {profile.city && <p>Ville : {profile.city}</p>}
+    </Card>
+    <div className="cv-analysis-sections">{profile.analysis.sections.map((section, index) => <Card key={`${section.kind}-${index}`}>
+      <div className="cv-analysis-section-head"><h2>{cvSectionLabels[section.kind] || section.kind}</h2>
+        <span>{section.pages.length ? `Page${section.pages.length > 1 ? "s" : ""} ${section.pages.join(", ")}` : "Page non indiquée"}</span></div>
+      <p>{section.text}</p>
+    </Card>)}</div>
+  </div>;
   const candidate = toDisplayCandidate(profile);
   const match: Match = { candidate, score: 0, matched: [], missing: [], breakdown: [] };
-  return <>
+  return <div className="candidate-detail-page">
     <Link href="/app/talents" className="back-link"><ArrowLeft size={16} />Retour à la base de talents</Link>
     <PageHeader title="Fiche candidat" description="Un parcours professionnel, une provenance traçable." />
     <TalentDetail candidate={candidate} match={match} role={role} showMatching={false} apiReadOnly initialTab="career" />
-  </>;
+  </div>;
 }

@@ -1,5 +1,22 @@
 # SIRH Intelligent — Talent Search · Scénario B
 
+## Mode API intégré
+
+Depuis la racine du dépôt, définir les secrets dans `.env`, puis lancer
+`docker compose up -d --build postgres ai-service backend frontend` et ouvrir
+`http://localhost:3000/connexion`. La connexion Conseiller utilise les
+identifiants `CONSEILLER_USERNAME` et `CONSEILLER_PASSWORD` de `.env`.
+
+En mode API, l'import CV crée un job Spring, puis la fiche affiche les sections
+originales du CV et leurs pages. La recherche appelle
+`/api/candidates/search/verified` : seuls les profils dont toutes les exigences
+obligatoires sont établies apparaissent parmi les résultats. Les profils
+écartés restent consultables avec leurs raisons. La similarité cosinus affichée
+n'est pas un pourcentage de correspondance. Les exigences de ville, compétence
+et durée doivent figurer dans la question de recherche.
+
+Les indications ci-dessous décrivent le mode de démonstration historique.
+
 Prototype universitaire frontend en français, recentré exclusivement sur la **Proposition B** du cahier des charges v0.3 du 18 octobre 2026. Il adapte le prototype existant et conserve son thème SaaS clair, sa sidebar marine, ses composants Lucide/Recharts, son store et son matching explicable.
 
 Un seul espace métier **Espace Conseiller** et un **dépôt public de CV sans compte**. L’import Conseiller extrait réellement le texte des PDF et structure localement le parcours. L’authentification, la collecte web, l’IA et la persistance serveur restent simulées ; le dépôt public conserve son fonctionnement historique. Utiliser uniquement des données fictives.

@@ -1,24 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyFilters } from "../src/services/matching";
-import { toMatchRequest } from "../src/features/search-api";
+import { initialSearchText, toVerifiedRequest } from "../src/features/search-api";
 
-test("la question libre ne crée aucun critère structuré", () => {
-  assert.deepEqual(toMatchRequest(" Java et 5 ans à Rabat ", { ...emptyFilters }), {
-    query: "Java et 5 ans à Rabat", requiredSkills: [], preferredSkills: [], preferredCity: undefined,
-    minExperienceMonths: undefined, page: 0, size: 20,
+test("verified search sends only the explicit question and pagination", () => {
+  assert.deepEqual(toVerifiedRequest(" web developer ", 2), {
+    query: "web developer", page: 2, size: 20,
   });
 });
-test("seuls les filtres explicites sont transmis, avec pagination", () => {
-  assert.deepEqual(toMatchRequest("backend", { ...emptyFilters, skill: "Rust", city: "Rabat", minYears: 2 }, 3), {
-    query: "backend", requiredSkills: ["Rust"], preferredSkills: [], preferredCity: "Rabat",
-    minExperienceMonths: 24, page: 3, size: 20,
+
+test("incoming filters become visible question text rather than silently ignored fields", () => {
+  const text = initialSearchText("Développeur", {
+    ...emptyFilters, city: "Rabat", skill: "Java", minYears: 2,
   });
-});
-test("Fès est transmise comme filtre explicite ; toutes les villes n'envoie aucune ville", () => {
-  const fes = toMatchRequest("Développeur Java", { ...emptyFilters, city: "Fès", skill: "Java", minYears: 1 });
-  assert.equal(fes.preferredCity, "Fès");
-  assert.deepEqual(fes.requiredSkills, ["Java"]);
-  assert.equal(fes.minExperienceMonths, 12);
-  assert.equal(toMatchRequest("Développeur Java", { ...emptyFilters }).preferredCity, undefined);
+  assert.match(text, /Développeur/);
+  assert.match(text, /Compétence obligatoire : Java/);
+  assert.match(text, /Réside à Rabat/);
+  assert.match(text, /Au moins 2 ans d'expérience professionnelle/);
 });

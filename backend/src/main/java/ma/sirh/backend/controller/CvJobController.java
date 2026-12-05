@@ -46,8 +46,11 @@ public class CvJobController {
             return ResponseEntity.badRequest().body(Map.of("error", "Signature PDF invalide"));
         }
         try {
-            UUID id = service.submit(bytes);
-            return ResponseEntity.accepted().body(Map.of("jobId", id));
+            CvJobService.Submission submission = service.submit(bytes);
+            if (submission.candidateId() != null)
+                return ResponseEntity.ok(Map.of("candidateId", submission.candidateId(), "alreadyImported", true));
+            return ResponseEntity.accepted().body(Map.of("jobId", submission.jobId(),
+                    "alreadyProcessing", submission.reused()));
         } catch (RejectedExecutionException exception) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", exception.getMessage()));
         }

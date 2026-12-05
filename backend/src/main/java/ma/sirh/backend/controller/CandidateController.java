@@ -2,10 +2,9 @@ package ma.sirh.backend.controller;
 
 import ma.sirh.backend.service.CandidateQueryService;
 import ma.sirh.backend.service.CandidateSearchService;
-import ma.sirh.backend.service.CandidateSemanticSearchService;
-import ma.sirh.backend.service.CandidateMatchService;
+import ma.sirh.backend.service.VerifiedSearchService;
 import ma.sirh.backend.service.SemanticSearchException;
-import ma.sirh.backend.dto.CandidateMatchRequest;
+import ma.sirh.backend.dto.VerifiedSearchRequest;
 import ma.sirh.backend.dto.CandidateSearchRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,34 +20,32 @@ import org.springframework.web.bind.annotation.RestController;
 public class CandidateController {
     private final CandidateQueryService service;
     private final CandidateSearchService searchService;
-    private final CandidateSemanticSearchService semanticSearchService;
-    private final CandidateMatchService matchService;
+    private final VerifiedSearchService verifiedSearchService;
     public CandidateController(CandidateQueryService service, CandidateSearchService searchService,
-            CandidateSemanticSearchService semanticSearchService, CandidateMatchService matchService) {
+            VerifiedSearchService verifiedSearchService) {
         this.service = service;
         this.searchService = searchService;
-        this.semanticSearchService = semanticSearchService;
-        this.matchService = matchService;
+        this.verifiedSearchService = verifiedSearchService;
+    }
+
+    @PostMapping("/search/verified")
+    public ResponseEntity<?> verifiedSearch(@RequestBody VerifiedSearchRequest request) {
+        try { return ResponseEntity.ok(verifiedSearchService.search(request)); }
+        catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", exception.getMessage()));
+        } catch (SemanticSearchException exception) {
+            return ResponseEntity.status(exception.status()).body(java.util.Map.of("error", exception.getMessage()));
+        }
     }
 
     @PostMapping("/match")
-    public ResponseEntity<?> match(@RequestBody CandidateMatchRequest request) {
-        try { return ResponseEntity.ok(matchService.match(request)); }
-        catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("error", exception.getMessage()));
-        } catch (SemanticSearchException exception) {
-            return ResponseEntity.status(exception.status()).body(java.util.Map.of("error", exception.getMessage()));
-        }
+    public ResponseEntity<?> oldMatch() {
+        return ResponseEntity.status(410).body(java.util.Map.of("error", "Utilisez /api/candidates/search/verified"));
     }
 
     @PostMapping("/search/semantic")
-    public ResponseEntity<?> semanticSearch(@RequestBody CandidateSearchRequest request) {
-        try { return ResponseEntity.ok(semanticSearchService.search(request)); }
-        catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("error", exception.getMessage()));
-        } catch (SemanticSearchException exception) {
-            return ResponseEntity.status(exception.status()).body(java.util.Map.of("error", exception.getMessage()));
-        }
+    public ResponseEntity<?> oldSemanticSearch() {
+        return ResponseEntity.status(410).body(java.util.Map.of("error", "Utilisez /api/candidates/search/verified"));
     }
 
     @PostMapping("/search")
