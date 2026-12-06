@@ -16,12 +16,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class HealthControllerTest {
     @MockitoBean CandidateImportService importer;
+
+    // Ajouter cette ligne ici
+    @MockitoBean
+    ma.sirh.backend.service.CvJobService cvJobService;
+
     @MockitoBean ma.sirh.backend.service.CandidateQueryService candidateQueryService;
     @MockitoBean ma.sirh.backend.service.CandidateSearchService candidateSearchService;
     @MockitoBean ma.sirh.backend.service.VerifiedSearchService verifiedSearchService;
     @MockitoBean ma.sirh.backend.service.ConseillerAuthService conseillerAuthService;
-    @Autowired MockMvc mvc;
 
+    @Autowired MockMvc mvc;
     @Test
     void returnsUp() throws Exception {
         mvc.perform(get("/api/health"))
