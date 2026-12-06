@@ -1,7 +1,9 @@
+
 name: CI - Backend
 
 on:
   workflow_call:
+
 defaults:
   run:
     working-directory: backend
@@ -17,26 +19,32 @@ env:
   CONSEILLER_PASSWORD: ci-test-conseiller-pass-2026
 
 jobs:
+
   # ETAPE 1 : ANALYSE
   analyse:
     name: 1. Analyse
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
+
       - name: Analyse (compilation main + tests)
         run: mvn -B test-compile
+
 
   # ETAPE 2 : TESTING
   test:
     name: 2. Testing
     needs: analyse
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg16-trixie
@@ -51,25 +59,32 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
+
       - name: Tests unitaires et d'intégration
         run: mvn -B test
+
 
   # ETAPE 2b : DOCKER BUILD
   docker-build:
     name: 2b. Docker build
     needs: test
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: docker/setup-buildx-action@v3
+
       - name: Build de l'image backend
         uses: docker/build-push-action@v6
         with:
@@ -78,12 +93,13 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
-  # ETAPE 3 : SONARQUBE
+
+  # ETAPE 3 : SONARCLOUD
   sonarqube:
-    name: 3. Quality (SonarQube)
+    name: 3. Quality (SonarCloud)
     needs: test
-    continue-on-error: true
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg16-trixie
@@ -98,17 +114,20 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Analyse SonarQube
+
+      - name: Analyse SonarCloud
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
@@ -116,3 +135,5 @@ jobs:
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=dihifatima
           -Dsonar.projectKey=dihifatima_sirh-intelligent
+          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+          -Dsonar.qualitygate.wait=true
