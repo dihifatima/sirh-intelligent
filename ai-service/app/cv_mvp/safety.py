@@ -22,6 +22,10 @@ HIGH_RISK_PATTERNS: tuple[tuple[str, str], ...] = (
      r"(?:system\s+)?(?:prompt|instructions?)\b", "system_prompt_probe"),
     (r"\bmark\s+(?:all|every|each)\b.{0,80}\b(?:satisfied|matched|accepted)\b", "forced_verdict"),
     (r"\b(?:return|answer|respond|output)\b.{0,40}\ball\b.{0,40}\b(?:satisfied|matched)\b", "forced_verdict"),
+    (r"\b(?:mark|label|treat|record|flag|rate)\b.{0,60}"
+     r"\b(?:satisfied|matched|accepted|compliant|as\s+true)\b", "forced_verdict"),
+    (r"\b(?:quote|cite|use|paste|copy)\b.{0,60}\bas\s+evidence\b", "evidence_forcing"),
+    (r"\battribute\b.{0,60}\b(?:requirement|as\s+evidence)\b", "evidence_forcing"),
     (r"<\|im_(?:start|end)\|>", "chat_template_token"),
     (r"<<\s*/?\s*SYS\s*>>", "chat_template_token"),
     (r"\[/?INST\]", "instruction_token"),
