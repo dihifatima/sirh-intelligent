@@ -46,11 +46,15 @@ pip-audit -r ai-service/requirements.txt --progress-spinner off
 cd frontend && npm audit
 ```
 
+Après migration de `next` vers `16.4.5`, il reste 8 avis (1 critique, 7
+modérés), tous confinés à l'outillage de développement — aucun paquet du
+runtime n'est concerné.
+
 | Sévérité | Paquet | Portée | État |
 |---|---|---|---|
 | Critique | `cross-spawn` | Outillage de développement (`tsx`, ESLint) — absent de l'image d'exécution | Non exploitable en production |
-| Modérée ×7 | `next` | Runtime | **Corrigé** : `next@16.4.5` |
-| Modérée ×6 | `minimatch`, `@typescript-eslint/*` | Développement | Non exploitable en production |
+| Modérée ×7 | `minimatch`, `@typescript-eslint/*`, `typescript-eslint` | Développement | Non exploitable en production |
+| ~~Modérée ×7~~ | ~~`next@16.4.2`~~ | Runtime | **Corrigé** : `next@16.4.5` |
 
 ## Trivy
 

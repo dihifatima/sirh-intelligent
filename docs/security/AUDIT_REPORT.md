@@ -54,7 +54,7 @@ Navigateur ──HTTP──▶ Frontend Next.js ──HTTP──▶ Backend Spri
 | SEC-07 | Moyenne | Aucun en-tête de sécurité (CSP, HSTS, `nosniff`, `frame-options`, `Referrer-Policy`, `Permissions-Policy`). | Ajoutés côté Next.js (`next.config.ts`, avec HSTS en production) et côté Spring Security (`headers(...)`). |
 | SEC-08 | Faible | `SESSION_SECRET` retombait silencieusement sur une constante publique hors production. | En production, absence ou longueur < 16 caractères ⇒ démarrage refusé. |
 | SEC-09 | Faible | Les erreurs du fournisseur et les réponses 5xx pouvaient renvoyer du texte utile à l'attaquant. | Messages génériques côté API, journalisation sans contenu de CV ni secret ; les 401/403 du service IA sont distingués dans les logs backend (`non authentifié`). |
-| SEC-10 | Faible | Dépendances : `next@16.4.2` (7 avis, correctif en `16.5.1`), `cross-spawn` (critique, outillage de build uniquement), `minimatch`/`typescript-eslint` (modérées, dev). | Documenté en §6 ; correctifs disponibles sans changement majeur, non appliqués ici pour ne pas reconstruire l'ensemble de l'image sur un réseau lent. |
+| SEC-10 | Faible | Dépendances : `next@16.4.2` cumulait 7 avis modérés sur le runtime ; `cross-spawn` (critique) et `minimatch`/`typescript-eslint` (modérées) ne concernent que l'outillage de développement. | `next` et `eslint-config-next` migrés en **`16.4.5`** ; `npm audit` ne signale plus aucun paquet du runtime. Le reste est documenté en §6. |
 | SEC-11 | Info | Le service IA télécharge les modèles Docling au premier usage (~plusieurs centaines de Mo). | Volume `docling_models` monté sur `/home/appuser/.cache` pour ne télécharger qu'une fois. |
 
 ## 4. Détail des changements
