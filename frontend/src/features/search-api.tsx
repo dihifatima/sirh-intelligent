@@ -91,7 +91,7 @@ export function ApiSearchPage({ initialQuery = "", initialFilters }: { initialQu
     <PageHeader eyebrow="RECHERCHE VÉRIFIÉE" title="Trouvez les talents qui correspondent à vos exigences."
       description="Décrivez les critères obligatoires dans votre question. Chaque résultat doit être appuyé par le CV." />
     <SearchComposer value={query} onChange={setQuery} onSubmit={run} busy={loading} />
-    <p className="verified-search-hint">Précisez dans la question la ville, les compétences ou la durée d'expérience que vous exigez.</p>
+    <p className="verified-search-hint">Précisez dans la question la ville, les compétences ou la durée d&apos;expérience que vous exigez.</p>
     {error && <p role="alert" className="form-error">{error}</p>}
     {loading && <p role="status">Vérification des CV en cours…</p>}
     {!loading && results && <Card className="api-search-panel">

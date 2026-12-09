@@ -122,18 +122,20 @@ export function ApiTalentsPage() {
 }
 
 export function ApiTalentPage({ id, role }: { id: string; role: Role }) {
+  const parsed = Number(id);
+  const validId = Number.isSafeInteger(parsed) && parsed >= 1;
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
+    if (!validId) return;
     let active = true;
-    const parsed = Number(id);
-    if (!Number.isSafeInteger(parsed) || parsed < 1) { setError("Profil introuvable."); setLoading(false); return; }
     getCandidate(parsed).then((value) => { if (active) setProfile(value); })
       .catch((reason) => { if (active) setError(reason?.status === 404 ? "Profil introuvable." : "Impossible de charger ce profil."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id]);
+  }, [parsed, validId]);
+  if (!validId) return <Empty title="Profil introuvable" description="Ce profil n'est pas disponible." action={<Link href="/app/talents">Retour aux talents</Link>} />;
   if (loading) return <p role="status">Chargement du profil…</p>;
   if (error || !profile) return <Empty title={error || "Profil introuvable"} description="Ce profil n’est pas disponible." action={<Link href="/app/talents">Retour aux talents</Link>} />;
   if (profile.analysis?.sections?.length) return <div className="candidate-detail-page cv-analysis-page">

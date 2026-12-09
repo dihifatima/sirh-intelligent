@@ -17,7 +17,7 @@ export async function proxyBackend(request: Request, path: string, init: Request
     if (upstream.status === 429 && upstream.headers.has("Retry-After"))
       response.headers.set("Retry-After", upstream.headers.get("Retry-After")!);
     if (upstream.status === 401) {
-      for (const value of clearSession(request)) response.headers.append("Set-Cookie", value);
+      for (const value of clearSession()) response.headers.append("Set-Cookie", value);
     }
     return noStore(response);
   } catch (error) {

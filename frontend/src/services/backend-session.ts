@@ -7,12 +7,15 @@ type Session = { token: string; csrf: string; expiresAt: number };
 // entre deux invocations serverless (Vercel), ce qui renvoyait l'utilisateur sur /connexion après le login.
 function secretKey(): Buffer {
   const secret = process.env.SESSION_SECRET;
-  if (!secret && process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET manquant");
+  if (process.env.NODE_ENV === "production") {
+    if (!secret) throw new Error("SESSION_SECRET manquant");
+    if (secret.length < 16) throw new Error("SESSION_SECRET trop court (16 caractères minimum)");
+  }
   return createHash("sha256").update(secret || "sirh-dev-only-secret").digest();
 }
 function seal(session: Session): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", secretKey(), iv);
+  const cipher = createCipheriv("aes-256-gcm", secretKey(), iv, { authTagLength: 16 });
   const data = Buffer.concat([cipher.update(JSON.stringify(session), "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64url");
 }
@@ -20,7 +23,7 @@ function unseal(value: string): Session | null {
   try {
     const raw = Buffer.from(value, "base64url");
     if (raw.length < 29) return null;
-    const decipher = createDecipheriv("aes-256-gcm", secretKey(), raw.subarray(0, 12));
+    const decipher = createDecipheriv("aes-256-gcm", secretKey(), raw.subarray(0, 12), { authTagLength: 16 });
     decipher.setAuthTag(raw.subarray(12, 28));
     const json = Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
     const s = JSON.parse(json) as Partial<Session>;
@@ -67,7 +70,7 @@ export function sessionById(id: string | undefined): Session | null {
   if (!session || session.expiresAt <= Date.now()) return null;
   return session;
 }
-export function clearSession(request: Request): string[] {
+export function clearSession(): string[] {
   return [cookie(SESSION_COOKIE, "", 0, true), cookie(CSRF_COOKIE, "", 0, false)];
 }
 export function sameOrigin(request: Request): boolean {

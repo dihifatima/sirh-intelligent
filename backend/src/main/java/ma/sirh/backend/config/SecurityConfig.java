@@ -23,6 +23,7 @@ import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import ma.sirh.backend.service.LoginRateLimiter;
 import java.time.Clock;
@@ -62,6 +63,14 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/health", "/api/ai/health", "/api/auth/login").permitAll()
                 .anyRequest().hasAuthority("SCOPE_conseiller"))
+            .headers(headers -> headers
+                .contentTypeOptions(Customizer.withDefaults())
+                .frameOptions(frame -> frame.deny())
+                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                .contentSecurityPolicy(csp -> csp.policyDirectives(
+                        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"))
+                .permissionsPolicy(permissions -> permissions.policy(
+                        "camera=(), microphone=(), geolocation=()")))
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
             .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                 .accessDeniedHandler((request, response, exception) -> response.sendError(403)));

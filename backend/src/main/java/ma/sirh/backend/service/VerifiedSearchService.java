@@ -14,7 +14,10 @@ import java.util.Map;
 import java.util.Set;
 import java.time.LocalDate;
 import ma.sirh.backend.dto.VerifiedSearchRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -24,9 +27,14 @@ import org.springframework.web.client.RestClientResponseException;
 /** Cosine retrieval in PostgreSQL, followed by evidence verification in Python. */
 @Service
 public class VerifiedSearchService {
+    private static final Logger log = LoggerFactory.getLogger(VerifiedSearchService.class);
+
     private final JdbcTemplate jdbc;
     private final RestClient ai;
     private final ObjectMapper mapper;
+
+    @Value("${ai.search.max-candidates:40}")
+    private int maxCandidates = 40;
 
     public VerifiedSearchService(JdbcTemplate jdbc, @Qualifier("searchRestClient") RestClient ai, ObjectMapper mapper) {
         this.jdbc = jdbc;
@@ -46,6 +54,7 @@ public class VerifiedSearchService {
         JsonNode prepared = post("/prepare-search", Map.of("query", query));
         JsonNode requirements = prepared.path("requirements");
         if (!requirements.isArray()) throw new SemanticSearchException(502, "Exigences IA invalides");
+        if (requirements.size() > 50) throw new SemanticSearchException(400, "Trop d'exigences dans la recherche");
         ObjectNode response = mapper.createObjectNode();
         response.put("query", query);
         response.set("requirements", requirements);
@@ -94,10 +103,17 @@ public class VerifiedSearchService {
                 rs.getString("city"), rs.getString("profile"), rs.getString("blocks"),
                 rs.getDouble("similarity")), vector, CandidateImportService.EMBEDDING_MODEL);
 
+        List<CandidateRow> verificationRows = rows;
+        int cap = Math.max(1, maxCandidates);
+        if (rows.size() > cap) {
+            log.warn("Verified search capped at {} of {} candidates", cap, rows.size());
+            verificationRows = rows.subList(0, cap);
+        }
+
         List<RankedResult> matched = new ArrayList<>();
         ArrayNode excluded = mapper.createArrayNode();
         String asOf = LocalDate.now().toString();
-        for (CandidateRow row : rows) {
+        for (CandidateRow row : verificationRows) {
             JsonNode profile = parse(row.profile());
             JsonNode blocks = parse(row.blocks());
             ArrayNode identityBlocks = mapper.createArrayNode();
@@ -148,6 +164,9 @@ public class VerifiedSearchService {
         response.put("searchStatus", matched.isEmpty() ? "no_verified_match" : "matches_found");
         response.putNull("clarification");
         response.put("noMatch", matched.isEmpty());
+        response.put("analysisTruncated", verificationRows.size() < rows.size());
+        response.put("candidatesAnalyzed", verificationRows.size());
+        response.put("candidatesFound", rows.size());
         response.put("asOf", asOf);
         response.put("totalElements", matched.size());
         response.put("totalPages", (matched.size() + size - 1) / size);
@@ -163,12 +182,18 @@ public class VerifiedSearchService {
                 throw new SemanticSearchException(502, "Réponse IA invalide");
             return response;
         } catch (RestClientResponseException error) {
+            log.warn("AI call {} failed with status {}", path, error.getStatusCode().value());
             if (error.getStatusCode().value() == 502)
                 throw new SemanticSearchException(502, "/prepare-search".equals(path)
                         ? "La préparation IA de la recherche a échoué"
                         : "La vérification IA du candidat a échoué");
+            if (error.getStatusCode().value() == 422 || error.getStatusCode().value() == 413)
+                throw new SemanticSearchException(400, "Requête refusée par le filtre de sécurité de l'analyse IA");
+            if (error.getStatusCode().value() == 401 || error.getStatusCode().value() == 403)
+                throw new SemanticSearchException(503, "Service d'analyse CV non authentifié");
             throw new SemanticSearchException(503, "Service d'analyse CV indisponible");
         } catch (RestClientException error) {
+            log.warn("AI call {} failed: {}", path, error.getClass().getSimpleName());
             throw new SemanticSearchException(503, "Service d'analyse CV indisponible");
         }
     }

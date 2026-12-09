@@ -14,27 +14,34 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   ai-service:
     build: ./ai-service
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - docling_models:/root/.cache/docling/models
+      - docling_models:/home/appuser/.cache
     environment:
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY requis}
-  
-  
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
 
   backend:
     build: ./backend
     ports:
-      - "18080:18080"
+      - "127.0.0.1:18080:18080"
     depends_on:
       postgres:
         condition: service_healthy
       ai-service:
-        condition: service_started
+        condition: service_healthy
     environment:
       SPRING_SERVER_ADDRESS: 0.0.0.0
       SPRING_SERVER_PORT: 18080
@@ -42,9 +49,11 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-sirh}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requis}
       CONSEILLER_USERNAME: ${CONSEILLER_USERNAME:-conseiller}
       CONSEILLER_PASSWORD: ${CONSEILLER_PASSWORD:?CONSEILLER_PASSWORD requis}
+    restart: unless-stopped
 
   frontend:
     build:
@@ -52,15 +61,15 @@ services:
       args:
         NEXT_PUBLIC_CANDIDATES_MODE: api
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     environment:
       SPRING_BOOT_URL: http://backend:18080
       SESSION_SECRET: ${SESSION_SECRET:-${JWT_SECRET:?JWT_SECRET requis}}
-      NEXT_ALLOWED_HOSTS: localhost:3000,127.0.0.1:3000
-
-  
+      NEXT_ALLOWED_HOSTS: ${NEXT_ALLOWED_HOSTS:-localhost:3000,127.0.0.1:3000}
+    restart: unless-stopped
 
 volumes:
   postgres_data:

@@ -10,30 +10,34 @@ import org.springframework.web.client.RestClient;
 
 @Configuration
 public class AiServiceConfig {
+    @Value("${ai.service.token:}")
+    private String serviceToken;
+
     @Bean
     RestClient aiRestClient(@Value("${ai.service.url}") String url,
                             @Value("${ai.service.timeout-ms}") int timeoutMs) {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofMillis(timeoutMs));
-        factory.setReadTimeout(Duration.ofMillis(timeoutMs));
-        return RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        return client(url, timeoutMs, timeoutMs);
     }
 
     @Bean("cvRestClient")
     RestClient cvRestClient(@Value("${ai.service.url}") String url,
                             @Value("${ai.service.cv-timeout-ms}") int timeoutMs) {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(3));
-        factory.setReadTimeout(Duration.ofMillis(timeoutMs));
-        return RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        return client(url, timeoutMs, 3000);
     }
 
     @Bean("searchRestClient")
     RestClient searchRestClient(@Value("${ai.service.url}") String url,
                                @Value("${ai.service.search-timeout-ms:180000}") int timeoutMs) {
+        return client(url, timeoutMs, 3000);
+    }
+
+    private RestClient client(String url, int readTimeoutMs, int connectTimeoutMs) {
         var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(Duration.ofSeconds(3));
-        factory.setReadTimeout(Duration.ofMillis(timeoutMs));
-        return RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        factory.setConnectTimeout(Duration.ofMillis(connectTimeoutMs));
+        factory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
+        RestClient.Builder builder = RestClient.builder().baseUrl(url).requestFactory(factory);
+        if (serviceToken != null && !serviceToken.isBlank())
+            builder.defaultHeader("X-Service-Token", serviceToken);
+        return builder.build();
     }
 }

@@ -148,7 +148,7 @@ test("cookies, borne de session et expiration JWT côté serveur", async () => {
   const environment = process.env as unknown as { NODE_ENV: string | undefined };
   const originalMode = environment.NODE_ENV;
   environment.NODE_ENV = "production";
-  process.env.SESSION_SECRET = "test-secret";
+  process.env.SESSION_SECRET = "test-secret-at-least-16-chars";
   try {
     const values = createSession("opaque-test-token", 7200);
     assert.match(values[0], /HttpOnly/);
