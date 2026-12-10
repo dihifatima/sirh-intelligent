@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { BusinessDashboard } from "@/features/business-dashboard";
+import { EnrichmentPage } from "@/features/enrichment";
 import { ImportCVPage } from "@/features/import-cv";
 import { SearchPage, SearchesPage } from "@/features/search";
 import { TalentPage, TalentsPage } from "@/features/talents";
@@ -57,6 +58,7 @@ export default async function Page({ params, searchParams }: Props) {
         candidateId={get("reanalyze")}
       />
     );
+  if (section === "enrichir") return <EnrichmentPage />;
   if (section === "recherche")
     return (
       <SearchPage

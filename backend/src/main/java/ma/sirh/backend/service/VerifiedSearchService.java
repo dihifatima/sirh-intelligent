@@ -113,6 +113,7 @@ public class VerifiedSearchService {
         List<RankedResult> matched = new ArrayList<>();
         ArrayNode excluded = mapper.createArrayNode();
         String asOf = LocalDate.now().toString();
+        int unverified = 0;
         for (CandidateRow row : verificationRows) {
             JsonNode profile = parse(row.profile());
             JsonNode blocks = parse(row.blocks());
@@ -120,9 +121,26 @@ public class VerifiedSearchService {
             Set<Integer> identityIds = new HashSet<>();
             for (JsonNode id : profile.path("identity_block_ids")) if (id.isInt()) identityIds.add(id.asInt());
             for (JsonNode block : blocks) if (identityIds.contains(block.path("id").asInt(-1))) identityBlocks.add(block);
-            JsonNode verdict = post("/verify-candidate", Map.of(
-                    "requirements", requirements, "profile", profile,
-                    "identity_blocks", identityBlocks, "as_of", asOf));
+            JsonNode verdict;
+            try {
+                verdict = post("/verify-candidate", Map.of(
+                        "requirements", requirements, "profile", profile,
+                        "identity_blocks", identityBlocks, "as_of", asOf));
+            } catch (SemanticSearchException failure) {
+                // A single unverifiable profile must not fail every other result.
+                if (failure.status() != 502) throw failure;
+                unverified++;
+                ObjectNode failed = mapper.createObjectNode();
+                failed.put("id", row.id());
+                failed.put("name", row.name());
+                failed.put("city", row.city());
+                failed.put("semanticSimilarity", row.similarity());
+                failed.set("requirements", mapper.createArrayNode());
+                failed.put("finalStatus", "verification_failed");
+                failed.put("error", "Vérification impossible pour ce profil");
+                excluded.add(failed);
+                continue;
+            }
             JsonNode assessments = verdict.path("assessments");
             if (!assessments.isArray() || assessments.size() != requirements.size())
                 throw new SemanticSearchException(502, "Vérification IA incomplète");
@@ -167,6 +185,7 @@ public class VerifiedSearchService {
         response.put("analysisTruncated", verificationRows.size() < rows.size());
         response.put("candidatesAnalyzed", verificationRows.size());
         response.put("candidatesFound", rows.size());
+        response.put("candidatesUnverified", unverified);
         response.put("asOf", asOf);
         response.put("totalElements", matched.size());
         response.put("totalPages", (matched.size() + size - 1) / size);

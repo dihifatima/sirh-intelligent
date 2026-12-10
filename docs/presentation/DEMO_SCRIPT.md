@@ -56,7 +56,8 @@ Get-Content "$env:TEMP\sbaar-test3.log" -Tail 6      # tests frontend 122/124
 | 0'00 | Contexte | Je pars de `develop`, je livre une branche de durcissement, sans toucher aux fonctionnalités. |
 | 1'30 | Avant / problème | Deux preuves concrètes : le projet ne démarrait pas, et le service IA était ouvert. |
 | 3'00 | Import réel d'un CV | Extraction réelle (pas simulée), traçabilité blocs/pages. |
-| 6'00 | Recherche vérifiée | Chaque résultat est prouvé par citation littérale ; le système refuse d'inventer. |
+| 6'00 | Enrichissement LinkedIn | Une recherche dans l'app → fournisseur → profils complets → base. |
+| 8'30 | Recherche vérifiée | Chaque résultat est prouvé par citation littérale ; le système refuse d'inventer. |
 | 9'00 | Sécurité en direct | 401, 429, requête d'injection refusée. |
 | 12'30 | Preuves automatisées | 83 tests backend, 30 IA, scans. |
 | 15'00 | Honnêteté / suite | Ce qui reste en démonstration locale, et ce que je propose ensuite. |

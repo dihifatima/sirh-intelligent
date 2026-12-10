@@ -146,6 +146,8 @@ export function ApiTalentPage({ id, role }: { id: string; role: Role }) {
       {profile.email && <p>Courriel : {profile.email}</p>}
       {profile.phone && <p>Téléphone : {profile.phone}</p>}
       {profile.city && <p>Ville : {profile.city}</p>}
+      {profile.sourceUrl && <p>Profil LinkedIn : <a href={profile.sourceUrl} target="_blank" rel="noopener noreferrer">ouvrir le profil</a></p>}
+      {!profile.email && !profile.phone && <p>Contact non disponible : échange via le profil LinkedIn.</p>}
     </Card>
     <div className="cv-analysis-sections">{profile.analysis.sections.map((section, index) => <Card key={`${section.kind}-${index}`}>
       <div className="cv-analysis-section-head"><h2>{cvSectionLabels[section.kind] || section.kind}</h2>

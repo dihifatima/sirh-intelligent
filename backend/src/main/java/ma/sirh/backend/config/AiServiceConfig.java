@@ -31,6 +31,12 @@ public class AiServiceConfig {
         return client(url, timeoutMs, 3000);
     }
 
+    @Bean("embedRestClient")
+    RestClient embedRestClient(@Value("${ai.service.url}") String url,
+                               @Value("${ai.service.embed-timeout-ms:120000}") int timeoutMs) {
+        return client(url, timeoutMs, 3000);
+    }
+
     private RestClient client(String url, int readTimeoutMs, int connectTimeoutMs) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofMillis(connectTimeoutMs));

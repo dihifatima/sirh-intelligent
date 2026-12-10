@@ -72,6 +72,29 @@ membre du jury ou de l'équipe le verra comme une incohérence.
 
 ---
 
+## 3 bis. Enrichissement de la base depuis LinkedIn (nouveau)
+
+Fonctionnalité ajoutée après l'audit : le conseiller lance une recherche depuis
+l'application, un fournisseur professionnel (Apify, acteur
+`harvestapi/linkedin-profile-search`) renvoie des profils complets, et chaque
+profil devient un candidat indexé.
+
+| Élément | État | Preuve |
+|---|---|---|
+| Recherche → fournisseur → profils complets | ✅ | run réel : 8 profils trouvés, 8 importés, 0,128 $ |
+| Mapping profil → candidat + passages | ✅ | `ApifyProfileMapper`, 6 tests unitaires |
+| Provenance (`source`, `source_url`, `contact_status`) | ✅ | colonnes `V9`, lien LinkedIn affiché dans la fiche |
+| Dédoublonnage | ✅ | identifiant fournisseur → UUID et empreinte stables |
+| Indexation sans LLM | ✅ | endpoint `/embed-passages`, seuls les vecteurs sont produits |
+| Recherche vérifiée sur profils importés | ✅ | 11 profils analysés, 5 `matched`, 1 isolé en `verification_failed` |
+| Quotas et traçabilité | ✅ | 2 extractions/jour, `enrichment_runs` (coût réel, volumes, erreurs) |
+| Écran dédié | ✅ | `/app/enrichir` |
+
+**Limites à annoncer** : 10 runs au total sur le plan gratuit Apify ; les
+profils importés n'ont pas d'email (mode sans recherche d'email) ; un profil
+dont une citation n'est pas littérale est isolé (`verification_failed`) au lieu
+de faire échouer toute la recherche.
+
 ## 4. Ce qui ne fonctionne pas aujourd'hui
 
 | Problème | Origine | Impact démo |

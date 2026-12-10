@@ -66,6 +66,10 @@ class VerifyCandidateRequest(StrictModel):
     as_of: date | None = None
 
 
+class EmbedRequest(StrictModel):
+    texts: list[str] = Field(min_length=1, max_length=100)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "UP"}
@@ -130,6 +134,29 @@ def prepare_search(request: PrepareSearchRequest) -> dict:
     except PipelineError as error:
         logger.warning("prepare-search failed during %s: %s", stage, error)
         raise HTTPException(502, "Search preparation failed validation or OpenRouter is unavailable") from error
+
+
+@app.post("/embed-passages", dependencies=[Depends(require_service_token)])
+def embed_passages(request: EmbedRequest) -> dict:
+    """Embed provider passages without calling the language model.
+
+    Used by the recruiter enrichment flow: profiles imported from a data
+    provider are already structured, so only the vectors are needed.
+    """
+    if any(len(text) > 4000 for text in request.texts):
+        raise HTTPException(413, "Passage too large")
+    if any(not text.strip() for text in request.texts):
+        raise HTTPException(422, "Empty passage")
+    try:
+        vectors = embed_texts(request.texts)
+    except PipelineError as error:
+        logger.warning("embed-passages failed: %s", error)
+        raise HTTPException(502, "Embedding failed or OpenRouter is unavailable") from error
+    return {
+        "embeddings": vectors,
+        "embedding_model": OPENROUTER_EMBED_MODEL,
+        "embedding_dimensions": OPENROUTER_EMBED_DIMENSION,
+    }
 
 
 @app.post("/verify-candidate", dependencies=[Depends(require_service_token)])

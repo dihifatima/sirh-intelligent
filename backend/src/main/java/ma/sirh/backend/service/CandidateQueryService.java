@@ -53,6 +53,7 @@ public class CandidateQueryService {
             }
         }
         return new CandidateProfile(candidate.id, candidate.fullName, candidate.email, candidate.phone, candidate.city,
+                candidate.source, candidate.sourceUrl, candidate.contactStatus,
                 proofs, skills, events, analysis);
     }
 }

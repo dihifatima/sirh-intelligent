@@ -101,6 +101,8 @@ public class RateLimitInterceptor implements HandlerInterceptor {
             return new Rule("ai-search", searchMax, searchWindow, true);
         if ("POST".equals(method) && "/api/cv/jobs".equals(path))
             return new Rule("cv-upload", cvMax, cvWindow, false);
+        if ("POST".equals(method) && "/api/enrichment/runs".equals(path))
+            return new Rule("enrichment", 2, 60, false);
         if ("POST".equals(method) && "/api/candidates/search".equals(path))
             return new Rule("search", readMax, readWindow, false);
         if ("GET".equals(method) && path.startsWith("/api/cv/jobs"))

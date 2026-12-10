@@ -87,6 +87,29 @@ class VerifiedSearchServiceTest {
     }
 
     @Test
+    void oneUnverifiableProfileDoesNotFailTheWholeSearch() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        rows(jdbc, 2);
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://ai.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("http://ai.test/prepare-search"))
+                .andRespond(withSuccess(preparation(false).toString(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://ai.test/verify-candidate"))
+                .andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+        server.expect(requestTo("http://ai.test/verify-candidate"))
+                .andRespond(withSuccess(verdict("satisfied"), MediaType.APPLICATION_JSON));
+
+        JsonNode result = new VerifiedSearchService(jdbc, builder.build(), mapper)
+                .search(new VerifiedSearchRequest("Java developer", 0, 5));
+
+        assertEquals(1, result.path("candidatesUnverified").asInt());
+        assertEquals(1, result.path("totalElements").asInt());
+        assertEquals("verification_failed",
+                result.path("excludedCandidates").get(0).path("finalStatus").asText());
+        server.verify();
+    }
+
+    @Test
     void noVerifiedCandidateReturnsZeroResults() throws Exception {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         rows(jdbc, 1);
