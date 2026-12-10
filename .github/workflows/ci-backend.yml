@@ -136,4 +136,8 @@ jobs:
           -Dsonar.organization=dihifatima
           -Dsonar.projectKey=dihifatima_sirh-intelligent
           -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
-          -Dsonar.qualitygate.wait=true
+          # Le plan SonarCloud de l'organisation n'autorise la lecture du
+          # Quality Gate que sur la branche principale : attendre le gate sur
+          # une branche de travail fait échouer la CI pour une raison de plan,
+          # pas de code.
+          -Dsonar.qualitygate.wait=${{ github.ref == 'refs/heads/main' }}
