@@ -27,15 +27,25 @@ public class ApifyLinkedInClient {
     private final String actor;
     private final long timeoutMs;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ApifyLinkedInClient(@Value("${apify.token:}") String token,
                                @Value("${apify.actor:harvestapi~linkedin-profile-search}") String actor,
                                @Value("${apify.timeout-ms:240000}") long timeoutMs) {
+        this(builder(token), actor, timeoutMs);
+    }
+
+    /** Test seam: allows a mock server bound to the given builder. */
+    ApifyLinkedInClient(RestClient http, String actor, long timeoutMs) {
+        this.http = http;
         this.actor = actor;
         this.timeoutMs = Math.max(30_000, timeoutMs);
+    }
+
+    private static RestClient builder(String token) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(10));
         factory.setReadTimeout(Duration.ofSeconds(30));
-        this.http = RestClient.builder()
+        return RestClient.builder()
                 .baseUrl("https://api.apify.com")
                 .requestFactory(factory)
                 .defaultHeader("Authorization", "Bearer " + (token == null ? "" : token.strip()))

@@ -86,7 +86,7 @@ public class EnrichmentService {
         return id;
     }
 
-    private void execute(long id, String query, String location, String title, int limit) {
+    void execute(long id, String query, String location, String title, int limit) {
         jdbc.update("UPDATE enrichment_runs SET status='RUNNING' WHERE id=?", id);
         try {
             ApifyLinkedInClient.Start start = client.start(query, location, title, limit);

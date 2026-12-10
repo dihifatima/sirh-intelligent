@@ -91,7 +91,7 @@ public class CvJobService {
         return job == null ? null : new CvJobResponse(id, job.status, job.result, job.error, job.candidateId);
     }
 
-    private void process(Job job, byte[] pdf) {
+    void process(Job job, byte[] pdf) {
         job.status = "RUNNING";
         try {
             MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
@@ -143,7 +143,7 @@ public class CvJobService {
         worker.shutdownNow();
     }
 
-    private static final class Job {
+    static final class Job {
         final UUID id;
         final String pdfSha256;
         volatile String status = "PENDING";
