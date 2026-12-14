@@ -6,11 +6,11 @@ Embedding 8B vectors, recruiter requirement extraction, and candidate
 verification. The service has no candidate database: Spring Boot persists its
 responses in PostgreSQL.
 
-Python 3.13 is required. From `ai-service/`:
+Python 3.12 is used by Docker, the dependency lock and CI. From `ai-service/`:
 
 ```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
 $env:OPENROUTER_API_KEY = 'YOUR_KEY'
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
@@ -39,6 +39,6 @@ For local mocked tests:
 python -m unittest discover -s tests -p test_api.py -v
 ```
 
-Docling may download public model weights on first use. A scanned PDF requires
-OCR support, which this HTTP endpoint does not yet expose. A failed provider
-call is an error; it is never reported as a candidate no-match.
+Docling may download public model weights on first use. The versioned AI V2
+ingestion endpoint supports OCR. See the [AI V2 architecture](../docs/ai/ARCHITECTURE_V2.md)
+for the Spring integration, activation settings and evaluation.

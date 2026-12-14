@@ -82,8 +82,8 @@ public class CandidateImportService {
         return candidateId;
     }
 
-    private static String vector(JsonNode values) {
-        if (values.size() != DIMENSIONS)
+    static String vector(JsonNode values) {
+        if (!values.isArray() || values.size() != DIMENSIONS)
             throw new IllegalArgumentException("Vecteur CV de dimension incorrecte");
         StringBuilder result = new StringBuilder("[");
         for (int i = 0; i < DIMENSIONS; i++) {

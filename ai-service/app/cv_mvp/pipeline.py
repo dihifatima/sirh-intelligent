@@ -1,15 +1,20 @@
 """PDF extraction, section grouping, and OpenRouter embeddings."""
 
 import json
+import logging
 import math
 import os
 import re
+from contextlib import closing
 from pathlib import Path
+from threading import Lock
 from typing import Literal
 
 import httpx
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from ..ai_v2.metrics import record_provider
 
 OPENROUTER_EMBED_MODEL = 'qwen/qwen3-embedding-8b'
 OPENROUTER_EMBED_URL = 'https://openrouter.ai/api/v1/embeddings'
@@ -20,6 +25,8 @@ DOTENV_PATH = Path(__file__).resolve().with_name('.env')
 QUERY_INSTRUCTION = ('Given a recruitment search request, retrieve CV passages describing '
                      'relevant professional experience, projects and technical skills.')
 SEARCH_SECTIONS = {'experience', 'project', 'skills'}
+_pdfium_lock = Lock()
+logger = logging.getLogger(__name__)
 
 
 class PipelineError(ValueError):
@@ -84,6 +91,7 @@ def openrouter_completion(messages: list[dict], model: str, *,
     try:
         with httpx.Client(timeout=httpx.Timeout(180, connect=20), trust_env=False,
                           follow_redirects=False) as http:
+            record_provider('completion', attempted=True)
             response = http.post(OPENROUTER_URL,
                 headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
                 json=payload)
@@ -104,6 +112,8 @@ def openrouter_completion(messages: list[dict], model: str, *,
         body = response.json()
         if not isinstance(body, dict) or body.get('error'):
             raise ValueError('Invalid envelope')
+        if isinstance(body.get('usage'), dict):
+            record_provider('completion', body['usage'].get('cost'))
         choice = body['choices'][0]
         message = choice['message']
         if message.get('refusal') or choice.get('finish_reason') == 'content_filter':
@@ -119,7 +129,49 @@ def openrouter_completion(messages: list[dict], model: str, *,
     return raw, finish
 
 
-def read_pdf(pdf: Path, folder: Path, *, ocr: bool = False) -> list[dict]:
+def embedded_text_blocks(pdf: Path) -> list[dict]:
+    """Use the existing text layer only when every page contains readable text."""
+    import pypdfium2 as pdfium
+
+    blocks = []
+    # PDFium's process-wide state must not be accessed by simultaneous readers.
+    with _pdfium_lock, closing(pdfium.PdfDocument(str(pdf))) as document:
+        if not 1 <= len(document) <= 10:
+            raise PipelineError("PDF must contain one to ten pages.")
+        for page_number, page in enumerate(document, 1):
+            try:
+                text_page = page.get_textpage()
+                try:
+                    text = text_page.get_text_bounded()
+                finally:
+                    text_page.close()
+            finally:
+                page.close()
+            if sum(char.isalpha() for char in text) < 100 or '\ufffd' in text or '\x00' in text:
+                return []
+            lines = [line.strip() for line in text.splitlines() if line.strip()]
+            if len(lines) < 4:
+                return []
+            for line_number, line in enumerate(lines, 1):
+                blocks.append({'id': len(blocks) + 1, 'text': line, 'pages': [page_number],
+                               'docling_ref': f'pdfium:/pages/{page_number}/lines/{line_number}'})
+    if len(blocks) > 250 or sum(len(block['text']) for block in blocks) > 24000:
+        return []
+    return blocks
+
+
+def read_pdf(pdf: Path, folder: Path, *, ocr: bool = False, allow_empty: bool = False,
+             force_full_page_ocr: bool = False) -> list[dict]:
+    if not ocr and not allow_empty and os.getenv('CV_NATIVE_TEXT', 'true').lower() == 'true':
+        try:
+            blocks = embedded_text_blocks(pdf)
+        except (ImportError, OSError, RuntimeError):
+            logger.warning("Native PDF reader unavailable, using Docling")
+        else:
+            if blocks:
+                logger.info("PDF extraction completed using the embedded text layer")
+                return blocks
+        ocr = True
     # Load the heavy PDF stack only for ingest, not search/list/show.
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import PdfPipelineOptions
@@ -128,6 +180,8 @@ def read_pdf(pdf: Path, folder: Path, *, ocr: bool = False) -> list[dict]:
 
     options = PdfPipelineOptions()
     options.do_ocr = ocr
+    if force_full_page_ocr:
+        options.ocr_options.force_full_page_ocr = True
     options.enable_remote_services = False
     converter = DocumentConverter(format_options={
         InputFormat.PDF: PdfFormatOption(pipeline_options=options),
@@ -146,7 +200,7 @@ def read_pdf(pdf: Path, folder: Path, *, ocr: bool = False) -> list[dict]:
                            'pages': sorted({p.page_no for p in item.prov}),
                            'docling_ref': item.self_ref})
     write_json(folder / 'blocks.json', blocks)
-    if not blocks:
+    if not blocks and not allow_empty:
         raise PipelineError('No text found. For a scanned PDF, retry with --ocr.')
     if sum(len(b['text']) for b in blocks) > 24000:
         raise PipelineError('CV exceeds the MVP limit of 24,000 extracted characters. Nothing was truncated.')
@@ -290,6 +344,7 @@ def openrouter_embeddings(texts: list[str]) -> list[list[float]]:
     try:
         with httpx.Client(timeout=httpx.Timeout(180, connect=20), trust_env=False,
                           follow_redirects=False) as http:
+            record_provider('embedding', attempted=True)
             response = http.post(OPENROUTER_EMBED_URL,
                 headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
                 json={'model': OPENROUTER_EMBED_MODEL, 'input': texts, 'encoding_format': 'float'})
@@ -312,6 +367,8 @@ def openrouter_embeddings(texts: list[str]) -> list[list[float]]:
         invalid('response is not valid JSON')
     if not isinstance(body, dict) or body.get('error'):
         invalid('response envelope is missing or reports an API error')
+    if isinstance(body.get('usage'), dict):
+        record_provider('embedding', body['usage'].get('cost'))
     model = body.get('model')
     # OpenRouter may return the upstream name "Qwen/Qwen3-Embedding-8B".
     if not isinstance(model, str) or model.casefold() != OPENROUTER_EMBED_MODEL.casefold():

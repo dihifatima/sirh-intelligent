@@ -38,7 +38,7 @@ test("proxy et client : PDF multipart, jobId, statuts et erreurs HTTP", async ()
     { kind: "job", jobId: id, alreadyProcessing: true });
   assert.deepEqual(await submitCvJob(pdf(), undefined, (async () => Response.json({ candidateId: 42, alreadyImported: true })) as typeof fetch),
     { kind: "existing", candidateId: 42 });
-  for (const status of ["PENDING", "RUNNING", "SUCCEEDED", "FAILED"]) {
+  for (const status of ["PENDING", "RUNNING", "SUCCEEDED", "NEEDS_REVIEW", "FAILED"]) {
     const job = await getCvJob(id, undefined, (async () => Response.json({ jobId: id, status, candidateId: null, error: null })) as typeof fetch);
     assert.equal(job.status, status);
   }

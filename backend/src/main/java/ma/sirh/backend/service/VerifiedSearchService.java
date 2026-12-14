@@ -12,9 +12,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.time.LocalDate;
 import ma.sirh.backend.dto.VerifiedSearchRequest;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -27,6 +29,8 @@ public class VerifiedSearchService {
     private final JdbcTemplate jdbc;
     private final RestClient ai;
     private final ObjectMapper mapper;
+    @Autowired(required = false)
+    private AiV2Search v2;
 
     public VerifiedSearchService(JdbcTemplate jdbc, @Qualifier("searchRestClient") RestClient ai, ObjectMapper mapper) {
         this.jdbc = jdbc;
@@ -35,6 +39,15 @@ public class VerifiedSearchService {
     }
 
     public ObjectNode search(VerifiedSearchRequest request) {
+        if (v2 != null) return v2.search(request);
+        return searchLegacy(request);
+    }
+
+    public boolean recordAction(UUID searchId, long candidateId, String action, String reasonCode) {
+        return v2 != null && v2.recordAction(searchId, candidateId, action, reasonCode);
+    }
+
+    public ObjectNode searchLegacy(VerifiedSearchRequest request) {
         if (request == null || request.query() == null || request.query().isBlank()
                 || request.query().length() > 1500)
             throw new IllegalArgumentException("Question requise (1 à 1500 caractères)");

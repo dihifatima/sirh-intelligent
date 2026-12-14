@@ -1,0 +1,45 @@
+{
+  "seniority_months": {"junior": 0, "mid": 24, "senior": 60, "lead": 96},
+  "apprenticeship_as_internship": false,
+  "language_labels": {"fluent": "C1", "courant": "C1", "intermédiaire": "B1", "intermediate": "B1", "débutant": "A1", "beginner": "A1"},
+  "entities": {
+    "skill": {"JavaScript": ["JS"], "React": ["ReactJS", "React.js"], "Spring Boot": ["SpringBoot"], "PostgreSQL": ["Postgres"], "Kubernetes": ["K8s"], "Python": [], "Java": [], "SQL": [], "Docker": []},
+    "language": {"French": ["Français"], "English": ["Anglais"], "Arabic": ["Arabe"], "Spanish": ["Espagnol"], "German": ["Allemand"]},
+    "location": {"Casablanca": ["Casa"], "Rabat": [], "Paris": [], "Tanger": ["Tangier"], "Marrakech": ["Marrakesh"]},
+    "company": {},
+    "school": {},
+    "title": {
+      "Software Engineer": ["Ingénieur logiciel"],
+      "Backend Developer": ["Développeur backend", "Back-end developer"],
+      "Java Developer": ["Développeur Java"],
+      "Python Developer": ["Développeur Python"],
+      "Frontend Developer": ["Développeur frontend", "Front-end developer"],
+      "Full Stack Developer": ["Développeur full stack", "Full-stack Developer"],
+      "Mobile Developer": ["Développeur mobile"],
+      "Data & AI": [],
+      "Data Engineer": ["Ingénieur data"],
+      "Data Scientist": [],
+      "ML Engineer": ["Machine Learning Engineer"],
+      "AI Engineer": ["Ingénieur IA"],
+      "DevOps": [],
+      "DevOps Engineer": ["Ingénieur DevOps"],
+      "Cloud Engineer": ["Ingénieur Cloud"],
+      "SRE": ["Site Reliability Engineer"]
+    }
+  },
+  "title_parents": {
+    "Backend Developer": "Software Engineer",
+    "Java Developer": "Backend Developer",
+    "Python Developer": "Backend Developer",
+    "Frontend Developer": "Software Engineer",
+    "Full Stack Developer": "Software Engineer",
+    "Mobile Developer": "Software Engineer",
+    "Data Engineer": "Data & AI",
+    "Data Scientist": "Data & AI",
+    "ML Engineer": "Data & AI",
+    "AI Engineer": "Data & AI",
+    "DevOps Engineer": "DevOps",
+    "Cloud Engineer": "DevOps",
+    "SRE": "DevOps"
+  }
+}

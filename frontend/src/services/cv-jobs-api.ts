@@ -1,5 +1,5 @@
 import { csrfHeaders, notifySessionExpired } from "./conseiller-auth-api";
-export type CvJobStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";
+export type CvJobStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "NEEDS_REVIEW" | "FAILED";
 export interface CvJob { jobId: string; status: CvJobStatus; candidateId: number | null; error: string | null }
 export type CvSubmission = { kind: "job"; jobId: string; alreadyProcessing: boolean }
   | { kind: "existing"; candidateId: number };
@@ -33,7 +33,7 @@ export async function submitCvJob(file: File, signal?: AbortSignal, fetcher: typ
 }
 export async function getCvJob(id: string, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<CvJob> {
   const body = await responseJson(await fetcher(`/api/cv/jobs/${encodeURIComponent(id)}`, { signal, cache: "no-store" }));
-  if (body.jobId !== id || !["PENDING", "RUNNING", "SUCCEEDED", "FAILED"].includes(String(body.status)))
+  if (body.jobId !== id || !["PENDING", "RUNNING", "SUCCEEDED", "NEEDS_REVIEW", "FAILED"].includes(String(body.status)))
     throw new CvJobApiError(502, "Statut du job invalide.");
   return body as unknown as CvJob;
 }

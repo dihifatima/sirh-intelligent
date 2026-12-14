@@ -12,7 +12,7 @@ export async function proxyBackend(request: Request, path: string, init: Request
   try {
     const upstream = await fetch(new URL(path, process.env.SPRING_BOOT_URL || "http://localhost:18080"),
       { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
-    const response = new Response(await upstream.text(), { status: upstream.status,
+    const response = new Response(upstream.status === 204 ? null : await upstream.text(), { status: upstream.status,
       headers: { "Content-Type": upstream.headers.get("content-type") || "application/json" } });
     if (upstream.status === 429 && upstream.headers.has("Retry-After"))
       response.headers.set("Retry-After", upstream.headers.get("Retry-After")!);

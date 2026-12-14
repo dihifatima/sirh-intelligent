@@ -1,5 +1,7 @@
 package ma.sirh.backend.controller;
 
+import java.util.UUID;
+
 import ma.sirh.backend.service.CandidateQueryService;
 import ma.sirh.backend.service.CandidateSearchService;
 import ma.sirh.backend.service.VerifiedSearchService;
@@ -35,6 +37,28 @@ public class CandidateController {
             return ResponseEntity.badRequest().body(java.util.Map.of("error", exception.getMessage()));
         } catch (SemanticSearchException exception) {
             return ResponseEntity.status(exception.status()).body(java.util.Map.of("error", exception.getMessage()));
+        }
+    }
+
+    @PostMapping("/search/verified/legacy")
+    public ResponseEntity<?> legacyVerifiedSearch(@RequestBody VerifiedSearchRequest request) {
+        try { return ResponseEntity.ok(verifiedSearchService.searchLegacy(request)); }
+        catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", exception.getMessage()));
+        } catch (SemanticSearchException exception) {
+            return ResponseEntity.status(exception.status()).body(java.util.Map.of("error", exception.getMessage()));
+        }
+    }
+
+    public record RecruiterAction(long candidateId, String action, String reasonCode) {}
+
+    @PostMapping("/search/verified/{searchId}/actions")
+    public ResponseEntity<?> recruiterAction(@PathVariable UUID searchId, @RequestBody RecruiterAction action) {
+        try {
+            return verifiedSearchService.recordAction(searchId, action.candidateId(), action.action(), action.reasonCode())
+                    ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", exception.getMessage()));
         }
     }
 

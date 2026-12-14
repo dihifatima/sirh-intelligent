@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import ma.sirh.backend.dto.CvJobResponse;
 import ma.sirh.backend.repository.CandidateRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpHeaders;
@@ -33,6 +34,8 @@ public class CvJobService {
     private final RestClient client;
     private final CandidateImportService importer;
     private final CandidateRepository candidates;
+    @Autowired(required = false)
+    private AiV2Store v2;
     private final ConcurrentHashMap<UUID, Job> jobs = new ConcurrentHashMap<>();
     private final ConcurrentLinkedDeque<UUID> order = new ConcurrentLinkedDeque<>();
     private final Map<String, UUID> activeByHash = new HashMap<>();
@@ -50,6 +53,7 @@ public class CvJobService {
 
     public synchronized Submission submit(byte[] pdf) {
         String hash = sha256(pdf);
+        if (v2 != null) return v2.submit(hash, pdf);
         var savedCandidate = candidates.findByPdfSha256(hash);
         if (savedCandidate.isPresent()) return new Submission(null, savedCandidate.get().id, true);
         UUID activeId = activeByHash.get(hash);
@@ -88,20 +92,14 @@ public class CvJobService {
 
     public CvJobResponse get(UUID id) {
         Job job = jobs.get(id);
+        if (job == null && v2 != null) return v2.get(id);
         return job == null ? null : new CvJobResponse(id, job.status, job.result, job.error, job.candidateId);
     }
 
     private void process(Job job, byte[] pdf) {
         job.status = "RUNNING";
         try {
-            MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_PDF);
-            form.add("file", new HttpEntity<>(new org.springframework.core.io.ByteArrayResource(pdf) {
-                @Override public String getFilename() { return "cv.pdf"; }
-            }, headers));
-            JsonNode result = client.post().uri("/analyze-pdf")
-                    .contentType(MediaType.MULTIPART_FORM_DATA).body(form).retrieve().body(JsonNode.class);
+            JsonNode result = analyze(client, "/analyze-pdf", pdf);
             if (result == null || !result.isObject()) {
                 throw new IllegalStateException("Réponse JSON FastAPI invalide");
             }
@@ -128,6 +126,17 @@ public class CvJobService {
                 activeByHash.remove(job.pdfSha256, job.id);
             }
         }
+    }
+
+    static JsonNode analyze(RestClient client, String path, byte[] pdf) {
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        form.add("file", new HttpEntity<>(new org.springframework.core.io.ByteArrayResource(pdf) {
+            @Override public String getFilename() { return "cv.pdf"; }
+        }, headers));
+        return client.post().uri(path).contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form).retrieve().body(JsonNode.class);
     }
 
     private static String sha256(byte[] pdf) {
