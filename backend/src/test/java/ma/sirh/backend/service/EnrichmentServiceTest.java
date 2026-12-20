@@ -41,17 +41,28 @@ class EnrichmentServiceTest {
         embeddings = mock(AiEmbeddingClient.class);
         writer = mock(EnrichmentWriter.class);
         candidates = mock(CandidateRepository.class);
-        service = new EnrichmentService(jdbc, client, profileMapper, embeddings, writer, candidates, 25, 2);
+        service = new EnrichmentService(jdbc, client, profileMapper, embeddings, writer, candidates, 350, 2, true);
     }
 
     private ApifyProfileMapper.Mapped mapped(String urn) {
         ObjectNode document = mapper.createObjectNode();
         document.put("embedding_model", CandidateImportService.EMBEDDING_MODEL);
         document.put("embedding_dimensions", CandidateImportService.DIMENSIONS);
-        document.putObject("profile").put("name", "Profil " + urn);
+        document.putObject("profile").put("name", "Profil " + urn).put("email", urn + "@example.test");
         document.putArray("passages").addObject().put("section", "experience").put("text", "Java");
         return new ApifyProfileMapper.Mapped(
                 UUID.nameUUIDFromBytes(urn.getBytes()), "a".repeat(64), document,
+                "https://linkedin.com/in/" + urn, urn, "DISCOVERED", 12);
+    }
+
+    private ApifyProfileMapper.Mapped mappedWithoutEmail(String urn) {
+        ObjectNode document = mapper.createObjectNode();
+        document.put("embedding_model", CandidateImportService.EMBEDDING_MODEL);
+        document.put("embedding_dimensions", CandidateImportService.DIMENSIONS);
+        document.putObject("profile").put("name", "Profil " + urn);
+        document.putArray("passages").addObject().put("section", "experience").put("text", "Java");
+        return new ApifyProfileMapper.Mapped(
+                UUID.nameUUIDFromBytes(urn.getBytes()), "b".repeat(64), document,
                 "https://linkedin.com/in/" + urn, urn, "MISSING", 12);
     }
 
@@ -92,7 +103,20 @@ class EnrichmentServiceTest {
         service.execute(7, "Java", "Casablanca", "", 2);
 
         verify(writer).ingest(any());
-        verify(jdbc).update(contains("SUCCEEDED"), eq(2), eq(1), eq(1), any(), eq(7L));
+        verify(jdbc).update(contains("SUCCEEDED"), eq(2), eq(1), eq(1), eq(0), any(), eq(7L));
+    }
+
+    @Test
+    void doesNotImportProfilesWithoutARealEmail() {
+        when(client.start("Java", "", "", 1)).thenReturn(new ApifyLinkedInClient.Start("run", "set"));
+        when(client.waitForDataset("run", "set")).thenReturn(new ApifyLinkedInClient.Result(
+                mapper.createArrayNode().add(mapper.createObjectNode()), 0.2));
+        when(profileMapper.map(any())).thenReturn(mappedWithoutEmail("no-mail"));
+
+        service.execute(11, "Java", "", "", 1);
+
+        verify(writer, never()).ingest(any());
+        verify(jdbc).update(contains("SUCCEEDED"), eq(1), eq(0), eq(0), eq(1), any(), eq(11L));
     }
 
     @Test
@@ -105,7 +129,7 @@ class EnrichmentServiceTest {
         service.execute(8, "Java", "", "", 1);
 
         verify(writer, never()).ingest(any());
-        verify(jdbc).update(contains("SUCCEEDED"), eq(1), eq(0), eq(0), any(), eq(8L));
+        verify(jdbc).update(contains("SUCCEEDED"), eq(1), eq(0), eq(0), eq(1), any(), eq(8L));
     }
 
     @Test

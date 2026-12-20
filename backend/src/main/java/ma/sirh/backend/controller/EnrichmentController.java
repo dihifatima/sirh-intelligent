@@ -3,6 +3,7 @@ package ma.sirh.backend.controller;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
+import ma.sirh.backend.config.EnrichmentException;
 import ma.sirh.backend.dto.EnrichmentRequest;
 import ma.sirh.backend.dto.EnrichmentRunResponse;
 import ma.sirh.backend.service.EnrichmentService;
@@ -32,6 +33,8 @@ public class EnrichmentController {
             return ResponseEntity.accepted().body(Map.of("runId", id));
         } catch (IllegalArgumentException invalid) {
             return ResponseEntity.badRequest().body(Map.of("error", invalid.getMessage()));
+        } catch (EnrichmentException refused) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", refused.getMessage()));
         } catch (IllegalStateException busy) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", busy.getMessage()));
         }

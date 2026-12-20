@@ -23,21 +23,33 @@ public class ApifyLinkedInClient {
     public record Start(String runId, String datasetId) {}
     public record Result(JsonNode items, double costUsd) {}
 
+    static final String DEFAULT_MODE = "Full + email search";
+    private static final int PAGE_SIZE = 25;
+    private static final double PAGE_PRICE_USD = 0.10;
+    private static final double PROFILE_PRICE_USD = 0.01;
+
     private final RestClient http;
     private final String actor;
+    private final String mode;
     private final long timeoutMs;
 
     @org.springframework.beans.factory.annotation.Autowired
     public ApifyLinkedInClient(@Value("${apify.token:}") String token,
                                @Value("${apify.actor:harvestapi~linkedin-profile-search}") String actor,
+                               @Value("${apify.mode:" + DEFAULT_MODE + "}") String mode,
                                @Value("${apify.timeout-ms:240000}") long timeoutMs) {
-        this(builder(token), actor, timeoutMs);
+        this(builder(token), actor, mode, timeoutMs);
     }
 
     /** Test seam: allows a mock server bound to the given builder. */
     ApifyLinkedInClient(RestClient http, String actor, long timeoutMs) {
+        this(http, actor, DEFAULT_MODE, timeoutMs);
+    }
+
+    ApifyLinkedInClient(RestClient http, String actor, String mode, long timeoutMs) {
         this.http = http;
         this.actor = actor;
+        this.mode = mode == null || mode.isBlank() ? DEFAULT_MODE : mode.strip();
         this.timeoutMs = Math.max(30_000, timeoutMs);
     }
 
@@ -54,10 +66,10 @@ public class ApifyLinkedInClient {
 
     public Start start(String query, String location, String currentJobTitle, int maxProfiles) {
         Map<String, Object> input = new java.util.HashMap<>();
-        input.put("profileScraperMode", "Full");
+        input.put("profileScraperMode", mode);
         input.put("searchQuery", query);
         input.put("maxItems", maxProfiles);
-        input.put("takePages", 1);
+        input.put("takePages", pagesFor(maxProfiles));
         input.put("searchCoverage", "medium");
         if (location != null && !location.isBlank()) input.put("locations", java.util.List.of(location.strip()));
         if (currentJobTitle != null && !currentJobTitle.isBlank())
@@ -104,6 +116,43 @@ public class ApifyLinkedInClient {
         throw new EnrichmentException("Délai d'extraction Apify dépassé");
     }
 
+    /** Number of 25-profile search pages required for the requested volume (max 100). */
+    static int pagesFor(int profiles) {
+        return Math.min(100, Math.max(1, (int) Math.ceil(profiles / (double) PAGE_SIZE)));
+    }
+
+    /** Worst-case price of one extraction: search pages plus email search per profile. */
+    static double estimatedCostUsd(int profiles) {
+        return pagesFor(profiles) * PAGE_PRICE_USD + profiles * PROFILE_PRICE_USD;
+    }
+
+    /**
+     * Fails before starting a run the account cannot pay for, so the operator is
+     * told to switch {@code APIFY_TOKEN} instead of discovering a paused run.
+     */
+    public void ensureCredit(int profiles) {
+        double remaining;
+        try {
+            remaining = remainingCreditUsd();
+        } catch (EnrichmentException unavailable) {
+            return; // Monitoring is best-effort: the run itself reports a real refusal.
+        }
+        double estimate = estimatedCostUsd(profiles);
+        if (remaining + 0.0001 < estimate)
+            throw new EnrichmentException(String.format(
+                    "Crédit insuffisant sur ce compte (≈ %.2f $ restants, %.2f $ requis). "
+                            + "Changez APIFY_TOKEN puis relancez.", remaining, estimate));
+    }
+
+    /** Credit left on the current billing cycle for the token's account. */
+    public double remainingCreditUsd() {
+        JsonNode account = getData("/v2/users/me");
+        double credits = account.path("plan").path("monthlyUsageCreditsUsd").asDouble(5);
+        JsonNode usage = getData("/v2/users/me/usage/monthly");
+        double used = usage.path("totalUsageCreditsUsdAfterVolumeDiscount").asDouble(0);
+        return Math.max(0, credits - used);
+    }
+
     private JsonNode get(String uri, String id) {
         try {
             JsonNode response = http.get().uri(uri, id).retrieve().body(JsonNode.class);
@@ -121,6 +170,18 @@ public class ApifyLinkedInClient {
             JsonNode response = http.get().uri(uri + "?format=json&clean=true", id)
                     .retrieve().body(JsonNode.class);
             return response == null ? com.fasterxml.jackson.databind.node.NullNode.getInstance() : response;
+        } catch (RestClientResponseException error) {
+            throw new EnrichmentException(statusMessage(error));
+        } catch (RestClientException error) {
+            throw new EnrichmentException("Fournisseur injoignable");
+        }
+    }
+
+    private JsonNode getData(String uri) {
+        try {
+            JsonNode response = http.get().uri(uri).retrieve().body(JsonNode.class);
+            JsonNode data = response == null ? null : response.path("data");
+            return data == null ? com.fasterxml.jackson.databind.node.NullNode.getInstance() : data;
         } catch (RestClientResponseException error) {
             throw new EnrichmentException(statusMessage(error));
         } catch (RestClientException error) {

@@ -11,6 +11,7 @@ export interface EnrichmentRun {
   foundProfiles: number | null;
   importedProfiles: number | null;
   duplicateProfiles: number | null;
+  skippedProfiles: number | null;
   costUsd: number | null;
   error: string | null;
   startedAt: string;

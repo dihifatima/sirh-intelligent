@@ -90,6 +90,134 @@ class ApifyProfileMapperTest {
         var mapped = profileMapper.map(syntheticProfile("sara@example.test"));
         assertEquals("DISCOVERED", mapped.contactStatus());
         assertEquals("sara@example.test", mapped.document().path("profile").path("email").asText());
+        assertTrue(mapped.hasEmail());
+    }
+
+    @Test
+    void acceptsTheProviderEmailArrayShape() throws Exception {
+        // Real harvestapi/linkedin-profile-search shape (email search mode):
+        // "emails" is an array of objects, each carrying an email plus metadata.
+        JsonNode profile = mapper.readTree("""
+                {
+                  "id": "ACoAAAYpbSEBoZDx8Wo_yMI89NpglAwkJlTjDhA",
+                  "linkedinUrl": "https://www.linkedin.com/in/example-test",
+                  "firstName": "Mohamed",
+                  "lastName": "Test",
+                  "emails": [
+                    {
+                      "email": "mohamed.test@example.ma",
+                      "catchAllDomain": true,
+                      "validEmailServer": true,
+                      "free": false,
+                      "status": "risky",
+                      "qualityScore": 60
+                    }
+                  ],
+                  "experience": [ { "position": "Developpeur", "companyName": "Acme" } ],
+                  "skills": [ { "name": "Java" } ]
+                }
+                """);
+
+        var mapped = profileMapper.map(profile);
+
+        assertTrue(mapped.hasEmail());
+        assertEquals("DISCOVERED", mapped.contactStatus());
+        assertEquals("mohamed.test@example.ma", mapped.document().path("profile").path("email").asText());
+    }
+
+    @Test
+    void acceptsTheProviderEmailObject() throws Exception {
+        JsonNode profile = mapper.readTree("""
+                {
+                  "id": "ACoAAAYpbSEBoZDx8Wo_yMI89NpglAwkJlTjDhB",
+                  "linkedinUrl": "https://www.linkedin.com/in/example-test-2",
+                  "firstName": "Mohamed",
+                  "lastName": "Test",
+                  "emails": {
+                    "email": "mohamed.test2@example.ma",
+                    "catchAllDomain": false,
+                    "validEmailServer": true,
+                    "free": false,
+                    "status": "valid",
+                    "qualityScore": 80
+                  },
+                  "experience": [ { "position": "Developpeur", "companyName": "Acme" } ],
+                  "skills": [ { "name": "Java" } ]
+                }
+                """);
+
+        var mapped = profileMapper.map(profile);
+
+        assertTrue(mapped.hasEmail());
+        assertEquals("mohamed.test2@example.ma", mapped.document().path("profile").path("email").asText());
+    }
+
+    @Test
+    void ignoresEmptyProviderEmailEntries() throws Exception {
+        JsonNode profile = mapper.readTree("""
+                {
+                  "id": "ACoAAAYpbSEBoZDx8Wo_yMI89NpglAwkJlTjDhC",
+                  "linkedinUrl": "https://www.linkedin.com/in/example-test-3",
+                  "firstName": "Mohamed",
+                  "lastName": "Test",
+                  "emails": [ { "email": "", "status": "unknown" } ],
+                  "experience": [ { "position": "Developpeur", "companyName": "Acme" } ],
+                  "skills": [ { "name": "Java" } ]
+                }
+                """);
+
+        var mapped = profileMapper.map(profile);
+
+        assertEquals(false, mapped.hasEmail());
+        assertEquals("MISSING", mapped.contactStatus());
+    }
+
+    @Test
+    void acceptsASingleEmailField() throws Exception {
+        JsonNode profile = mapper.readTree("""
+                {
+                  "id": "urn:li:fsd_profile:TEST456",
+                  "linkedinUrl": "https://www.linkedin.com/in/sara-test-2",
+                  "firstName": "Sara",
+                  "lastName": "Test",
+                  "email": "sara.string@example.test",
+                  "experience": [ { "position": "Developpeuse", "companyName": "Acme" } ],
+                  "skills": [ { "name": "Java" } ]
+                }
+                """);
+
+        var mapped = profileMapper.map(profile);
+
+        assertEquals("DISCOVERED", mapped.contactStatus());
+        assertTrue(mapped.hasEmail());
+        assertEquals("sara.string@example.test", mapped.document().path("profile").path("email").asText());
+    }
+
+    @Test
+    void leavesPhoneAndEmailEmptyWhenTheProviderGivesNone() throws Exception {
+        var mapped = profileMapper.map(syntheticProfile(null));
+
+        assertTrue(mapped.document().path("profile").path("phone").isNull());
+        assertTrue(mapped.document().path("profile").path("email").isNull());
+        assertEquals("MISSING", mapped.contactStatus());
+    }
+
+    @Test
+    void readsAPhoneOnlyWhenTheProviderReturnsOne() throws Exception {
+        JsonNode profile = mapper.readTree("""
+                {
+                  "id": "urn:li:fsd_profile:TEST789",
+                  "firstName": "Sara",
+                  "lastName": "Test",
+                  "phones": ["+212600000000"],
+                  "experience": [ { "position": "Developpeuse", "companyName": "Acme" } ]
+                }
+                """);
+
+        var mapped = profileMapper.map(profile);
+
+        assertEquals("+212600000000", mapped.document().path("profile").path("phone").asText());
+        assertEquals("MISSING", mapped.contactStatus());
     }
 
     @Test

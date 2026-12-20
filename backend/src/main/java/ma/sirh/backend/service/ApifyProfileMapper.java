@@ -44,6 +44,12 @@ public class ApifyProfileMapper {
             return texts;
         }
 
+        /** True only when the provider really returned a contact email. */
+        public boolean hasEmail() {
+            JsonNode email = document.path("profile").path("email");
+            return email.isTextual() && !email.asText().isBlank();
+        }
+
         public void attachEmbeddings(List<List<Double>> vectors) {
             ArrayNode passages = (ArrayNode) document.path("passages");
             if (vectors.size() != passages.size())
@@ -67,7 +73,14 @@ public class ApifyProfileMapper {
         String headline = text(profile, "headline");
         String city = text(profile.path("location").path("parsed"), "city");
         if (city.isBlank()) city = text(profile.path("location"), "linkedinText");
-        String email = firstText(profile.path("emails"));
+        // Provider email search returns:
+        //   "emails": [ { "email": "...", "status": "valid|risky", "qualityScore": 80, ... } ]
+        // Older payloads used a plain string array, so accept both shapes.
+        String email = firstEmail(profile.path("emails"));
+        if (email.isBlank()) email = text(profile, "email");
+        if (email.isBlank()) email = text(profile, "contactEmail");
+        String phone = firstText(profile.path("phones"));
+        if (phone.isBlank()) phone = text(profile, "phone");
         String about = text(profile, "about");
 
         List<String> blocks = new ArrayList<>();
@@ -101,7 +114,7 @@ public class ApifyProfileMapper {
         ObjectNode profileNode = document.putObject("profile");
         profileNode.put("name", blankToNull(name));
         profileNode.put("email", blankToNull(email));
-        profileNode.putNull("phone");
+        profileNode.put("phone", blankToNull(phone));
         profileNode.put("location", blankToNull(city));
         ArrayNode ids = profileNode.putArray("identity_block_ids");
         identityIds.forEach(ids::add);
@@ -242,6 +255,19 @@ public class ApifyProfileMapper {
         List<String> items = new ArrayList<>();
         for (JsonNode value : values) if (value.isTextual() && !value.asText().isBlank()) items.add(value.asText());
         return String.join(", ", items);
+    }
+
+    private static String firstEmail(JsonNode emails) {
+        if (emails.isArray()) {
+            for (JsonNode entry : emails) {
+                String value = entry.isObject() ? text(entry, "email")
+                        : entry.isTextual() ? entry.asText("").strip() : "";
+                if (!value.isBlank()) return value;
+            }
+            return "";
+        }
+        if (emails.isObject()) return text(emails, "email");
+        return emails.isTextual() ? emails.asText("").strip() : "";
     }
 
     private static String firstText(JsonNode values) {

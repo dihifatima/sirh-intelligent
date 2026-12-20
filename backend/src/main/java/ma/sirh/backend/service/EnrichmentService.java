@@ -26,6 +26,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class EnrichmentService {
     private static final Logger log = LoggerFactory.getLogger(EnrichmentService.class);
+    /** Upper bound regardless of configuration, to protect the provider credit. */
+    static final int HARD_PROFILE_LIMIT = 400;
 
     private final JdbcTemplate jdbc;
     private final ApifyLinkedInClient client;
@@ -35,6 +37,7 @@ public class EnrichmentService {
     private final CandidateRepository candidates;
     private final int maxProfiles;
     private final int dailyRuns;
+    private final boolean requireEmail;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(
             1, 1, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(2), runnable -> {
                 Thread thread = new Thread(runnable, "enrichment-worker");
@@ -46,15 +49,17 @@ public class EnrichmentService {
                              AiEmbeddingClient embeddings, EnrichmentWriter writer,
                              CandidateRepository candidates,
                              @Value("${enrichment.max-profiles:25}") int maxProfiles,
-                             @Value("${enrichment.daily-runs:2}") int dailyRuns) {
+                             @Value("${enrichment.daily-runs:2}") int dailyRuns,
+                             @Value("${enrichment.require-email:true}") boolean requireEmail) {
         this.jdbc = jdbc;
         this.client = client;
         this.mapper = mapper;
         this.embeddings = embeddings;
         this.writer = writer;
         this.candidates = candidates;
-        this.maxProfiles = Math.max(1, maxProfiles);
+        this.maxProfiles = Math.max(1, Math.min(maxProfiles, HARD_PROFILE_LIMIT));
         this.dailyRuns = Math.max(1, dailyRuns);
+        this.requireEmail = requireEmail;
     }
 
     public long start(EnrichmentRequest request, String username) {
@@ -68,6 +73,7 @@ public class EnrichmentService {
         int limit = request.maxProfiles() == null ? 10 : request.maxProfiles();
         if (limit < 1 || limit > maxProfiles)
             throw new IllegalArgumentException("Nombre de profils invalide (1 à " + maxProfiles + ")");
+        client.ensureCredit(limit);
         Integer today = jdbc.queryForObject(
                 "SELECT count(*) FROM enrichment_runs WHERE started_at >= current_date", Integer.class);
         if (today != null && today >= dailyRuns)
@@ -96,9 +102,15 @@ public class EnrichmentService {
             int imported = 0;
             int duplicates = 0;
             int skipped = 0;
+            int noEmail = 0;
             for (JsonNode profile : result.items()) {
                 try {
                     ApifyProfileMapper.Mapped mapped = mapper.map(profile);
+                    if (requireEmail && !mapped.hasEmail()) {
+                        // No real email from the provider: the profile is not stored.
+                        noEmail++;
+                        continue;
+                    }
                     if (candidates.findByJobId(mapped.jobId()).isPresent()) {
                         duplicates++;
                         continue;
@@ -116,12 +128,13 @@ public class EnrichmentService {
                 }
             }
             if (skipped > 0) log.warn("Enrichment run {}: {} profil(s) ignoré(s)", id, skipped);
+            if (noEmail > 0) log.info("Enrichment run {}: {} profil(s) sans email, non importés", id, noEmail);
             jdbc.update("""
                     UPDATE enrichment_runs
                        SET status='SUCCEEDED', found_profiles=?, imported_profiles=?, duplicate_profiles=?,
-                           cost_usd=?, finished_at=now()
+                           skipped_profiles=?, cost_usd=?, finished_at=now()
                      WHERE id=?
-                    """, result.items().size(), imported, duplicates,
+                    """, result.items().size(), imported, duplicates, noEmail + skipped,
                     BigDecimal.valueOf(result.costUsd()), id);
         } catch (EnrichmentException failure) {
             markFailed(id, failure.getMessage());
@@ -148,7 +161,8 @@ public class EnrichmentService {
     private List<EnrichmentRunResponse> list(String where, Object parameter) {
         String sql = """
                 SELECT id, status, provider, search_query, location, requested_profiles, found_profiles,
-                       imported_profiles, duplicate_profiles, cost_usd, error, started_at, finished_at
+                       imported_profiles, duplicate_profiles, skipped_profiles, cost_usd, error,
+                       started_at, finished_at
                   FROM enrichment_runs
                 """ + where + " ORDER BY id DESC LIMIT 20";
         List<Object> parameters = new ArrayList<>();
@@ -164,6 +178,7 @@ public class EnrichmentService {
                         (Integer) row.getObject("found_profiles"),
                         (Integer) row.getObject("imported_profiles"),
                         (Integer) row.getObject("duplicate_profiles"),
+                        (Integer) row.getObject("skipped_profiles"),
                         row.getBigDecimal("cost_usd"),
                         row.getString("error"),
                         row.getObject("started_at", OffsetDateTime.class),

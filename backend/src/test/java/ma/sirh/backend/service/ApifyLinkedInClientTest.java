@@ -31,6 +31,9 @@ class ApifyLinkedInClientTest {
         server.expect(requestTo("https://api.apify.com/v2/acts/harvestapi~linkedin-profile-search/runs"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"searchQuery\":\"Java\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"maxItems\":10")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"takePages\":1")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "\"profileScraperMode\":\"Full + email search\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"Casablanca\"")))
                 .andRespond(withSuccess("{\"data\":{\"id\":\"run-1\",\"defaultDatasetId\":\"set-1\"}}",
                         MediaType.APPLICATION_JSON));
@@ -39,6 +42,67 @@ class ApifyLinkedInClientTest {
 
         assertEquals("run-1", start.runId());
         assertEquals("set-1", start.datasetId());
+        server.verify();
+    }
+
+    @Test
+    void requestsEnoughSearchPagesForALargeExtraction() {
+        RestClient.Builder builder = builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://api.apify.com/v2/acts/harvestapi~linkedin-profile-search/runs"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"takePages\":12")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"maxItems\":300")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "\"profileScraperMode\":\"Full + email search\"")))
+                .andRespond(withSuccess("{\"data\":{\"id\":\"run-2\",\"defaultDatasetId\":\"set-2\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        client(builder).start("Data engineer", "Rabat, Morocco", null, 300);
+
+        server.verify();
+    }
+
+    @Test
+    void computesPagesAndCostFromTheProfileTarget() {
+        assertEquals(1, ApifyLinkedInClient.pagesFor(1));
+        assertEquals(12, ApifyLinkedInClient.pagesFor(300));
+        assertEquals(14, ApifyLinkedInClient.pagesFor(350));
+        assertEquals(4.2, ApifyLinkedInClient.estimatedCostUsd(300), 0.0001);
+        assertEquals(4.9, ApifyLinkedInClient.estimatedCostUsd(350), 0.0001);
+    }
+
+    @Test
+    void refusesWhenTheAccountCannotPayForTheRun() {
+        RestClient.Builder builder = builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://api.apify.com/v2/users/me"))
+                .andRespond(withSuccess("{\"data\":{\"plan\":{\"monthlyUsageCreditsUsd\":5}}}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.apify.com/v2/users/me/usage/monthly"))
+                .andRespond(withSuccess("{\"data\":{\"totalUsageCreditsUsdAfterVolumeDiscount\":4.95}}",
+                        MediaType.APPLICATION_JSON));
+        var client = client(builder);
+
+        EnrichmentException error = assertThrows(EnrichmentException.class, () -> client.ensureCredit(300));
+
+        assertTrue(error.getMessage().contains("Crédit insuffisant"));
+        assertTrue(error.getMessage().contains("APIFY_TOKEN"));
+        server.verify();
+    }
+
+    @Test
+    void acceptsWhenTheAccountCanPayForTheRun() {
+        RestClient.Builder builder = builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://api.apify.com/v2/users/me"))
+                .andRespond(withSuccess("{\"data\":{\"plan\":{\"monthlyUsageCreditsUsd\":5}}}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.apify.com/v2/users/me/usage/monthly"))
+                .andRespond(withSuccess("{\"data\":{\"totalUsageCreditsUsdAfterVolumeDiscount\":0.6}}",
+                        MediaType.APPLICATION_JSON));
+
+        client(builder).ensureCredit(300);
+
         server.verify();
     }
 

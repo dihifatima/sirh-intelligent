@@ -35,6 +35,7 @@ function RunSummary({ run }: { run: EnrichmentRun }) {
         {run.foundProfiles !== null && <> · trouvés : {run.foundProfiles}</>}
         {run.importedProfiles !== null && <> · importés : {run.importedProfiles}</>}
         {run.duplicateProfiles !== null && <> · doublons : {run.duplicateProfiles}</>}
+        {run.skippedProfiles !== null && <> · sans email : {run.skippedProfiles}</>}
         {run.costUsd !== null && <> · coût : {Number(run.costUsd).toFixed(3)} $</>}
       </p>
       {run.error && <p role="alert" className="form-error">{run.error}</p>}
@@ -45,7 +46,7 @@ function RunSummary({ run }: { run: EnrichmentRun }) {
 export function EnrichmentPage() {
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
-  const [maxProfiles, setMaxProfiles] = useState(10);
+  const [maxProfiles, setMaxProfiles] = useState(100);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [run, setRun] = useState<EnrichmentRun | null>(null);
@@ -93,7 +94,8 @@ export function EnrichmentPage() {
         id: started.runId, status: "QUEUED", provider: "APIFY",
         query, location: location || null, requestedProfiles: maxProfiles,
         foundProfiles: null, importedProfiles: null, duplicateProfiles: null,
-        costUsd: null, error: null, startedAt: new Date().toISOString(), finishedAt: null,
+        skippedProfiles: null, costUsd: null, error: null,
+        startedAt: new Date().toISOString(), finishedAt: null,
       });
     } catch (reason) {
       setBusy(false);
@@ -132,19 +134,20 @@ export function EnrichmentPage() {
             />
           </label>
           <label className="block">
-            <span className="text-sm font-medium">Profils à importer (1 à 25)</span>
+            <span className="text-sm font-medium">Profils à analyser (1 à 350)</span>
             <input
               type="number"
               min={1}
-              max={25}
+              max={350}
               value={maxProfiles}
               onChange={(event) => setMaxProfiles(Number(event.target.value))}
               className="mt-1 w-32 rounded border px-3 py-2"
             />
           </label>
           <p className="text-sm text-muted">
-            Coût estimé : 0,10 $ pour la page de recherche + 0,004 $ par profil.
-            Deux extractions par jour maximum.
+            Coût estimé : {((Math.ceil(Math.max(1, maxProfiles) / 25) * 0.1) + Math.max(1, maxProfiles) * 0.01).toFixed(2)} $
+            (0,10 $ par page de 25 résultats + 0,01 $ par profil, recherche d&apos;email incluse).
+            Les profils dont le fournisseur ne trouve pas d&apos;email réel ne sont pas importés.
           </p>
           <Button type="submit" disabled={busy || !query.trim()}>
             {busy ? "Extraction en cours…" : "Lancer l'extraction"}

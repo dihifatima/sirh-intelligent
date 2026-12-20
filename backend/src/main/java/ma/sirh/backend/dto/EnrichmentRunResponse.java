@@ -14,6 +14,7 @@ public record EnrichmentRunResponse(
         Integer foundProfiles,
         Integer importedProfiles,
         Integer duplicateProfiles,
+        Integer skippedProfiles,
         BigDecimal costUsd,
         String error,
         OffsetDateTime startedAt,
