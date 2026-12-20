@@ -402,7 +402,6 @@ export function CVPage({
         cvName: file.name,
         cvValidated: true,
         source: "CV déposé",
-        sourceUrl: undefined,
       };
       const persisted = update((s) =>
         withActivity(

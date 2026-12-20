@@ -594,7 +594,7 @@ export function TalentDetail({
           <StatusBadge status={profileStatus(candidate)} />
           {candidate.sourceUrl && (
             <span className="break-all">
-              Source fictive : {candidate.sourceUrl}
+              Source : {candidate.sourceUrl}
             </span>
           )}
         </div>
