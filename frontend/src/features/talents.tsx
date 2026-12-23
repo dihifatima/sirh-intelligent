@@ -205,7 +205,7 @@ function ProfileEvent({ event, number, overlaps, uncertain }: { event: CareerEve
   </li>;
 }
 
-function CandidateOverview({ candidate }: { candidate: Candidate }) {
+function CandidateOverview({ candidate, apiReadOnly = false }: { candidate: Candidate; apiReadOnly?: boolean }) {
   const timeline = orderCareerEvents(candidate.careerEvents ?? []);
   const events = [...timeline.dated.map(({ event }) => event), ...timeline.undated];
   const work = events.filter((event) => event.kind === "employment" || event.kind === "internship");
@@ -243,13 +243,13 @@ function CandidateOverview({ candidate }: { candidate: Candidate }) {
         <h3><MapPin size={17} /> Coordonnées et disponibilités</h3>
         <div className="candidate-contact-grid">
           {candidate.city && <p><span>Localisation</span><strong>{candidate.city}</strong></p>}
-          {candidate.email && <p><span>E-mail</span><strong>{candidate.email}</strong></p>}
-          {candidate.contact && <p><span>Téléphone</span><strong>{candidate.contact}</strong></p>}
+          {(apiReadOnly || candidate.email) && <p><span>E-mail</span><strong>{candidate.email || "Non disponible"}</strong></p>}
+          {(apiReadOnly || candidate.contact) && <p><span>Téléphone</span><strong>{candidate.contact || "Non disponible"}</strong></p>}
           {candidate.availability !== "Non renseignée" && <p><span>Disponibilité</span><strong>{candidate.availability}</strong></p>}
           {candidate.contract && <p><span>Contrat</span><strong>{candidate.contract}</strong></p>}
           {candidate.mode && <p><span>Mode de travail</span><strong>{candidate.mode}</strong></p>}
           {!!candidate.languages.length && <p><span>Langues</span><strong>{candidate.languages.join(" · ")}</strong></p>}
-          {!candidate.city && !candidate.email && !candidate.contact && candidate.availability === "Non renseignée" && !candidate.contract && !candidate.mode && !candidate.languages.length && <p className="candidate-unknown">Aucune coordonnée ou disponibilité renseignée.</p>}
+          {!apiReadOnly && !candidate.city && !candidate.email && !candidate.contact && candidate.availability === "Non renseignée" && !candidate.contract && !candidate.mode && !candidate.languages.length && <p className="candidate-unknown">Aucune coordonnée ou disponibilité renseignée.</p>}
         </div>
       </section>
       {candidate.bio.trim() && <section className="candidate-info-card candidate-info-wide"><h3>À propos</h3><p>{candidate.bio}</p></section>}
@@ -444,7 +444,7 @@ export function TalentDetail({
             <p className="muted small mt-2">
               {candidate.languages.join(" · ")}
             </p>
-          </> : <CandidateOverview candidate={candidate} />
+          </> : <CandidateOverview candidate={candidate} apiReadOnly={apiReadOnly} />
         )}
         {tab === "matching" && (
           <>
@@ -594,7 +594,10 @@ export function TalentDetail({
           <StatusBadge status={profileStatus(candidate)} />
           {candidate.sourceUrl && (
             <span className="break-all">
-              Source : {candidate.sourceUrl}
+              Profil LinkedIn :{" "}
+              {/^https?:\/\//i.test(candidate.sourceUrl) ? (
+                <a href={candidate.sourceUrl} target="_blank" rel="noopener noreferrer">{candidate.sourceUrl}</a>
+              ) : candidate.sourceUrl}
             </span>
           )}
         </div>

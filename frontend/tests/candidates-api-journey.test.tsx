@@ -114,3 +114,32 @@ test("fiche API historique : le parcours daté conserve ses preuves", async () =
   assert.equal(compactRoute.querySelectorAll(".candidate-step").length, 2);
   assert.ok(compactRoute.textContent?.includes(`page ${target.sourcePage} · bloc ${target.sourceBlock}`));
 });
+
+test("fiche API : affiche le lien LinkedIn réel et 'Non disponible' sans coordonnées génériques", async () => {
+  const missingContact: CandidateProfile = {
+    id: 40, name: "Profil LinkedIn", email: null, phone: "", city: "Casablanca",
+    sourceUrl: "https://www.linkedin.com/in/profil-linkedin-test",
+    identitySources: [], skills: [], events: [],
+    analysis: { sections: [{ kind: "experience", text: "Ingénieur Java", pages: [1], block_ids: [1] }] },
+  };
+  globalThis.fetch = (async () => Response.json(missingContact)) as typeof fetch;
+  render(<ApiTalentPage id="40" role="recruteur" />);
+  await screen.findByText("Ingénieur Java");
+  assert.ok(screen.getByText("Courriel : Non disponible"));
+  assert.ok(screen.getByText("Téléphone : Non disponible"));
+  const link = screen.getByRole("link", { name: "https://www.linkedin.com/in/profil-linkedin-test" });
+  assert.equal(link.getAttribute("href"), "https://www.linkedin.com/in/profil-linkedin-test");
+  assert.equal(screen.queryByText(/Contact non disponible/), null);
+  assert.equal(screen.queryByText("ouvrir le profil"), null);
+
+  cleanup();
+  const withContact: CandidateProfile = {
+    ...missingContact, id: 41, email: "real@example.ma", phone: "+212600000000", sourceUrl: null,
+  };
+  globalThis.fetch = (async () => Response.json(withContact)) as typeof fetch;
+  render(<ApiTalentPage id="41" role="recruteur" />);
+  await screen.findByText("Courriel : real@example.ma");
+  assert.ok(screen.getByText("Téléphone : +212600000000"));
+  assert.ok(screen.getByText("Profil LinkedIn : Non disponible"));
+  assert.equal(toDisplayCandidate(missingContact).sourceUrl, "https://www.linkedin.com/in/profil-linkedin-test");
+});

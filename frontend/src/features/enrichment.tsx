@@ -35,7 +35,7 @@ function RunSummary({ run }: { run: EnrichmentRun }) {
         {run.foundProfiles !== null && <> · trouvés : {run.foundProfiles}</>}
         {run.importedProfiles !== null && <> · importés : {run.importedProfiles}</>}
         {run.duplicateProfiles !== null && <> · doublons : {run.duplicateProfiles}</>}
-        {run.skippedProfiles !== null && <> · sans email : {run.skippedProfiles}</>}
+        {run.skippedProfiles !== null && <> · ignorés : {run.skippedProfiles}</>}
         {run.costUsd !== null && <> · coût : {Number(run.costUsd).toFixed(3)} $</>}
       </p>
       {run.error && <p role="alert" className="form-error">{run.error}</p>}
@@ -147,7 +147,7 @@ export function EnrichmentPage() {
           <p className="text-sm text-muted">
             Coût estimé : {((Math.ceil(Math.max(1, maxProfiles) / 25) * 0.1) + Math.max(1, maxProfiles) * 0.01).toFixed(2)} $
             (0,10 $ par page de 25 résultats + 0,01 $ par profil, recherche d&apos;email incluse).
-            Les profils dont le fournisseur ne trouve pas d&apos;email réel ne sont pas importés.
+            Les coordonnées réelles (e-mail, téléphone) trouvées par le fournisseur sont importées ; lorsqu&apos;elles sont absentes, elles restent « Non disponible » et aucune donnée fictive n&apos;est générée.
           </p>
           <Button type="submit" disabled={busy || !query.trim()}>
             {busy ? "Extraction en cours…" : "Lancer l'extraction"}

@@ -41,7 +41,7 @@ export function toDisplayCandidate(profile: CandidateProfile): Candidate {
       .map((event) => ({ company: event.organization ?? "", title: event.title,
         period: [event.startDate, event.endDate].filter(Boolean).join(" → "), description: event.description ?? "" })),
     source: "CV déposé", updatedAt: "", color: "blue", importMode: "pdf-text", careerEvents: events,
-    contact: profile.phone ?? "",
+    contact: profile.phone ?? "", sourceUrl: profile.sourceUrl ?? undefined,
   };
 }
 
@@ -143,11 +143,14 @@ export function ApiTalentPage({ id, role }: { id: string; role: Role }) {
     <PageHeader title={profile.name || "Fiche candidat"} description="Sections extraites du CV, avec leurs pages d'origine." />
     <Card className="cv-analysis-identity"><h2>Identité et contact</h2>
       <p>{profile.name || "Nom non extrait"}</p>
-      {profile.email && <p>Courriel : {profile.email}</p>}
-      {profile.phone && <p>Téléphone : {profile.phone}</p>}
+      <p>Courriel : {profile.email?.trim() || "Non disponible"}</p>
+      <p>Téléphone : {profile.phone?.trim() || "Non disponible"}</p>
       {profile.city && <p>Ville : {profile.city}</p>}
-      {profile.sourceUrl && <p>Profil LinkedIn : <a href={profile.sourceUrl} target="_blank" rel="noopener noreferrer">ouvrir le profil</a></p>}
-      {!profile.email && !profile.phone && <p>Contact non disponible : échange via le profil LinkedIn.</p>}
+      <p>Profil LinkedIn : {profile.sourceUrl?.trim() ? (
+        /^https?:\/\//i.test(profile.sourceUrl.trim())
+          ? <a href={profile.sourceUrl.trim()} target="_blank" rel="noopener noreferrer">{profile.sourceUrl.trim()}</a>
+          : profile.sourceUrl.trim()
+      ) : "Non disponible"}</p>
     </Card>
     <div className="cv-analysis-sections">{profile.analysis.sections.map((section, index) => <Card key={`${section.kind}-${index}`}>
       <div className="cv-analysis-section-head"><h2>{cvSectionLabels[section.kind] || section.kind}</h2>
