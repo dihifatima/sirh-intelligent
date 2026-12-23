@@ -40,6 +40,33 @@ public class EnrichmentController {
         }
     }
 
+    public record ReplayRequest(String apifyRunId) {}
+
+    @PostMapping("/runs/{id}/replay")
+    public ResponseEntity<?> replayRun(@PathVariable long id, Principal principal) {
+        try {
+            long replayId = service.replayRun(id, principal == null ? "conseiller" : principal.getName());
+            return ResponseEntity.accepted().body(Map.of("runId", replayId));
+        } catch (IllegalArgumentException invalid) {
+            return ResponseEntity.badRequest().body(Map.of("error", invalid.getMessage()));
+        } catch (IllegalStateException busy) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", busy.getMessage()));
+        }
+    }
+
+    @PostMapping("/runs/replay")
+    public ResponseEntity<?> replayApifyRun(@RequestBody ReplayRequest request, Principal principal) {
+        try {
+            String apifyRunId = request == null ? null : request.apifyRunId();
+            long replayId = service.replayApifyRun(apifyRunId, principal == null ? "conseiller" : principal.getName());
+            return ResponseEntity.accepted().body(Map.of("runId", replayId));
+        } catch (IllegalArgumentException invalid) {
+            return ResponseEntity.badRequest().body(Map.of("error", invalid.getMessage()));
+        } catch (IllegalStateException busy) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", busy.getMessage()));
+        }
+    }
+
     @GetMapping("/runs")
     public List<EnrichmentRunResponse> recent() {
         return service.recent();

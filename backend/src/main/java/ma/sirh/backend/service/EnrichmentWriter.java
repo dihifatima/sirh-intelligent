@@ -31,6 +31,39 @@ public class EnrichmentWriter {
                 """,
                 mapped.sourceUrl(), mapped.providerProfileId(), mapped.contactStatus(),
                 LocalDate.now().plusMonths(mapped.retentionMonths()), candidateId);
+        insertSkillsIfAbsent(candidateId, mapped.skills());
+        insertEventsIfAbsent(candidateId, mapped.events());
         return candidateId;
+    }
+
+    private void insertSkillsIfAbsent(long candidateId, java.util.List<ApifyProfileMapper.MappedSkill> skills) {
+        if (skills == null || skills.isEmpty()) return;
+        Integer existing = jdbc.queryForObject(
+                "SELECT count(*) FROM candidate_skills WHERE candidate_id = ?", Integer.class, candidateId);
+        if (existing != null && existing > 0) return;
+        for (ApifyProfileMapper.MappedSkill skill : skills) {
+            jdbc.update("""
+                    INSERT INTO candidate_skills(candidate_id, name, evidence, source_page, source_block)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, candidateId, skill.name(), skill.evidence(), skill.sourcePage(), skill.sourceBlock());
+        }
+    }
+
+    private void insertEventsIfAbsent(long candidateId, java.util.List<ApifyProfileMapper.MappedEvent> events) {
+        if (events == null || events.isEmpty()) return;
+        Integer existing = jdbc.queryForObject(
+                "SELECT count(*) FROM candidate_events WHERE candidate_id = ?", Integer.class, candidateId);
+        if (existing != null && existing > 0) return;
+        for (ApifyProfileMapper.MappedEvent event : events) {
+            jdbc.update("""
+                    INSERT INTO candidate_events(
+                        candidate_id, type, title, organization, start_date, end_date,
+                        description, evidence, source_page, source_block)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    candidateId, event.type(), event.title(), event.organization(),
+                    event.startDate(), event.endDate(), event.description(),
+                    event.evidence(), event.sourcePage(), event.sourceBlock());
+        }
     }
 }

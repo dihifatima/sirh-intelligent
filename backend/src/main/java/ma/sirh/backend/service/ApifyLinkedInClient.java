@@ -93,6 +93,18 @@ public class ApifyLinkedInClient {
         }
     }
 
+    /** Fetches the dataset of an already-started Apify run without triggering a new paid scrape. */
+    public Result fetchRunDataset(String apifyRunId) {
+        String cleanId = apifyRunId == null ? "" : apifyRunId.strip();
+        if (!cleanId.matches("[A-Za-z0-9_-]{4,64}"))
+            throw new IllegalArgumentException("Identifiant de run Apify invalide");
+        JsonNode data = get("/v2/actor-runs/{id}", cleanId);
+        String datasetId = data.path("defaultDatasetId").asText("");
+        if (datasetId.isBlank())
+            throw new EnrichmentException("Jeu de données Apify introuvable pour ce run");
+        return waitForDataset(cleanId, datasetId);
+    }
+
     /** Waits for the run to finish and returns the dataset items plus the billed cost. */
     public Result waitForDataset(String runId, String datasetId) {
         long deadline = System.currentTimeMillis() + timeoutMs;

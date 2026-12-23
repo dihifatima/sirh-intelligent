@@ -141,4 +141,65 @@ class EnrichmentServiceTest {
 
         verify(jdbc).update(contains("FAILED"), eq("Crédit du fournisseur épuisé"), eq(9L));
     }
+
+    @Test
+    void isolatesSingleProfileIndexingFailureAndPersistsFoundProfilesAndCostBeforeIndexing() {
+        when(client.start("Java", "", "", 2)).thenReturn(new ApifyLinkedInClient.Start("run-iso", "set-iso"));
+        when(client.waitForDataset("run-iso", "set-iso")).thenReturn(new ApifyLinkedInClient.Result(
+                mapper.createArrayNode().add(mapper.createObjectNode()).add(mapper.createObjectNode()), 0.35));
+        when(profileMapper.map(any())).thenReturn(mapped("bad"), mapped("good"));
+        when(candidates.findByJobId(any())).thenReturn(Optional.empty());
+        when(embeddings.embed(any()))
+                .thenThrow(new EnrichmentException("Quota OpenRouter atteint (429)"))
+                .thenReturn(List.of(List.of(0.5)));
+        when(writer.ingest(any())).thenReturn(99L);
+
+        service.execute(12, "Java", "", "", 2);
+
+        var order = org.mockito.Mockito.inOrder(jdbc, embeddings, writer);
+        order.verify(jdbc).update(contains("SET found_profiles=?, cost_usd=?"), eq(2), any(), eq(12L));
+        order.verify(embeddings, org.mockito.Mockito.times(2)).embed(any());
+        order.verify(writer).ingest(any());
+        verify(jdbc).update(contains("SUCCEEDED"), eq(2), eq(1), eq(0), eq(1), any(),
+                contains("1 profil(s) en échec"), eq(12L));
+    }
+
+    @Test
+    void abortsEarlyAfterFiveConsecutiveIndexingFailuresWhilePreservingCostAndCounts() {
+        var items = mapper.createArrayNode();
+        for (int i = 0; i < 7; i++) items.add(mapper.createObjectNode());
+        when(client.start("Java", "", "", 7)).thenReturn(new ApifyLinkedInClient.Start("run-cb", "set-cb"));
+        when(client.waitForDataset("run-cb", "set-cb")).thenReturn(new ApifyLinkedInClient.Result(items, 0.77));
+        when(profileMapper.map(any())).thenAnswer(inv -> mapped("u-" + System.nanoTime()));
+        when(candidates.findByJobId(any())).thenReturn(Optional.empty());
+        when(embeddings.embed(any())).thenThrow(new EnrichmentException("Quota OpenRouter atteint (429)"));
+
+        service.execute(13, "Java", "", "", 7);
+
+        verify(embeddings, org.mockito.Mockito.times(EnrichmentService.MAX_CONSECUTIVE_FAILURES)).embed(any());
+        verify(jdbc).update(contains("FAILED"), eq(7), eq(0), eq(0), eq(5), any(),
+                contains("5 échecs consécutifs"), eq(13L));
+    }
+
+    @Test
+    void replaysExistingApifyRunWithZeroExtraCostAndSkipsDuplicates() {
+        when(client.fetchRunDataset("apify-run-1")).thenReturn(new ApifyLinkedInClient.Result(
+                mapper.createArrayNode().add(mapper.createObjectNode()).add(mapper.createObjectNode()), 0.50));
+        when(profileMapper.map(any())).thenReturn(mapped("already"), mapped("missing"));
+        when(candidates.findByJobId(any())).thenReturn(Optional.of(new ma.sirh.backend.entity.Candidate()), Optional.empty());
+        when(embeddings.embed(any())).thenReturn(List.of(List.of(0.5)));
+        when(writer.ingest(any())).thenReturn(55L);
+
+        service.executeReplay(14, "apify-run-1");
+
+        verify(writer).ingest(any());
+        verify(jdbc).update(contains("SET found_profiles=?, cost_usd=?"), eq(2), eq(java.math.BigDecimal.ZERO), eq(14L));
+        verify(jdbc).update(contains("SUCCEEDED"), eq(2), eq(1), eq(1), eq(0), eq(java.math.BigDecimal.ZERO), eq(14L));
+    }
+
+    @Test
+    void rejectsInvalidReplayApifyRunId() {
+        assertThrows(IllegalArgumentException.class, () -> service.replayApifyRun("bad/id", "conseiller"));
+        assertThrows(IllegalArgumentException.class, () -> service.replayApifyRun(null, "conseiller"));
+    }
 }

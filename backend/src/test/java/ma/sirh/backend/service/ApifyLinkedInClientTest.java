@@ -174,4 +174,31 @@ class ApifyLinkedInClientTest {
 
         assertThrows(EnrichmentException.class, () -> client.waitForDataset("run-3", "set-3"));
     }
+
+    @Test
+    void fetchesExistingRunDatasetWithoutStartingANewScrape() {
+        RestClient.Builder builder = builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://api.apify.com/v2/actor-runs/run_saved_42"))
+                .andRespond(withSuccess("{\"data\":{\"status\":\"SUCCEEDED\",\"defaultDatasetId\":\"set-42\"}}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.apify.com/v2/actor-runs/run_saved_42"))
+                .andRespond(withSuccess("{\"data\":{\"status\":\"SUCCEEDED\",\"usageTotalUsd\":0.42}}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.apify.com/v2/datasets/set-42/items?format=json&clean=true"))
+                .andRespond(withSuccess("[{\"id\":\"urn:li:fsd_profile:42\"}]", MediaType.APPLICATION_JSON));
+
+        var result = client(builder).fetchRunDataset("run_saved_42");
+
+        assertEquals(1, result.items().size());
+        assertEquals(0.42, result.costUsd(), 0.0001);
+        server.verify();
+    }
+
+    @Test
+    void rejectsInvalidApifyRunIdForReplay() {
+        var client = client(builder());
+        assertThrows(IllegalArgumentException.class, () -> client.fetchRunDataset("../etc/passwd"));
+        assertThrows(IllegalArgumentException.class, () -> client.fetchRunDataset(" "));
+    }
 }

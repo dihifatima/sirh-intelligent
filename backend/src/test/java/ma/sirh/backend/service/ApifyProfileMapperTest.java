@@ -237,6 +237,34 @@ class ApifyProfileMapperTest {
     }
 
     @Test
+    void keepsRealContactOrNullAndResolvesTheLinkedInUrl() throws Exception {
+        JsonNode noUrlField = mapper.readTree("""
+                {
+                  "id": "urn:li:fsd_profile:URL1",
+                  "publicIdentifier": "yassine-test",
+                  "firstName": "Yassine",
+                  "lastName": "Test",
+                  "email": "not-an-email",
+                  "experience": [ { "position": "Dev", "companyName": "Acme" } ]
+                }
+                """);
+        var mapped = profileMapper.map(noUrlField);
+        assertEquals("https://www.linkedin.com/in/yassine-test", mapped.sourceUrl());
+        assertTrue(mapped.document().path("profile").path("email").isNull());
+        assertTrue(mapped.document().path("profile").path("phone").isNull());
+        assertEquals("MISSING", mapped.contactStatus());
+
+        JsonNode foreignUrl = mapper.readTree("""
+                {
+                  "id": "urn:li:fsd_profile:URL2",
+                  "url": "https://evil.example/in/x",
+                  "experience": [ { "position": "Dev", "companyName": "Acme" } ]
+                }
+                """);
+        assertEquals(null, profileMapper.map(foreignUrl).sourceUrl());
+    }
+
+    @Test
     void rejectsMismatchedEmbeddingCount() throws Exception {
         var mapped = profileMapper.map(syntheticProfile(null));
         int passageCount = mapped.document().path("passages").size();
@@ -244,5 +272,112 @@ class ApifyProfileMapperTest {
         assertNotNull(mapped.passageTexts());
         assertThrows(IllegalArgumentException.class,
                 () -> mapped.attachEmbeddings(List.of(List.of(0.1))));
+    }
+
+    @Test
+    void formatsExperienceDatesAsIsoAndPresentAndExtractsStructuredSkillsAndEvents() throws Exception {
+        var mapped = profileMapper.map(syntheticProfile("sara@example.test"));
+
+        String experienceText = mapped.document().path("blocks").get(2).path("text").asText();
+        assertTrue(experienceText.contains("2021-01 – Present"), experienceText);
+
+        assertEquals(2, mapped.events().size());
+        var exp = mapped.events().get(0);
+        assertEquals("EXPERIENCE", exp.type());
+        assertEquals("Developpeuse Java Senior", exp.title());
+        assertEquals("Acme", exp.organization());
+        assertEquals("2021-01", exp.startDate());
+        assertEquals(null, exp.endDate());
+        assertEquals(1, exp.sourcePage());
+        assertEquals(3, exp.sourceBlock());
+
+        var edu = mapped.events().get(1);
+        assertEquals("EDUCATION", edu.type());
+        assertEquals("EMSI", edu.organization());
+        assertEquals("2015", edu.startDate());
+        assertEquals("2018", edu.endDate());
+
+        // Deduplicated across experience.skills (Java, Spring Boot) and top-level skills (Java, PostgreSQL)
+        List<String> skillNames = mapped.skills().stream().map(ApifyProfileMapper.MappedSkill::name).toList();
+        assertEquals(List.of("Java", "Spring Boot", "PostgreSQL"), skillNames);
+    }
+
+    @Test
+    void parsesVariousDateShapesAndClassifiesInternshipsProjectsAndCertifications() throws Exception {
+        JsonNode profile = mapper.readTree("""
+                {
+                  "id": "urn:li:fsd_profile:DATES1",
+                  "firstName": "Amine",
+                  "lastName": "Test",
+                  "experience": [
+                    {
+                      "position": "Stagiaire PFE Java",
+                      "companyName": "Lab",
+                      "startDate": { "text": "Fév. 2022" },
+                      "endDate": { "text": "08/2022" }
+                    },
+                    {
+                      "position": "Ingenieur Backend",
+                      "companyName": "Corp",
+                      "startDate": { "month": 9, "year": 2022 },
+                      "endDate": { "text": "Aujourd'hui" }
+                    }
+                  ],
+                  "projects": [
+                    { "title": "SIRH", "duration": "2023", "description": "Matching CV" }
+                  ],
+                  "education": [ {} ],
+                  "certifications": [
+                    { "title": "AWS SAA", "issuedBy": "AWS", "issuedAt": "2024-05" },
+                    {}
+                  ]
+                }
+                """);
+
+        var mapped = profileMapper.map(profile);
+
+        assertEquals("INTERNSHIP", mapped.events().get(0).type());
+        assertEquals("2022-02", mapped.events().get(0).startDate());
+        assertEquals("2022-08", mapped.events().get(0).endDate());
+
+        assertEquals("EXPERIENCE", mapped.events().get(1).type());
+        assertEquals("2022-09", mapped.events().get(1).startDate());
+        assertEquals(null, mapped.events().get(1).endDate());
+
+        assertEquals("PROJECT", mapped.events().get(2).type());
+        assertEquals("CERTIFICATION", mapped.events().get(3).type());
+        assertEquals("2024-05", mapped.events().get(3).startDate());
+
+        // Empty education and certification entries must not produce blank blocks
+        for (JsonNode block : mapped.document().path("blocks")) {
+            assertTrue(!block.path("text").asText().isBlank());
+        }
+    }
+
+    @Test
+    void clampsOversizedLinesAndDropsBlankPassages() throws Exception {
+        String hugeDescription = "Java Spring Boot ".repeat(300) + "\n   \n\t\n" + "X".repeat(2000);
+        JsonNode profile = mapper.readTree("""
+                {
+                  "id": "urn:li:fsd_profile:HUGE1",
+                  "firstName": "Nadia",
+                  "lastName": "Test",
+                  "experience": [
+                    {
+                      "position": "Architecte",
+                      "companyName": "BigCo",
+                      "description": %s
+                    }
+                  ]
+                }
+                """.formatted(mapper.writeValueAsString(hugeDescription)));
+
+        var mapped = profileMapper.map(profile);
+
+        assertTrue(mapped.passageTexts().size() >= 4);
+        for (String passage : mapped.passageTexts()) {
+            assertTrue(!passage.isBlank());
+            assertTrue(passage.length() <= 1500, "Passage length was " + passage.length());
+        }
     }
 }

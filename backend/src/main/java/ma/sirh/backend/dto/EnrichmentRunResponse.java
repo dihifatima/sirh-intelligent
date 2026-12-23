@@ -16,6 +16,7 @@ public record EnrichmentRunResponse(
         Integer duplicateProfiles,
         Integer skippedProfiles,
         BigDecimal costUsd,
+        String apifyRunId,
         String error,
         OffsetDateTime startedAt,
         OffsetDateTime finishedAt) {}

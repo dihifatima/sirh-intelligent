@@ -7,10 +7,17 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -26,6 +33,29 @@ import org.springframework.stereotype.Component;
 @Component
 public class ApifyProfileMapper {
     private static final int PASSAGE_LIMIT = 1500;
+    private static final Pattern ISO_DATE = Pattern.compile("^\\d{4}(-\\d{2}(-\\d{2})?)?$");
+    private static final Pattern YM_PATTERN = Pattern.compile("^((?:19|20)\\d{2})[-/](0?[1-9]|1[0-2])$");
+    private static final Pattern MY_PATTERN = Pattern.compile("^(0?[1-9]|1[0-2])[-/]((?:19|20)\\d{2})$");
+    private static final Pattern YEAR_PATTERN = Pattern.compile("^((?:19|20)\\d{2})$");
+    private static final Pattern NAMED_MONTH_YEAR = Pattern.compile("^([a-z]+)\\.?\\s+((?:19|20)\\d{2})$");
+    private static final Pattern PERIOD_YEARS = Pattern.compile("((?:19|20)\\d{2})");
+    private static final Pattern INTERNSHIP_ROLE = Pattern.compile("(?i)\\b(stagiaire|stage|intern|internship)\\b");
+    private static final Map<String, Integer> MONTHS = Map.ofEntries(
+            Map.entry("jan", 1), Map.entry("janv", 1), Map.entry("january", 1), Map.entry("janvier", 1),
+            Map.entry("feb", 2), Map.entry("fev", 2), Map.entry("fevr", 2), Map.entry("february", 2), Map.entry("fevrier", 2),
+            Map.entry("mar", 3), Map.entry("mars", 3), Map.entry("march", 3),
+            Map.entry("apr", 4), Map.entry("avr", 4), Map.entry("april", 4), Map.entry("avril", 4),
+            Map.entry("may", 5), Map.entry("mai", 5),
+            Map.entry("jun", 6), Map.entry("juin", 6), Map.entry("june", 6),
+            Map.entry("jul", 7), Map.entry("juil", 7), Map.entry("juill", 7), Map.entry("july", 7), Map.entry("juillet", 7),
+            Map.entry("aug", 8), Map.entry("aou", 8), Map.entry("aout", 8), Map.entry("august", 8),
+            Map.entry("sep", 9), Map.entry("sept", 9), Map.entry("september", 9), Map.entry("septembre", 9),
+            Map.entry("oct", 10), Map.entry("october", 10), Map.entry("octobre", 10),
+            Map.entry("nov", 11), Map.entry("november", 11), Map.entry("novembre", 11),
+            Map.entry("dec", 12), Map.entry("december", 12), Map.entry("decembre", 12));
+    private static final Set<String> PRESENT_MARKERS = Set.of(
+            "present", "aujourd'hui", "aujourdhui", "actuel", "actuellement",
+            "en cours", "a ce jour", "current", "currently", "now", "ongoing");
 
     private final ObjectMapper mapper;
     private final int retentionMonths;
@@ -36,8 +66,20 @@ public class ApifyProfileMapper {
         this.retentionMonths = Math.max(1, retentionMonths);
     }
 
+    public record MappedSkill(String name, String evidence, int sourcePage, int sourceBlock) {}
+
+    public record MappedEvent(String type, String title, String organization, String startDate,
+                              String endDate, String description, String evidence,
+                              int sourcePage, int sourceBlock) {}
+
     public record Mapped(UUID jobId, String pdfSha256, ObjectNode document, String sourceUrl,
-                         String providerProfileId, String contactStatus, int retentionMonths) {
+                         String providerProfileId, String contactStatus, int retentionMonths,
+                         List<MappedSkill> skills, List<MappedEvent> events) {
+        public Mapped(UUID jobId, String pdfSha256, ObjectNode document, String sourceUrl,
+                      String providerProfileId, String contactStatus, int retentionMonths) {
+            this(jobId, pdfSha256, document, sourceUrl, providerProfileId, contactStatus,
+                    retentionMonths, List.of(), List.of());
+        }
         public List<String> passageTexts() {
             List<String> texts = new ArrayList<>();
             for (JsonNode passage : document.path("passages")) texts.add(passage.path("text").asText());
@@ -64,7 +106,7 @@ public class ApifyProfileMapper {
 
     public Mapped map(JsonNode profile) {
         String urn = text(profile, "id");
-        String url = text(profile, "linkedinUrl");
+        String url = linkedinUrl(profile);
         if (urn.isBlank()) urn = url;
         if (urn.isBlank()) throw new IllegalArgumentException("Profil fournisseur sans identifiant");
 
@@ -79,32 +121,99 @@ public class ApifyProfileMapper {
         String email = firstEmail(profile.path("emails"));
         if (email.isBlank()) email = text(profile, "email");
         if (email.isBlank()) email = text(profile, "contactEmail");
+        if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) email = "";
         String phone = firstText(profile.path("phones"));
         if (phone.isBlank()) phone = text(profile, "phone");
         String about = text(profile, "about");
 
         List<String> blocks = new ArrayList<>();
         List<String> kinds = new ArrayList<>();
+        List<MappedEvent> events = new ArrayList<>();
+        List<MappedSkill> mappedSkills = new ArrayList<>();
+        Set<String> seenSkills = new LinkedHashSet<>();
+
         int identity = addBlock(blocks, identityText(name, headline, city), kinds, "summary");
         List<Integer> identityIds = List.of(identity);
         if (!about.isBlank()) addBlock(blocks, about, kinds, "summary");
 
         for (JsonNode job : array(profile, "experience")) {
             String content = experienceText(job);
-            if (!content.isBlank()) addBlock(blocks, content, kinds, "experience");
+            if (!content.isBlank()) {
+                int blockId = addBlock(blocks, content, kinds, "experience");
+                String position = text(job, "position");
+                String company = text(job, "companyName");
+                String eventTitle = position.isBlank() ? company : position;
+                if (!eventTitle.isBlank()) {
+                    String type = INTERNSHIP_ROLE.matcher(position).find() ? "INTERNSHIP" : "EXPERIENCE";
+                    events.add(new MappedEvent(
+                            type, eventTitle, blankToNull(company),
+                            isoDate(job.path("startDate")), isoDate(job.path("endDate")),
+                            blankToNull(text(job, "description")), content, 1, blockId));
+                }
+                for (JsonNode skillNode : array(job, "skills")) {
+                    if (skillNode.isTextual()) {
+                        addSkill(mappedSkills, seenSkills, skillNode.asText("").strip(), content, blockId);
+                    }
+                }
+            }
         }
         for (JsonNode project : array(profile, "projects")) {
             String content = projectText(project);
-            if (!content.isBlank()) addBlock(blocks, content, kinds, "project");
+            if (!content.isBlank()) {
+                int blockId = addBlock(blocks, content, kinds, "project");
+                String title = text(project, "title");
+                if (!title.isBlank()) {
+                    events.add(new MappedEvent(
+                            "PROJECT", title, null,
+                            isoDate(project.path("startDate")), isoDate(project.path("endDate")),
+                            blankToNull(text(project, "description")), content, 1, blockId));
+                }
+            }
         }
         for (JsonNode education : array(profile, "education")) {
-            addBlock(blocks, educationText(education), kinds, "education");
+            String content = educationText(education);
+            if (!content.isBlank()) {
+                int blockId = addBlock(blocks, content, kinds, "education");
+                String degree = text(education, "degree");
+                String field = text(education, "fieldOfStudy");
+                String school = text(education, "schoolName");
+                String eduTitle = !degree.isBlank() && !field.isBlank() ? degree + " — " + field
+                        : !degree.isBlank() ? degree : !field.isBlank() ? field : school;
+                String startDate = isoDate(education.path("startDate"));
+                String endDate = isoDate(education.path("endDate"));
+                if (startDate == null && endDate == null) {
+                    String[] years = extractPeriodYears(text(education, "period"));
+                    startDate = years[0];
+                    endDate = years[1];
+                }
+                if (!eduTitle.isBlank()) {
+                    events.add(new MappedEvent(
+                            "EDUCATION", eduTitle, blankToNull(school),
+                            startDate, endDate, null, content, 1, blockId));
+                }
+            }
         }
         for (JsonNode certification : array(profile, "certifications")) {
-            addBlock(blocks, certificationText(certification), kinds, "other");
+            String content = certificationText(certification);
+            if (!content.isBlank()) {
+                int blockId = addBlock(blocks, content, kinds, "other");
+                String title = text(certification, "title");
+                if (!title.isBlank()) {
+                    events.add(new MappedEvent(
+                            "CERTIFICATION", title, blankToNull(text(certification, "issuedBy")),
+                            isoDate(certification.path("issuedAt")), null, null, content, 1, blockId));
+                }
+            }
         }
         String skills = skillsText(profile.path("skills"));
-        if (!skills.isBlank()) addBlock(blocks, skills, kinds, "skills");
+        if (!skills.isBlank()) {
+            int blockId = addBlock(blocks, skills, kinds, "skills");
+            for (JsonNode skill : array(profile, "skills")) {
+                String skillName = skill.isObject() ? text(skill, "name")
+                        : skill.isTextual() ? skill.asText("").strip() : "";
+                addSkill(mappedSkills, seenSkills, skillName, skills, blockId);
+            }
+        }
         String languages = languagesText(profile.path("languages"));
         if (!languages.isBlank()) addBlock(blocks, languages, kinds, "languages");
 
@@ -159,7 +268,29 @@ public class ApifyProfileMapper {
                 blankToNull(url),
                 urn,
                 email.isBlank() ? "MISSING" : "DISCOVERED",
-                retentionMonths);
+                retentionMonths,
+                List.copyOf(mappedSkills),
+                List.copyOf(events));
+    }
+
+    /** Real LinkedIn profile URL from the provider, or empty when none is returned. */
+    static String linkedinUrl(JsonNode profile) {
+        for (String field : List.of("linkedinUrl", "profileUrl", "url")) {
+            String value = text(profile, field);
+            if (value.matches("(?i)https?://([a-z]{2,3}\\.)?(www\\.)?linkedin\\.com/.+")) return value;
+        }
+        String handle = text(profile, "publicIdentifier");
+        if (handle.matches("[A-Za-z0-9\\-_%]{3,100}")) return "https://www.linkedin.com/in/" + handle;
+        return "";
+    }
+
+    private static void addSkill(List<MappedSkill> target, Set<String> seen, String name,
+                                 String evidence, int blockId) {
+        if (name == null || name.isBlank()) return;
+        String key = name.replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        if (seen.add(key)) {
+            target.add(new MappedSkill(name, evidence, 1, blockId));
+        }
     }
 
     private int addBlock(List<String> blocks, String text, List<String> kinds, String kind) {
@@ -211,7 +342,9 @@ public class ApifyProfileMapper {
         join(value, text(education, "degree"), "", "");
         join(value, text(education, "fieldOfStudy"), " en ", "");
         join(value, text(education, "schoolName"), " — ", "");
-        join(value, text(education, "period"), " (", ")");
+        String dates = period(education.path("startDate"), education.path("endDate"));
+        if (dates.isBlank()) dates = text(education, "period");
+        join(value, dates, " (", ")");
         return value.toString().trim();
     }
 
@@ -243,12 +376,103 @@ public class ApifyProfileMapper {
         return values.isEmpty() ? "" : "Langues : " + String.join(", ", values);
     }
 
-    private static String period(JsonNode start, JsonNode end) {
-        String from = text(start, "text");
-        String to = text(end, "text");
+    static String period(JsonNode start, JsonNode end) {
+        String from = formatDate(start);
+        String to = formatDate(end);
         if (from.isBlank() && to.isBlank()) return "";
         if (to.isBlank()) return from;
         return (from.isBlank() ? "" : from + " – ") + to;
+    }
+
+    static String formatDate(JsonNode node) {
+        if (node == null || node.isNull() || node.isMissingNode()) return "";
+        String raw = node.isTextual() ? node.asText("").strip() : text(node, "text");
+        if (isPresentMarker(raw)) return "Present";
+
+        Integer year = parseYear(node.path("year"));
+        Integer month = parseMonth(node.path("month"));
+        if (year != null) {
+            return month != null
+                    ? String.format(Locale.ROOT, "%04d-%02d", year, month)
+                    : String.format(Locale.ROOT, "%04d", year);
+        }
+        return parseDateText(raw);
+    }
+
+    static String isoDate(JsonNode node) {
+        String formatted = formatDate(node);
+        return ISO_DATE.matcher(formatted).matches() ? formatted : null;
+    }
+
+    private static String parseDateText(String raw) {
+        if (raw == null || raw.isBlank()) return "";
+        String normalized = normalizeToken(raw);
+        if (PRESENT_MARKERS.contains(normalized)) return "Present";
+
+        Matcher ym = YM_PATTERN.matcher(normalized);
+        if (ym.matches()) {
+            return String.format(Locale.ROOT, "%s-%02d", ym.group(1), Integer.parseInt(ym.group(2)));
+        }
+        Matcher my = MY_PATTERN.matcher(normalized);
+        if (my.matches()) {
+            return String.format(Locale.ROOT, "%s-%02d", my.group(2), Integer.parseInt(my.group(1)));
+        }
+        Matcher named = NAMED_MONTH_YEAR.matcher(normalized);
+        if (named.matches()) {
+            Integer month = MONTHS.get(named.group(1));
+            if (month != null) {
+                return String.format(Locale.ROOT, "%s-%02d", named.group(2), month);
+            }
+        }
+        Matcher yearOnly = YEAR_PATTERN.matcher(normalized);
+        if (yearOnly.matches()) return yearOnly.group(1);
+        return raw;
+    }
+
+    private static Integer parseYear(JsonNode node) {
+        if (node == null || node.isNull() || !node.isValueNode()) return null;
+        int year;
+        if (node.isIntegralNumber()) {
+            year = node.asInt();
+        } else {
+            String raw = node.asText("").strip();
+            if (!YEAR_PATTERN.matcher(raw).matches()) return null;
+            year = Integer.parseInt(raw);
+        }
+        return year >= 1900 && year <= 2100 ? year : null;
+    }
+
+    private static Integer parseMonth(JsonNode node) {
+        if (node == null || node.isNull() || !node.isValueNode()) return null;
+        if (node.isIntegralNumber()) {
+            int m = node.asInt();
+            return m >= 1 && m <= 12 ? m : null;
+        }
+        String normalized = normalizeToken(node.asText("").replace(".", ""));
+        if (normalized.matches("\\d{1,2}")) {
+            int m = Integer.parseInt(normalized);
+            return m >= 1 && m <= 12 ? m : null;
+        }
+        return MONTHS.get(normalized);
+    }
+
+    private static boolean isPresentMarker(String raw) {
+        return raw != null && !raw.isBlank() && PRESENT_MARKERS.contains(normalizeToken(raw));
+    }
+
+    private static String normalizeToken(String raw) {
+        String decomposed = Normalizer.normalize(raw.strip(), Normalizer.Form.NFKD)
+                .replaceAll("\\p{M}+", "")
+                .replace('’', '\'');
+        return decomposed.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    private static String[] extractPeriodYears(String period) {
+        if (period == null || period.isBlank()) return new String[]{null, null};
+        Matcher matcher = PERIOD_YEARS.matcher(period);
+        String first = matcher.find() ? matcher.group(1) : null;
+        String second = matcher.find() ? matcher.group(1) : null;
+        return new String[]{first, second};
     }
 
     private static String joinStrings(JsonNode values) {
@@ -275,19 +499,42 @@ public class ApifyProfileMapper {
         return "";
     }
 
-    private static List<String> split(String text) {
+    static List<String> split(String text) {
         List<String> pieces = new ArrayList<>();
+        if (text == null || text.isBlank()) return pieces;
         StringBuilder current = new StringBuilder();
-        for (String line : text.split("\n")) {
-            if (current.length() + line.length() + 1 > PASSAGE_LIMIT && current.length() > 0) {
-                pieces.add(current.toString());
-                current.setLength(0);
+        for (String rawLine : text.split("\\R")) {
+            String line = rawLine.strip();
+            if (line.isEmpty()) continue;
+            for (String segment : wrapLine(line)) {
+                if (current.length() + segment.length() + 1 > PASSAGE_LIMIT && current.length() > 0) {
+                    addIfNonBlank(pieces, current.toString());
+                    current.setLength(0);
+                }
+                if (current.length() > 0) current.append('\n');
+                current.append(segment);
             }
-            if (current.length() > 0) current.append('\n');
-            current.append(line);
         }
-        if (current.length() > 0) pieces.add(current.toString());
+        if (current.length() > 0) addIfNonBlank(pieces, current.toString());
         return pieces;
+    }
+
+    private static List<String> wrapLine(String line) {
+        List<String> segments = new ArrayList<>();
+        String remaining = line;
+        while (remaining.length() > PASSAGE_LIMIT) {
+            int cut = remaining.lastIndexOf(' ', PASSAGE_LIMIT);
+            if (cut < PASSAGE_LIMIT / 2) cut = PASSAGE_LIMIT;
+            addIfNonBlank(segments, remaining.substring(0, cut));
+            remaining = remaining.substring(cut).strip();
+        }
+        addIfNonBlank(segments, remaining);
+        return segments;
+    }
+
+    private static void addIfNonBlank(List<String> target, String value) {
+        String trimmed = value.strip();
+        if (!trimmed.isEmpty()) target.add(trimmed);
     }
 
     private JsonNode array(JsonNode parent, String field) {
