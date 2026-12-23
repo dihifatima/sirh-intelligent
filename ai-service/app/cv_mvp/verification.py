@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from datetime import date
 from typing import Callable, Literal
 
@@ -493,12 +494,79 @@ def _location_citation_allowed(citation: dict, place: str, origin: bool) -> bool
     return _explicit_summary_location(citation['text'], place)
 
 
-def _month_ranges(text: str) -> list[tuple[int, int]]:
-    """Conservative parser: only explicit year-month pairs are machine-counted."""
-    matches = re.findall(r'(?<!\d)((?:19|20)\d{2})[-/]((?:0?[1-9]|1[0-2]))(?!\d)', text)
-    if len(matches) != 2:
+_MONTH_NAMES = {
+    'janvier': 1, 'january': 1, 'janv': 1, 'jan': 1,
+    'fevrier': 2, 'february': 2, 'fevr': 2, 'fev': 2, 'feb': 2,
+    'mars': 3, 'march': 3, 'mar': 3,
+    'avril': 4, 'april': 4, 'avr': 4, 'apr': 4,
+    'mai': 5, 'may': 5,
+    'juin': 6, 'june': 6, 'jun': 6,
+    'juillet': 7, 'july': 7, 'juill': 7, 'juil': 7, 'jul': 7,
+    'aout': 8, 'august': 8, 'aou': 8, 'aug': 8,
+    'septembre': 9, 'september': 9, 'sept': 9, 'sep': 9,
+    'octobre': 10, 'october': 10, 'oct': 10,
+    'novembre': 11, 'november': 11, 'nov': 11,
+    'decembre': 12, 'december': 12, 'dec': 12,
+}
+_MONTH_ALT = '|'.join(sorted(_MONTH_NAMES, key=len, reverse=True))
+_DATE_TOKEN_PATTERN = (
+    r'(?:'
+    r'(?<!\d)(?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2])(?!\d)'
+    r'|(?<!\d)(?:0?[1-9]|1[0-2])[-/](?:19|20)\d{2}(?!\d)'
+    rf'|(?<![A-Za-z])(?:{_MONTH_ALT})\.?\s+(?:19|20)\d{{2}}(?!\d)'
+    r')'
+)
+_PRESENT_PATTERN = (
+    r"(?<![A-Za-z])(?:present|aujourd['’]?hui|actuellement|actuel|en\s+cours|"
+    r'a\s+ce\s+jour|currently|current|now|ongoing)(?![A-Za-z])'
+)
+_RANGE_PATTERN = re.compile(
+    rf'(?P<start>{_DATE_TOKEN_PATTERN})'
+    r"\s*(?:[-–—→]|(?<![A-Za-z])(?:to|a|au|jusqu['’]?a|until|through)(?![A-Za-z]))\s*"
+    rf'(?P<end>{_DATE_TOKEN_PATTERN}|{_PRESENT_PATTERN})',
+    re.I,
+)
+_DATE_TOKEN_RE = re.compile(_DATE_TOKEN_PATTERN, re.I)
+_PRESENT_RE = re.compile(rf'^{_PRESENT_PATTERN}$', re.I)
+
+
+def _strip_accents(value: str) -> str:
+    return ''.join(ch for ch in unicodedata.normalize('NFKD', value) if not unicodedata.combining(ch))
+
+
+def _parse_month_token(token: str) -> int | None:
+    cleaned = token.strip().casefold()
+    ym = re.fullmatch(r'((?:19|20)\d{2})[-/](0?[1-9]|1[0-2])', cleaned)
+    if ym:
+        return int(ym.group(1)) * 12 + int(ym.group(2))
+    my = re.fullmatch(r'(0?[1-9]|1[0-2])[-/]((?:19|20)\d{2})', cleaned)
+    if my:
+        return int(my.group(2)) * 12 + int(my.group(1))
+    named = re.fullmatch(rf'({_MONTH_ALT})\.?\s+((?:19|20)\d{{2}})', cleaned)
+    if named:
+        return int(named.group(2)) * 12 + _MONTH_NAMES[named.group(1)]
+    return None
+
+
+def _month_ranges(text: str, as_of: date | None = None) -> list[tuple[int, int]]:
+    """Conservative parser for explicit year-month ranges, month names, and ongoing dates."""
+    normalized = _strip_accents(text)
+    ref = as_of or date.today()
+    now_month = ref.year * 12 + ref.month
+    explicit = []
+    for match in _RANGE_PATTERN.finditer(normalized):
+        start = _parse_month_token(match.group('start'))
+        end_raw = match.group('end').strip()
+        end = now_month if _PRESENT_RE.fullmatch(end_raw) else _parse_month_token(end_raw)
+        if start is not None and end is not None and end >= start:
+            explicit.append((start, end))
+    if explicit:
+        return explicit if len(explicit) == 1 else []
+    tokens = [parsed for token in _DATE_TOKEN_RE.findall(normalized)
+              if (parsed := _parse_month_token(token)) is not None]
+    if len(tokens) != 2:
         return []
-    start, end = (int(y) * 12 + int(m) for y, m in matches)
+    start, end = tokens
     return [(start, end)] if end >= start else []
 
 
@@ -522,7 +590,7 @@ def _duration_status(requirement: Requirement, citations: list[dict],
         if scope == 'professional_only' and re.search(
                 r'\b(stagiaire|internship|intern|stage)\b', text, re.I):
             continue
-        parsed = _month_ranges(text)
+        parsed = _month_ranges(text, as_of=as_of)
         if not parsed:
             missing_dates = True
             continue

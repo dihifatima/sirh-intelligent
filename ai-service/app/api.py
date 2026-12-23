@@ -151,6 +151,8 @@ def embed_passages(request: EmbedRequest) -> dict:
         vectors = embed_texts(request.texts)
     except PipelineError as error:
         logger.warning("embed-passages failed: %s", error)
+        if "HTTP 429" in str(error):
+            raise HTTPException(429, "OpenRouter rate limit reached; retry later") from error
         raise HTTPException(502, "Embedding failed or OpenRouter is unavailable") from error
     return {
         "embeddings": vectors,
