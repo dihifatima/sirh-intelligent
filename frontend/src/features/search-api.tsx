@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowRight,
+  Check,
   ChevronDown,
+  Lightbulb,
   MapPin,
   Search,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { Avatar, Badge, Button, Empty } from "@/components/ui";
@@ -82,6 +83,20 @@ const quickExamples = [
   {
     label: "Full Stack Next.js / PostgreSQL",
     query: "Développeur Full Stack Next.js et PostgreSQL avec expérience pratique",
+  },
+  {
+    label: "(Java + Spring) ou (Python + Django)",
+    query:
+      "Compétences en (Java et Spring Boot) ou (Python et Django), basé à Casablanca",
+  },
+  {
+    label: "Docker & CI/CD · sans PHP",
+    query: "Ingénieur DevOps avec Docker et CI/CD, sans PHP, anglais B2 minimum",
+  },
+  {
+    label: "Junior React / TypeScript (EN)",
+    query:
+      "Junior React and TypeScript developer with project or internship experience, ideally PostgreSQL",
   },
 ];
 
@@ -208,27 +223,287 @@ function formatDurationAudit(audit: DurationAuditV2): string {
   return `Durée vérifiée : ${audit.guaranteed_months} mois (${possible}) · Exigé : ${op} ${audit.threshold_months} mois`;
 }
 
-function SearchResultsSkeleton() {
+const SEARCH_STAGES = [
+  {
+    id: "plan",
+    label: "Lecture",
+    headline: "Décryptage de votre demande…",
+    detail: "Identification des critères obligatoires, préférences et règles logiques.",
+    atMs: 0,
+  },
+  {
+    id: "retrieve",
+    label: "Exploration",
+    headline: "Exploration de la base de talents…",
+    detail: "Croisement des expériences, compétences et similarité sémantique.",
+    atMs: 1700,
+  },
+  {
+    id: "verify",
+    label: "Preuves",
+    headline: "Vérification sur les passages réels des CV…",
+    detail: "Chaque critère est contrôlé mot pour mot avant d’être validé.",
+    atMs: 3900,
+  },
+  {
+    id: "rank",
+    label: "Classement",
+    headline: "Préparation des profils et justificatifs…",
+    detail: "Tri final par pertinence avec les citations prêtes à lire.",
+    atMs: 7000,
+  },
+] as const;
+
+const SEARCH_WAITING_TIPS = [
+  "Chaque critère validé est accompagné de la citation exacte tirée du CV ou du profil LinkedIn.",
+  "Les stages, projets et emplois salariés sont toujours distingués dans le calcul des durées.",
+  "Astuce : ajoutez « idéalement Docker » pour en faire un bonus sans écarter de bons profils.",
+  "Les profils importés depuis LinkedIn et vos CV PDF sont comparés dans le même classement.",
+  "Si une demande est ambiguë, vous pourrez affiner en un clic sans tout réécrire.",
+];
+
+const QUERY_STOP_WORDS = new Set([
+  "je", "cherche", "recherche", "profil", "profils", "candidat", "candidats",
+  "avec", "sans", "pour", "dans", "base", "basé", "basée", "minimum", "moins",
+  "plus", "idealement", "idéalement", "serait", "experience", "expérience",
+  "pratique", "salariee", "salariée", "professionnelle", "developpeur", "développeur",
+  "developpeuse", "développeuse", "ingenieur", "ingénieur", "looking", "developer",
+  "engineer", "with", "from", "that", "have", "years", "year", "ans", "mois",
+]);
+
+const KNOWN_PHRASE_PATTERNS: Array<{ re: RegExp; label: string }> = [
+  { re: /\bspring\s*boot\b/i, label: "Spring Boot" },
+  { re: /\bnext\.?js\b/i, label: "Next.js" },
+  { re: /\breact\s+native\b/i, label: "React Native" },
+  { re: /\bnode\.?js\b/i, label: "Node.js" },
+  { re: /\bfull\s*-?\s*stack\b/i, label: "Full Stack" },
+  { re: /\bback\s*-?\s*end\b/i, label: "Backend" },
+  { re: /\bfront\s*-?\s*end\b/i, label: "Frontend" },
+  { re: /\bpostgresql\b|\bpostgres\b/i, label: "PostgreSQL" },
+  { re: /\btypescript\b/i, label: "TypeScript" },
+  { re: /\bjavascript\b/i, label: "JavaScript" },
+  { re: /\bpython\b/i, label: "Python" },
+  { re: /\bkotlin\b/i, label: "Kotlin" },
+  { re: /\bjava\b(?!script)/i, label: "Java" },
+  { re: /\breact\b(?!\s+native)/i, label: "React" },
+  { re: /\bdocker\b/i, label: "Docker" },
+  { re: /\bkubernetes\b/i, label: "Kubernetes" },
+  { re: /\bangular\b/i, label: "Angular" },
+  { re: /\bvue\.?js\b|\bvue\b/i, label: "Vue.js" },
+  { re: /\bdjango\b/i, label: "Django" },
+  { re: /\bfastapi\b/i, label: "FastAPI" },
+  { re: /\baws\b/i, label: "AWS" },
+  { re: /\bci\s*\/\s*cd\b/i, label: "CI/CD" },
+  { re: /\b\d+\s*(?:ans?|mois|years?|months?)\b/i, label: "" },
+  { re: /\b[ABC][12]\b/, label: "" },
+];
+
+function extractQuerySignals(query: string): string[] {
+  const found: string[] = [];
+  const seen = new Set<string>();
+  const push = (value: string) => {
+    const clean = value.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) return;
+    seen.add(key);
+    found.push(clean);
+  };
+
+  for (const { re, label } of KNOWN_PHRASE_PATTERNS) {
+    const match = query.match(re);
+    if (match) {
+      push(label || match[0]);
+      if (found.length >= 5) return found;
+    }
+  }
+
+  for (const token of query.split(/[\s,;()]+/)) {
+    const clean = token.replace(/^[’'"«».:!?-]+|[’'"«».:!?-]+$/g, "");
+    if (clean.length < 4) continue;
+    if (QUERY_STOP_WORDS.has(clean.toLowerCase())) continue;
+    push(clean);
+    if (found.length >= 5) break;
+  }
+  return found;
+}
+
+function DossierScannerArt() {
+  return (
+    <div className="v2-scanner-art" aria-hidden="true">
+      <svg viewBox="0 0 56 56" width="56" height="56" fill="none">
+        {/* Back dossier card */}
+        <rect
+          x="14"
+          y="7"
+          width="30"
+          height="38"
+          rx="6"
+          fill="#eef4ff"
+          stroke="#c9dcfa"
+          strokeWidth="1.5"
+          className="v2-scanner-card-back"
+        />
+        {/* Front dossier card */}
+        <g className="v2-scanner-card-front">
+          <rect
+            x="9"
+            y="12"
+            width="30"
+            height="38"
+            rx="6"
+            fill="#ffffff"
+            stroke="#2868ea"
+            strokeWidth="1.6"
+          />
+          <circle cx="17.5" cy="21" r="3.2" fill="#dbeafe" />
+          <rect x="23" y="18.8" width="11" height="2.4" rx="1.2" fill="#93b4f5" />
+          <rect x="23" y="23" width="7.5" height="2" rx="1" fill="#d4e2f7" />
+          <rect x="14" y="29.5" width="20" height="2.2" rx="1.1" fill="#e2eaf5" />
+          <rect x="14" y="34.5" width="16" height="2.2" rx="1.1" fill="#e2eaf5" />
+          <rect x="14" y="39.5" width="12" height="2.2" rx="1.1" fill="#e2eaf5" />
+          {/* Moving scan line */}
+          <rect
+            x="11"
+            y="16"
+            width="26"
+            height="2.4"
+            rx="1.2"
+            fill="#2868ea"
+            className="v2-scanner-beam"
+          />
+        </g>
+        {/* Live verified check dot */}
+        <g className="v2-scanner-badge">
+          <circle cx="42" cy="40" r="7.5" fill="#2868ea" />
+          <path
+            d="M38.8 40.1L41 42.3L45.4 37.9"
+            stroke="#ffffff"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+function SearchResultsSkeleton({ query }: { query: string }) {
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [tipOffset, setTipOffset] = useState(0);
+
+  useEffect(() => {
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => {
+      setElapsedMs(Date.now() - startedAt);
+    }, 120);
+    return () => window.clearInterval(timer);
+  }, [query]);
+
+  let stageIndex = 0;
+  for (let i = SEARCH_STAGES.length - 1; i >= 0; i--) {
+    if (elapsedMs >= SEARCH_STAGES[i].atMs) {
+      stageIndex = i;
+      break;
+    }
+  }
+  const stage = SEARCH_STAGES[stageIndex];
+  const signals = extractQuerySignals(query);
+  const elapsedSec = elapsedMs / 1000;
+  const progressPct = Math.min(93, Math.round(94 * (1 - Math.exp(-elapsedSec / 4.8)) + 4));
+  const seed = query.length % SEARCH_WAITING_TIPS.length;
+  const autoTipStep = Math.floor(elapsedMs / 3600);
+  const tipIndex = (seed + autoTipStep + tipOffset) % SEARCH_WAITING_TIPS.length;
+  const scanningCardIdx = Math.floor(elapsedMs / 1700) % 3;
+
   return (
     <div
       className="v2-search-skeleton"
       role="status"
-      aria-label="Analyse de votre recherche et vérification des profils en cours…"
+      aria-live="polite"
+      aria-label={`${stage.headline} ${stage.detail}`}
     >
-      <div className="v2-search-status-line">
-        <span className="v2-status-dot" aria-hidden="true" />
-        <span>Analyse de votre demande et vérification des preuves dans les CV…</span>
-      </div>
+      <section className="v2-loader-stage-card">
+        <div className="v2-loader-progress-track" aria-hidden="true">
+          <div
+            className="v2-loader-progress-bar"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
 
-      <div className="v2-skeleton-criteria">
-        <div className="v2-skel v2-skel-chip" />
-        <div className="v2-skel v2-skel-chip v2-skel-chip-wide" />
-        <div className="v2-skel v2-skel-chip" />
-      </div>
+        <div className="v2-loader-top">
+          <DossierScannerArt />
+          <div className="v2-loader-copy">
+            <div className="v2-loader-title-row">
+              <strong key={stage.id} className="v2-loader-headline">
+                {stage.headline}
+              </strong>
+              <span className="v2-loader-timer" aria-hidden="true">
+                {elapsedSec.toFixed(1).replace(".", ",")} s
+              </span>
+            </div>
+            <p key={`${stage.id}-detail`} className="v2-loader-detail">
+              {stage.detail}
+            </p>
+          </div>
+        </div>
+
+        <ol className="v2-loader-steps" aria-label="Étapes de recherche">
+          {SEARCH_STAGES.map((step, idx) => {
+            const isDone = idx < stageIndex;
+            const isActive = idx === stageIndex;
+            return (
+              <li
+                key={step.id}
+                className={`v2-loader-step ${isDone ? "is-done" : ""} ${isActive ? "is-active" : ""}`}
+              >
+                <span className="v2-loader-step-dot" aria-hidden="true">
+                  {isDone ? <Check size={11} strokeWidth={3} /> : idx + 1}
+                </span>
+                <span>{step.label}</span>
+              </li>
+            );
+          })}
+        </ol>
+
+        {signals.length > 0 && (
+          <div className="v2-loader-signals" aria-label="Critères repérés dans votre demande">
+            <span className="v2-loader-signals-label">Repérés :</span>
+            {signals.map((signal, idx) => (
+              <span
+                key={signal}
+                className="v2-loader-signal-pill"
+                style={{ animationDelay: `${idx * 70}ms` }}
+              >
+                {signal}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="v2-loader-tip"
+          onClick={() => setTipOffset((prev) => prev + 1)}
+          title="Cliquer pour voir une autre astuce"
+        >
+          <Lightbulb size={14} aria-hidden="true" className="v2-loader-tip-icon" />
+          <span key={tipIndex} className="v2-loader-tip-text">
+            {SEARCH_WAITING_TIPS[tipIndex]}
+          </span>
+          <span className="v2-loader-tip-counter" aria-hidden="true">
+            {tipIndex + 1}/{SEARCH_WAITING_TIPS.length}
+          </span>
+        </button>
+      </section>
 
       <div className="v2-skeleton-cards" aria-hidden="true">
         {[0, 1, 2].map((idx) => (
-          <div key={idx} className="v2-result-card v2-skel-card">
+          <div
+            key={idx}
+            className={`v2-result-card v2-skel-card ${scanningCardIdx === idx ? "is-scanning" : ""}`}
+            style={{ animationDelay: `${idx * 85}ms` }}
+          >
             <div className="v2-result-head">
               <div className="v2-skel v2-skel-avatar" />
               <div className="v2-skel-identity">
@@ -516,11 +791,7 @@ export function ApiSearchPage({
   const [query, setQuery] = useState(() => initialSearchText(initialQuery, initialFilters));
   const [clarifications, setClarifications] = useState<ClarificationAnswerV2[]>([]);
   const [customClarification, setCustomClarification] = useState("");
-  const [showOptions, setShowOptions] = useState(false);
   const [showTechDetails, setShowTechDetails] = useState(false);
-  const [asOf, setAsOf] = useState("");
-  const [maxCandidates, setMaxCandidates] = useState("");
-  const [maxPaidCalls, setMaxPaidCalls] = useState("");
   const [page, setPage] = useState(0);
   const [submitted, setSubmitted] = useState<SearchV2Request | null>(null);
   const [results, setResults] = useState<VerifiedSearchV2Result | null>(null);
@@ -566,23 +837,12 @@ export function ApiSearchPage({
     setLoading(true);
     setPage(0);
     setCustomClarification("");
-    const parsedMaxCandidates = maxCandidates.trim() ? Number(maxCandidates) : undefined;
-    const parsedMaxPaidCalls = maxPaidCalls.trim() ? Number(maxPaidCalls) : undefined;
     setSubmitted(
       toSearchV2Request(targetQuery, {
         page: 0,
         size: 20,
         clarifications: nextClarifications,
         forceReady,
-        asOf: asOf.trim() || undefined,
-        maxCandidatesToVerify:
-          parsedMaxCandidates && Number.isFinite(parsedMaxCandidates)
-            ? parsedMaxCandidates
-            : undefined,
-        maxPaidModelCalls:
-          parsedMaxPaidCalls !== undefined && Number.isFinite(parsedMaxPaidCalls)
-            ? parsedMaxPaidCalls
-            : undefined,
       }),
     );
   }
@@ -654,8 +914,6 @@ export function ApiSearchPage({
       : results.matchedPage.items
     : [];
 
-  const hasCustomOptions = Boolean(asOf || maxCandidates || maxPaidCalls);
-
   return (
     <div className="v2-search-page">
       <header className="v2-search-header">
@@ -712,55 +970,7 @@ export function ApiSearchPage({
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            className={`v2-options-toggle ${showOptions || hasCustomOptions ? "is-active" : ""}`}
-            aria-expanded={showOptions}
-            onClick={() => setShowOptions((v) => !v)}
-          >
-            <SlidersHorizontal size={14} aria-hidden="true" />
-            Paramètres{hasCustomOptions ? " · actifs" : ""}
-          </button>
         </div>
-
-        {showOptions && (
-          <div className="v2-search-options-grid">
-            <label>
-              <span>Date de référence</span>
-              <input
-                type="date"
-                value={asOf}
-                onChange={(event) => setAsOf(event.target.value)}
-                disabled={loading}
-              />
-            </label>
-            <label>
-              <span>Candidats max à vérifier</span>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                placeholder="Par défaut"
-                value={maxCandidates}
-                onChange={(event) => setMaxCandidates(event.target.value)}
-                disabled={loading}
-              />
-            </label>
-            <label>
-              <span>Budget d’analyse contextuelle</span>
-              <input
-                type="number"
-                min={0}
-                max={50}
-                placeholder="Par défaut"
-                value={maxPaidCalls}
-                onChange={(event) => setMaxPaidCalls(event.target.value)}
-                disabled={loading}
-              />
-            </label>
-          </div>
-        )}
       </section>
 
       {clarifications.length > 0 && (
@@ -789,7 +999,7 @@ export function ApiSearchPage({
         </p>
       )}
 
-      {loading && <SearchResultsSkeleton />}
+      {loading && <SearchResultsSkeleton query={query} />}
 
       {!loading && results && (
         <div className="v2-search-results">
