@@ -8,6 +8,7 @@ import { getCvJob, submitCvJob, type CvJobStatus } from "@/services/cv-jobs-api"
 const statusMessages: Record<CvJobStatus, string> = {
   PENDING: "CV en attente de traitement…", RUNNING: "Extraction du CV en cours…",
   SUCCEEDED: "Profil enregistré. Ouverture de la fiche…", FAILED: "L’importation du CV a échoué.",
+  NEEDS_REVIEW: "Le CV nécessite une vérification. Vous pouvez continuer avec un autre document.",
 };
 export function ApiImportCVPage() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export function ApiImportCVPage() {
           return;
         }
         if (job.status === "FAILED") { setError(job.error || statusMessages.FAILED); return; }
+        if (job.status === "NEEDS_REVIEW") return;
         timer = setTimeout(poll, 3000);
       } catch (reason) {
         if (!controller.signal.aborted) { setFollowUpError(true); setError(`Suivi interrompu : ${reason instanceof Error ? reason.message : "service indisponible."} Le job peut être encore en cours.`); }
@@ -108,7 +110,10 @@ export function ApiImportCVPage() {
           </div>
         </fieldset>
       </form>
-      {status && <div role="status" className={`analysis-progress api-import-status api-import-status-${status.toLowerCase()}`}><span className="import-status-icon" aria-hidden="true">{status === "SUCCEEDED" ? <CheckCircle2 size={20} /> : <ScanText size={20} />}</span><div><strong>{status === "PENDING" ? "Dans la file d’attente" : status === "RUNNING" ? "Analyse en cours" : status === "SUCCEEDED" ? "Extraction terminée" : "Traitement interrompu"}</strong><p>{alreadyProcessing && (status === "PENDING" || status === "RUNNING") ? "Ce PDF est déjà en cours d’analyse. Suivi du traitement existant." : statusMessages[status]}</p></div></div>}
+      {status && <div role="status" className={`analysis-progress api-import-status api-import-status-${status.toLowerCase()}`}><span className="import-status-icon" aria-hidden="true">{status === "SUCCEEDED" ? <CheckCircle2 size={20} /> : <ScanText size={20} />}</span><div><strong>{status === "PENDING" ? "Dans la file d’attente" : status === "RUNNING" ? "Analyse en cours" : status === "SUCCEEDED" ? "Extraction terminée" : status === "NEEDS_REVIEW" ? "Vérification nécessaire" : "Traitement interrompu"}</strong><p>{alreadyProcessing && (status === "PENDING" || status === "RUNNING") ? "Ce PDF est déjà en cours d’analyse. Suivi du traitement existant." : statusMessages[status]}</p></div></div>}
+      {status === "NEEDS_REVIEW" && <Button variant="secondary" onClick={() => {
+        setJobId(null); setStatus(null); setFile(null); setPreview(null);
+      }}>Importer un autre CV</Button>}
       {error && jobId && (followUpError
         ? <Button variant="secondary" onClick={() => { setError(""); setFollowUpError(false); setRetry((value) => value + 1); }}>Reprendre le suivi</Button>
         : status === "FAILED" && <Button variant="secondary" onClick={() => { setJobId(null); setStatus(null); setError(""); }}>Importer un autre CV</Button>)}

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import tempfile
 import logging
+import re
 from datetime import date
 from pathlib import Path
 
@@ -25,10 +26,14 @@ from .cv_mvp.pipeline import (
     read_pdf,
 )
 from .cv_mvp.verification import Requirement, candidate_status, extract_requirements, verify_candidate
+from .ai_v2.api import router as v2_router
+from .ai_v2.metrics import metrics
 
 
 MAX_PDF_BYTES = 10 * 1024 * 1024
 app = FastAPI(title="SIRH CV analysis")
+app.include_router(v2_router)
+app.add_api_route("/metrics", metrics, methods=["GET"], include_in_schema=False)
 logger = logging.getLogger(__name__)
 
 
@@ -61,14 +66,18 @@ def analyze_pdf(file: UploadFile = File(...)) -> dict:
         raise HTTPException(413, "PDF exceeds 10 MiB")
     if b"%PDF-" not in data[:1024]:
         raise HTTPException(422, "Invalid PDF header")
+    stage = "PDF reading"
     try:
         with tempfile.TemporaryDirectory(prefix="sirh-cv-") as work:
             folder = Path(work)
             pdf = folder / "source.pdf"
             pdf.write_bytes(data)
             blocks = read_pdf(pdf, folder)
+            stage = "profile extraction"
             profile = extract_profile(blocks, folder)
+            stage = "passage construction"
             passages = build_passages(profile, blocks)
+            stage = "passage embedding"
             vectors = embed_texts([passage["text"] for passage in passages])
             for passage, vector in zip(passages, vectors, strict=True):
                 passage["embedding"] = vector
@@ -81,6 +90,7 @@ def analyze_pdf(file: UploadFile = File(...)) -> dict:
             }
     except PipelineError as error:
         # Provider or CV text can appear inside validation failures. Do not echo it.
+        logger.warning("CV analysis failed during %s", stage)
         raise HTTPException(502, "CV analysis failed validation or OpenRouter is unavailable") from error
 
 
@@ -101,7 +111,12 @@ def prepare_search(request: PrepareSearchRequest) -> dict:
             result["query_embedding"] = embed_query(request.query)
         return result
     except PipelineError as error:
-        logger.warning("prepare-search failed during %s: %s", stage, error)
+        safe_status = re.match(
+            r"OpenRouter (?:embeddings )?HTTP [1-5][0-9]{2}\b|"
+            r"recruitment_requirements response failed schema validation\b",
+            str(error),
+        )
+        logger.warning("prepare-search failed during %s%s", stage, f": {safe_status.group()}" if safe_status else "")
         raise HTTPException(502, "Search preparation failed validation or OpenRouter is unavailable") from error
 
 
@@ -119,4 +134,5 @@ def verify(request: VerifyCandidateRequest) -> dict:
             "final_status": candidate_status(request.requirements, assessments),
         }
     except PipelineError as error:
-        raise HTTPException(502, "Candidate verification failed validation or OpenRouter is unavailable") from error
+        logger.warning("verify-candidate failed: %s", error.code)
+        raise HTTPException(502, "Candidate verification failed validation or OpenRouter is unavailable") from None

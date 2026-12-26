@@ -1,0 +1,26 @@
+{
+  "profiles": [
+    {"id": "a1", "split": "tuning", "category": "senior", "lines": ["Senior Backend Developer, full-time, January 2016 – February 2025 at Example A.", "Built Python FastAPI and PostgreSQL APIs.", "English C1.", "Lives in Rabat."], "skills": ["Python", "FastAPI", "PostgreSQL"]},
+    {"id": "a2", "split": "tuning", "category": "internship", "lines": ["Stage de développement Python, janvier 2024 – juin 2024.", "Écrit des tests Python pytest.", "Français."], "skills": ["Python", "pytest"]},
+    {"id": "a3", "split": "tuning", "category": "junior", "lines": ["Développeur frontend, CDI, janvier 2024 – présent.", "Développe des interfaces ReactJS et JavaScript.", "Anglais intermédiaire."], "skills": ["React", "JavaScript"]},
+    {"id": "a4", "split": "tuning", "category": "incomplete", "lines": ["DevOps Engineer at IAM. Date and employment type unavailable.", "Tools: K8s, Docker. English."], "skills": ["Kubernetes", "Docker"]},
+    {"id": "t1", "split": "test", "category": "senior", "lines": ["Java Developer, full-time, January 2015 – March 2025 at Example B.", "Maintained Spring Boot services backed by PostgreSQL.", "French C1, English B2. Lives in Casablanca."], "skills": ["Spring Boot", "PostgreSQL"]},
+    {"id": "t2", "split": "test", "category": "scanned", "lines": ["Stage Python de janvier 2024 a septembre 2024.", "Automatise des tests unitaires avec Python et pytest.", "Langues : francais courant, arabe."], "skills": ["Python", "pytest"]},
+    {"id": "t3", "split": "test", "category": "entry", "lines": ["Projet académique Java et Spring Boot. Aucun emploi indiqué.", "A conçu un catalogue de bibliothèque avec Java.", "English."], "skills": ["Java", "Spring Boot"]},
+    {"id": "t4", "split": "test", "category": "incomplete", "lines": ["Site Reliability Engineer at SGS. Kubernetes and Docker.", "Employment dates and type not available. French."], "skills": ["Kubernetes", "Docker"]},
+    {"id": "t5", "split": "test", "category": "apprenticeship", "lines": ["Alternance de septembre 2022 à septembre 2024.", "Data Engineer. Pipelines SQL et Python.", "Anglais B1. Réside à Tanger."], "skills": ["SQL", "Python"]},
+    {"id": "t6", "split": "test", "category": "multilingual", "lines": ["Cloud Engineer, full-time, 2020-01-01 to 2024-12-31.", "Operated Kubernetes and Docker deployments.", "Deutsch B2, English C1, Français A2."], "skills": ["Kubernetes", "Docker"]}
+  ],
+  "queries": [
+    {"id": "aq1", "split": "tuning", "kind": "short", "text": "Python FastAPI", "relevant": ["a1"]},
+    {"id": "aq2", "split": "tuning", "kind": "job_description", "text": "Développeur frontend pour créer des interfaces. JavaScript et React obligatoires.", "relevant": ["a3"]},
+    {"id": "aq3", "split": "tuning", "kind": "internship_offer", "text": "Offre de stage. Pratique des tests Python avec pytest appréciée.", "relevant": ["a2"]},
+    {"id": "aq4", "split": "tuning", "kind": "short", "text": "Rust embarqué", "relevant": []},
+    {"id": "tq1", "split": "test", "kind": "short", "text": "Spring Boot et PostgreSQL obligatoires", "relevant": ["t1"]},
+    {"id": "tq2", "split": "test", "kind": "job_description", "text": "Cloud Engineer. Maintenir des déploiements Kubernetes et Docker. Au moins 3 ans d'expérience professionnelle et anglais C1 requis.", "relevant": ["t6"]},
+    {"id": "tq3", "split": "test", "kind": "internship_offer", "text": "Offre de stage tests Python. Pytest exigé. Français demandé.", "relevant": ["t2"]},
+    {"id": "tq4", "split": "test", "kind": "job_description", "text": "Expérience professionnelle 10 ans en Rust. Allemand C2 requis.", "relevant": []},
+    {"id": "tq5", "split": "test", "kind": "short", "text": "Kubernetes, français sans niveau minimum", "relevant": ["t4", "t6"]},
+    {"id": "tq6", "split": "test", "kind": "internship_offer", "text": "Stage en Erlang. Usage obligatoire de Phoenix Framework.", "relevant": []}
+  ]
+}

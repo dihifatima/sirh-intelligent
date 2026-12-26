@@ -12,15 +12,46 @@ export interface SupportingPassage {
 export interface RequirementAssessment {
   requirement_id: string; status: "satisfied" | "not_established" | "uncertain";
   reason: string; supporting_passages: SupportingPassage[]; computed_duration_months: number | null;
+  verdict?: "MET" | "PARTIAL" | "MISSING" | "UNVERIFIED";
 }
 export interface VerifiedCandidate {
   id: number; name: string | null; city: string | null; semanticSimilarity: number;
   requirements: RequirementAssessment[]; finalStatus: "matched" | "partial_match" | "not_matched" | "needs_review";
+  currentTitle?: string | null;
+  hybridRetrievalScore?: number;
+  rerankingScore?: number;
+  professionalExperienceMonths?: number | null;
+  internshipExperienceMonths?: number | null;
+  seniority?: string | null;
+  languages?: { raw: string; normalized_level: string; self_declared: boolean }[];
+  matchingSkills?: string[];
+  missingSkills?: string[];
+  unverifiedSkills?: string[];
 }
 export interface VerifiedSearchPage {
   query: string; requirements: SearchRequirement[]; searchStatus: "matches_found" | "no_verified_match" | "needs_clarification";
   clarification: string | null; noMatch: boolean | null; page: number; size: number;
   totalElements: number; totalPages: number; content: VerifiedCandidate[]; excludedCandidates: VerifiedCandidate[];
+  searchId?: string;
+  decision?: "MATCH_FOUND" | "NO_SUITABLE_CANDIDATE" | "NEEDS_CLARIFICATION" | "NEEDS_REVIEW";
+  explanation?: string;
+  notices?: string[];
+  legacyProfilesPending?: number;
+  filters?: { id: string; criterion: string; before: number; after: number; eliminated: number; unknown: number }[];
+}
+
+export type RejectReason = "REQUIREMENTS" | "RELEVANCE" | "AVAILABILITY";
+
+export async function recordRecruiterAction(
+  searchId: string, candidateId: number, action: "SHORTLIST" | "REJECT", reasonCode?: RejectReason,
+) {
+  const response = await fetch(`/api/candidates/search/verified/${encodeURIComponent(searchId)}/actions`, {
+    method: "POST", cache: "no-store",
+    headers: { "Content-Type": "application/json", ...csrfHeaders() },
+    body: JSON.stringify({ candidateId, action, reasonCode }),
+  });
+  if (response.status === 401) notifySessionExpired();
+  if (!response.ok) throw new CandidateApiError(response.status, "Impossible d’enregistrer votre décision.");
 }
 
 export async function searchVerified(request: VerifiedSearchRequest, fetcher: typeof fetch = fetch): Promise<VerifiedSearchPage> {

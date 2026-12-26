@@ -23,6 +23,8 @@ services:
       - docling_models:/root/.cache/docling/models
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY requis}
+      AI_V2_MATCH_THRESHOLD: ${AI_V2_MATCH_THRESHOLD:-}
+      AI_V2_PREFERENCE_WEIGHT: ${AI_V2_PREFERENCE_WEIGHT:-0.5}
   
   
 
@@ -42,6 +44,12 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-sirh}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       AI_SERVICE_URL: http://ai-service:8000
+      AI_V2_ENABLED: ${AI_V2_ENABLED:-true}
+      AI_V2_BACKFILL_BATCH: ${AI_V2_BACKFILL_BATCH:-0}
+      AI_V2_HYDE_ENABLED: ${AI_V2_HYDE_ENABLED:-false}
+      AI_V2_INCLUDE_UNVERIFIED: ${AI_V2_INCLUDE_UNVERIFIED:-true}
+      AI_V2_RRF_K: ${AI_V2_RRF_K:-60}
+      AI_V2_SHORTLIST_SIZE: ${AI_V2_SHORTLIST_SIZE:-40}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requis}
       CONSEILLER_USERNAME: ${CONSEILLER_USERNAME:-conseiller}
       CONSEILLER_PASSWORD: ${CONSEILLER_PASSWORD:?CONSEILLER_PASSWORD requis}
@@ -52,13 +60,13 @@ services:
       args:
         NEXT_PUBLIC_CANDIDATES_MODE: api
     ports:
-      - "3000:3000"
+      - "3001:3000"
     depends_on:
       - backend
     environment:
       SPRING_BOOT_URL: http://backend:18080
       SESSION_SECRET: ${SESSION_SECRET:-${JWT_SECRET:?JWT_SECRET requis}}
-      NEXT_ALLOWED_HOSTS: localhost:3000,127.0.0.1:3000
+      NEXT_ALLOWED_HOSTS: localhost:3000,127.0.0.1:3000,localhost:3001,127.0.0.1:3001
 
   
 

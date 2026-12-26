@@ -122,20 +122,28 @@ export function ApiTalentsPage() {
 }
 
 export function ApiTalentPage({ id, role }: { id: string; role: Role }) {
-  const [profile, setProfile] = useState<CandidateProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const candidateId = Number(id);
+  if (!Number.isSafeInteger(candidateId) || candidateId < 1) return <UnavailableTalent />;
+  return <LoadedApiTalent key={candidateId} id={candidateId} role={role} />;
+}
+
+function UnavailableTalent({ message = "Profil introuvable" }: { message?: string }) {
+  return <Empty title={message} description="Ce profil n’est pas disponible." action={<Link href="/app/talents">Retour aux talents</Link>} />;
+}
+
+function LoadedApiTalent({ id, role }: { id: number; role: Role }) {
+  const [result, setResult] = useState<{ profile: CandidateProfile } | { error: string } | null>(null);
   useEffect(() => {
     let active = true;
-    const parsed = Number(id);
-    if (!Number.isSafeInteger(parsed) || parsed < 1) { setError("Profil introuvable."); setLoading(false); return; }
-    getCandidate(parsed).then((value) => { if (active) setProfile(value); })
-      .catch((reason) => { if (active) setError(reason?.status === 404 ? "Profil introuvable." : "Impossible de charger ce profil."); })
-      .finally(() => { if (active) setLoading(false); });
+    getCandidate(id).then((profile) => { if (active) setResult({ profile }); })
+      .catch((reason) => {
+        if (active) setResult({ error: reason?.status === 404 ? "Profil introuvable." : "Impossible de charger ce profil." });
+      });
     return () => { active = false; };
   }, [id]);
-  if (loading) return <p role="status">Chargement du profil…</p>;
-  if (error || !profile) return <Empty title={error || "Profil introuvable"} description="Ce profil n’est pas disponible." action={<Link href="/app/talents">Retour aux talents</Link>} />;
+  if (!result) return <p role="status">Chargement du profil…</p>;
+  if ("error" in result) return <UnavailableTalent message={result.error} />;
+  const { profile } = result;
   if (profile.analysis?.sections?.length) return <div className="candidate-detail-page cv-analysis-page">
     <Link href="/app/talents" className="back-link"><ArrowLeft size={16} />Retour à la base de talents</Link>
     <PageHeader title={profile.name || "Fiche candidat"} description="Sections extraites du CV, avec leurs pages d'origine." />

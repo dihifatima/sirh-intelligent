@@ -87,6 +87,30 @@ class VerifiedSearchServiceTest {
     }
 
     @Test
+    void aVerification502LeavesOtherMatchesAndMarksOnlyTheFailedCandidateUnverified() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        rows(jdbc, 2);
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://ai.test");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("http://ai.test/prepare-search"))
+                .andRespond(withSuccess(preparation(false).toString(), MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://ai.test/verify-candidate"))
+                .andRespond(withStatus(HttpStatus.BAD_GATEWAY));
+        server.expect(requestTo("http://ai.test/verify-candidate"))
+                .andRespond(withSuccess(verdict("satisfied"), MediaType.APPLICATION_JSON));
+        JsonNode result = new VerifiedSearchService(jdbc, builder.build(), mapper)
+                .search(new VerifiedSearchRequest("Java developer", 0, 5));
+        assertEquals(1, result.path("totalElements").asInt());
+        assertEquals(2, result.path("content").get(0).path("id").asInt());
+        JsonNode failed = result.path("excludedCandidates").get(0);
+        assertEquals(1, failed.path("id").asInt());
+        assertEquals("needs_review", failed.path("finalStatus").asText());
+        assertEquals("UNVERIFIED", failed.path("requirements").get(0).path("verdict").asText());
+        assertTrue(failed.path("requirements").get(0).path("supporting_passages").isEmpty());
+        server.verify();
+    }
+
+    @Test
     void noVerifiedCandidateReturnsZeroResults() throws Exception {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         rows(jdbc, 1);
