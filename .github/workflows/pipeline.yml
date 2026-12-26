@@ -1,15 +1,8 @@
-
 name: Pipeline
 
 on:
   push:
-    branches:
-      - develop
-      - 'feature/**'
-
-  pull_request:
-    branches:
-      - develop
+    branches: [feature/othmane-sirh]
 
 permissions:
   contents: read
@@ -19,17 +12,10 @@ jobs:
   backend:
     uses: ./.github/workflows/ci-backend.yml
     secrets: inherit
-
   frontend:
     uses: ./.github/workflows/ci-frontend.yml
-    secrets: inherit
-
   ai-service:
     uses: ./.github/workflows/ci-ai-service.yml
-    secrets: inherit
-
   cd:
     needs: [backend, frontend, ai-service]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     uses: ./.github/workflows/cd-deployment.yml
-    secrets: inherit

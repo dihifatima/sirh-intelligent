@@ -1,0 +1,130 @@
+{
+  "name": "OTHMANE ALAMI MERROUNI",
+  "email": "othmane.alami2211@gmail.com",
+  "phone": "+212 6 00 93 0398",
+  "identity_block_ids": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "sections": [
+    {
+      "kind": "summary",
+      "block_ids": [
+        6
+      ],
+      "text": "Élève ingénieur en 5ᵉ année à l'EMSI Marrakech (IIR, Développement et Systèmes d'Information), avec une expérience chez HPS en développement Python, intégration d'API et IA générative. Je recherche un stage PFE en développement logiciel, Full Stack ou intelligence artificielle.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "text": "EXPÉRIENCE PROFESSIONNELLE\nHPS - Casablanca | Juin - août 2026 | Département Product\nStagiaire en développement logiciel et intelligence artificielle - Agentic AI Assistant for HPS Sandbox Connect'API\nConception en équipe d'un assistant IA agentique facilitant la découverte et l'exploitation des API HPS Sandbox Connect'API.\nDéveloppement d'un pipeline Python traitant 52 fichiers OpenAPI/YAML (49 opérations), avec extraction et structuration des données dans SQLite.\nImplémentation d'une recherche hybride BM25 + embeddings et intégration d'un service REST/MCP exposant 14 outils.\nIntégration d'un agent LLM avec RAG et tool calling (Mistral AI, Groq) ; 41 tests validés sur la couche agentique (Layer 3).",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "education",
+      "block_ids": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "text": "FORMATION\nCycle ingénieur - Ingénierie Informatique et Réseaux (IIR) | 5ᵉ année · 2026-2027\nÉcole Marocaine des Sciences de l'Ingénieur (EMSI), Marrakech - Option Développement et Systèmes d'Information\nLicence en informatique - Faculté Polydisciplinaire de Béni Mellal\nClasses préparatoires intégrées - ENSA Béni Mellal\nBaccalauréat sciences expérimentales - mention Très bien",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "text": "PROJETS ACADÉMIQUES\nApplication de pointage par reconnaissance faciale\nConception d'une application de pointage fondée sur la reconnaissance faciale.\nDétection et identification des employés via encodage facial avec Python.\nStockage des données et gestion des présences dans MySQL.\nTechnologies : Django · Python · face_recognition · MySQL",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "text": "Ma7ta.ma - Plateforme de gestion des gares routières\nDéveloppement d'une plateforme de gestion des voyages et réservations.\nModule voyageur : recherche de trajets, sièges, réservation et paiement.\nModule chauffeur : manifeste, QR code et suivi du trajet.\nAPI REST sécurisées par authentification JWT et gestion des rôles.\nTechnologies : Spring Boot · Next.js · TypeScript · PostgreSQL · Docker · GitHub · Postman",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "skills",
+      "block_ids": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "text": "COMPÉTENCES TECHNIQUES\nDéveloppement : Python, Java, JavaScript, TypeScript, PHP, HTML, CSS, SQL, PL/SQL.\nWeb & frameworks : Spring Boot, React.js, Next.js, Django, JEE, JSP/Servlets, Spring Security, Spring Data JPA, Hibernate, Bootstrap, Tailwind CSS.\nIntelligence artificielle : LLM, RAG, agents IA, MCP, embeddings, BM25, recherche hybride, tool calling, face_recognition.\nAPI & bases de données : REST API, OpenAPI, YAML, JSON Schema ; SQLite, MySQL, PostgreSQL, Oracle SQL.\nOutils : Git, GitHub, Docker Desktop, Postman, Maven, VS Code, Eclipse, IntelliJ IDEA, pgAdmin, SonarQube.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "languages",
+      "block_ids": [
+        39,
+        40
+      ],
+      "text": "LANGUES\nFrançais : bilingue Anglais : courant",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "other",
+      "block_ids": [
+        32,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "text": "CERTIFICATIONS\nIntroduction to Big Data\nUC San Diego · Coursera · 03/2026\nIntroduction to Machine Learning\nIntroduction to Cloud Computing\nDuke University · Coursera · 11/2025\nIBM · Coursera · 11/2025\nIntroduction to NoSQL Databases IBM · Coursera · 11/2025",
+      "pages": [
+        1
+      ]
+    }
+  ],
+  "warnings": [],
+  "location": null
+}

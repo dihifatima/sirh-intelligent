@@ -1,77 +1,89 @@
 # SIRH Spring Boot backend
 
-Java 21, Spring Boot, PostgreSQL, and pgvector. Spring owns authenticated
-candidate APIs and persistence. The Python `ai-service` performs CV analysis
-and OpenRouter model calls; Java does not call a model provider.
+Java 21, Spring Boot 3.5, PostgreSQL, and pgvector. The backend owns authentication, candidate data, ingestion jobs, and search orchestration. The stateless FastAPI service owns CV extraction, embeddings, search planning, and candidate verification.
 
-From the repository root, set `POSTGRES_PASSWORD`, `JWT_SECRET`,
-`CONSEILLER_PASSWORD`, and `OPENROUTER_API_KEY` in `.env`, then run:
+## Source layout
+
+All production packages live under [ma.sirh.backend](src/main/java/ma/sirh/backend). Tests follow the same feature boundaries.
+
+| Package | Responsibility |
+| --- | --- |
+| auth | Counselor login, JWT security, rate limiting |
+| candidate | Candidate entity, repository, listing/detail endpoints and read models |
+| ingestion | PDF jobs, shared candidate import, fact validation and transactional fact writes |
+| enrichment | Apify client, LinkedIn ingestion, run orchestration and run ledger |
+| search | Search endpoints and structured keyword matching |
+| search.v2.planning | Search plan wire records, plan validation, FastAPI planning client |
+| search.v2.retrieval | SQL and duration compilation, semantic retrieval, hybrid ranking and RRF |
+| search.v2.verification | Evidence loading, verification execution, budgets and result assembly |
+| health | Backend and AI health endpoints |
+| config | HTTP client configuration |
+| shared | Embedding and V2 fact projection contracts |
+
+### Main workflows
+
+- PDF import: CvJobController → CvJobService → FastAPI /analyze-pdf → CandidateImportService → CvFactPersistenceService → PostgreSQL.
+- LinkedIn enrichment: EnrichmentController → EnrichmentService → Apify → LinkedInProfileIngestor → EnrichmentWriter → the shared CandidateImportService.
+- V2 search: SearchController → VerifiedSearchV2Coordinator → HybridRetrievalCoordinator → VerificationEvidenceLoader → VerificationExecutor → VerificationResultAssembler.
+
+CriterionSqlCompiler compiles individual structured criteria. DurationSqlCompiler builds experience-duration CTEs, and SqlPlanCompiler assembles the parameterized query. SearchPlanValidator validates the returned plan separately from serialization.
+
+## Run locally
+
+From the repository root, configure the variables listed in [.env.example](../.env.example), then run:
 
 ```powershell
 docker compose up --build
 ```
 
-The existing conseiller login (`POST /api/auth/login`) issues a JWT. Candidate
-and CV routes require `Authorization: Bearer <token>`. Health and login routes
-are public.
+Spring is exposed at http://127.0.0.1:18080. Flyway applies V1 through V10 at startup.
 
-## CV import
+## API
 
-`POST /api/cv/jobs` accepts a PDF multipart field named `file` (10 MiB maximum).
-For a new PDF it returns HTTP 202 with `jobId` and `alreadyProcessing: false`.
-Uploading identical bytes while that job is pending or running returns the same
-`jobId` with `alreadyProcessing: true`, without another AI call. Poll
-`GET /api/cv/jobs/{jobId}` for
-`PENDING`, `RUNNING`, `SUCCEEDED`, or `FAILED`. A successful job includes a
-Spring numeric `candidateId` and the extracted profile. Jobs are kept in memory
-and do not survive a backend restart.
+Health and login routes are public. All candidate, CV and enrichment routes require a counselor JWT in the Authorization header.
 
-Spring computes SHA-256 over the original PDF bytes before queuing work. Flyway
-V8 stores the hash on the candidate with a unique index. Uploading a PDF that
-has already completed returns HTTP 200 with `candidateId` and
-`alreadyImported: true`; a failed job can be retried. Earlier candidates have
-no stored PDF bytes, so their hash remains null and they cannot be recognized
-as duplicates until re-imported. An in-progress job is tracked in the single
-Spring process; its deduplication state does not survive a restart.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | /api/health | Backend health |
+| GET | /api/ai/health | AI service health |
+| POST | /api/auth/login | Counselor authentication |
+| POST | /api/cv/jobs | Submit a PDF (up to 10 MiB) |
+| GET | /api/cv/jobs/{id} | Poll analysis job |
+| GET | /api/candidates | Paginated talent list |
+| GET | /api/candidates/{id} | Candidate profile with evidence |
+| POST | /api/candidates/search | Structured keyword search |
+| POST | /api/candidates/search/v2 | V2 verified hybrid search |
+| POST | /api/candidates/search/verified | Alias of V2 search |
+| POST | /api/enrichment/runs | Start LinkedIn collection |
+| GET | /api/enrichment/runs | Recent runs |
+| GET | /api/enrichment/runs/{id} | Run status |
+| POST | /api/enrichment/runs/{id}/replay | Replay a saved run |
+| POST | /api/enrichment/runs/replay | Replay an existing Apify run ID |
 
-The backend calls Python `POST /analyze-pdf`. Flyway V7 stores the grounded
-profile and source blocks in `cv_analyses` and 4,096-dimensional Qwen3
-Embedding 8B passage vectors in `cv_passages`. V5's 768-dimensional local
-vectors remain historical and are not compared with the new vectors.
-`GET /api/candidates/{id}` includes the CV sections in `analysis`. The old
-event and skill lists are retained for historical candidates; the new CV
-sections are not converted into invented dated events.
+The retired /api/candidates/match and /api/candidates/search/semantic routes return HTTP 410.
 
-## Verified search
+### Ingestion
 
-`POST /api/candidates/search/verified` accepts:
+PDF files are validated and deduplicated by SHA-256 before entering a bounded in-memory job queue. Identical pending PDFs reuse a job and completed PDFs reuse the stored candidate. The same transaction stores candidate identity, the full profile, evidence blocks, 4096-dimensional passage embeddings and normalized V2 facts. LinkedIn ingestion also writes source provenance in its enclosing transaction.
+
+For V2 candidates, the detail endpoint exposes extraction metadata, draft evidence and normalized facts under analysis; earlier profiles use the stored legacy profile.
+
+### V2 verified search
 
 ```json
 {"query":"Java developer with Spring Boot","page":0,"size":20}
 ```
 
-Spring calls Python to extract requirements and embed the query, calculates
-exact cosine similarity over saved passages, then asks Python to verify each
-candidate against the complete stored profile. Only candidates satisfying
-every mandatory requirement are returned in `content`. `noMatch` is `true`
-when none qualify; a query that needs clarification returns
-`searchStatus: "needs_clarification"`. Results are paginated after verification.
-Cosine similarity is not a match percentage.
+FastAPI builds a typed search plan and embeds semantic hints. Spring retrieves candidates through normalized SQL facts and pgvector, fuses ranks using RRF, loads evidence in a bounded batch, and verifies candidates against mandatory criteria. The response includes overallStatus, matchedPage, retrievalCoverage, verificationCoverage, telemetry, and the other candidate outcomes. Clarification and provider failures have explicit statuses.
 
-The former local-model `/api/candidates/match` and
-`/api/candidates/search/semantic` routes return HTTP 410. Frontend clients
-using them must move to the verified route. The keyword `/api/candidates/search`
-route remains available for historical event/skill data.
+See the [API response reference](../API_RESPONSES_REFERENCE.md) and [V2 verification architecture](../docs/SEARCH_V2_STEP_08.md) for more detail.
 
-The search can make one verification request per stored CV, so latency and
-OpenRouter cost grow with collection size. Test API contracts and response
-times before importing real CVs. Previously imported candidates lack the new
-Docling passages and must be re-imported from their original PDFs to enter
-verified search.
+## Tests
 
-## Local tests
+Use a separate PostgreSQL 16 test database with pgvector enabled. From backend/, set CANDIDATE_TEST_DATABASE_URL and POSTGRES_PASSWORD, then run:
 
-The controller tests use mock HTTP responses. Database-backed tests require
-a separate PostgreSQL test database with Flyway and pgvector. Set
-`CANDIDATE_TEST_DATABASE_URL` and `POSTGRES_PASSWORD`, then run `mvn test` with
-Java 21 or later. No test should call OpenRouter.
+```powershell
+mvn test
+```
+
+The suite includes controller and security tests, contract tests, PostgreSQL integration tests for CV persistence and V2 SQL/hybrid/verification, and offline enrichment tests. Model and Apify calls are mocked.

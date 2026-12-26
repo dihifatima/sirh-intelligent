@@ -1,0 +1,1706 @@
+{
+  "version": "1",
+  "rules_version": "1",
+  "residence": null,
+  "titles": [
+    {
+      "id": "title_0",
+      "normalized_text": "Stage PFE | Développement full stack Java / Spring Boot et React / Next.js",
+      "role_family": "full_stack",
+      "evidence_ref": {
+        "json_pointer": "/declared_titles/0",
+        "block_id": 2
+      },
+      "derived_signals": [
+        {
+          "signal": "full_stack",
+          "rule_id": "title.explicit_full_stack",
+          "assertion_level": "retrieval_signal_only",
+          "supporting_refs": [
+            {
+              "json_pointer": "/declared_titles/0",
+              "block_id": 2
+            }
+          ]
+        },
+        {
+          "signal": "backend_compatible",
+          "rule_id": "title.full_stack_implies_backend_signal",
+          "assertion_level": "retrieval_signal_only",
+          "supporting_refs": [
+            {
+              "json_pointer": "/declared_titles/0",
+              "block_id": 2
+            }
+          ]
+        },
+        {
+          "signal": "frontend_compatible",
+          "rule_id": "title.full_stack_implies_frontend_signal",
+          "assertion_level": "retrieval_signal_only",
+          "supporting_refs": [
+            {
+              "json_pointer": "/declared_titles/0",
+              "block_id": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "experiences": [
+    {
+      "id": "exp_s2",
+      "section_index": 2,
+      "relationship": "internship",
+      "contract_type": null,
+      "work_schedule": null,
+      "company_ref": {
+        "json_pointer": "/sections/2/experience/company",
+        "block_id": 13
+      },
+      "position_ref": {
+        "json_pointer": "/sections/2/experience/position",
+        "block_id": 13
+      },
+      "employment_type_ref": {
+        "json_pointer": "/sections/2/experience/employment_type_raw",
+        "block_id": 13
+      },
+      "work_city_key": null,
+      "work_city_display": null,
+      "work_city_ref": null,
+      "date_range": {
+        "status": "bounded",
+        "start": {
+          "state": "exact",
+          "value": "2026-07",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/2/experience/start_raw",
+            "block_id": 13
+          }
+        },
+        "end": {
+          "state": "exact",
+          "value": "2026-09",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/2/experience/end_raw",
+            "block_id": 13
+          }
+        },
+        "issue_codes": []
+      },
+      "skill_keys": [
+        "laravel",
+        "raw:laravel reverb",
+        "raw:react et postgresql"
+      ],
+      "skill_refs": [
+        {
+          "json_pointer": "/sections/2/experience/technologies/0",
+          "block_id": 14
+        },
+        {
+          "json_pointer": "/sections/2/experience/technologies/1",
+          "block_id": 14
+        }
+      ],
+      "responsibility_refs": [
+        {
+          "json_pointer": "/sections/2/experience/responsibilities/0",
+          "block_id": 14
+        },
+        {
+          "json_pointer": "/sections/2/experience/responsibilities/1",
+          "block_id": 14
+        }
+      ]
+    },
+    {
+      "id": "exp_s3",
+      "section_index": 3,
+      "relationship": "internship",
+      "contract_type": null,
+      "work_schedule": null,
+      "company_ref": {
+        "json_pointer": "/sections/3/experience/company",
+        "block_id": 15
+      },
+      "position_ref": {
+        "json_pointer": "/sections/3/experience/position",
+        "block_id": 15
+      },
+      "employment_type_ref": {
+        "json_pointer": "/sections/3/experience/employment_type_raw",
+        "block_id": 15
+      },
+      "work_city_key": null,
+      "work_city_display": null,
+      "work_city_ref": null,
+      "date_range": {
+        "status": "bounded",
+        "start": {
+          "state": "exact",
+          "value": "2026-07",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/3/experience/start_raw",
+            "block_id": 15
+          }
+        },
+        "end": {
+          "state": "exact",
+          "value": "2026-08",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/3/experience/end_raw",
+            "block_id": 15
+          }
+        },
+        "issue_codes": []
+      },
+      "skill_keys": [],
+      "skill_refs": [],
+      "responsibility_refs": [
+        {
+          "json_pointer": "/sections/3/experience/responsibilities/0",
+          "block_id": 16
+        },
+        {
+          "json_pointer": "/sections/3/experience/responsibilities/1",
+          "block_id": 16
+        },
+        {
+          "json_pointer": "/sections/3/experience/responsibilities/2",
+          "block_id": 16
+        }
+      ]
+    },
+    {
+      "id": "exp_s4",
+      "section_index": 4,
+      "relationship": "freelance",
+      "contract_type": null,
+      "work_schedule": null,
+      "company_ref": {
+        "json_pointer": "/sections/4/experience/company",
+        "block_id": 17
+      },
+      "position_ref": {
+        "json_pointer": "/sections/4/experience/position",
+        "block_id": 17
+      },
+      "employment_type_ref": {
+        "json_pointer": "/sections/4/experience/employment_type_raw",
+        "block_id": 17
+      },
+      "work_city_key": "marrakech",
+      "work_city_display": "Marrakech",
+      "work_city_ref": {
+        "json_pointer": "/sections/4/experience/work_city",
+        "block_id": 17
+      },
+      "date_range": {
+        "status": "bounded",
+        "start": {
+          "state": "exact",
+          "value": "2025-08",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/4/experience/start_raw",
+            "block_id": 17
+          }
+        },
+        "end": {
+          "state": "exact",
+          "value": "2025-09",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/4/experience/end_raw",
+            "block_id": 17
+          }
+        },
+        "issue_codes": []
+      },
+      "skill_keys": [
+        "flutter"
+      ],
+      "skill_refs": [
+        {
+          "json_pointer": "/sections/4/experience/technologies/0",
+          "block_id": 18
+        }
+      ],
+      "responsibility_refs": [
+        {
+          "json_pointer": "/sections/4/experience/responsibilities/0",
+          "block_id": 18
+        },
+        {
+          "json_pointer": "/sections/4/experience/responsibilities/1",
+          "block_id": 18
+        }
+      ]
+    },
+    {
+      "id": "exp_s5",
+      "section_index": 5,
+      "relationship": "internship",
+      "contract_type": null,
+      "work_schedule": null,
+      "company_ref": {
+        "json_pointer": "/sections/5/experience/company",
+        "block_id": 19
+      },
+      "position_ref": {
+        "json_pointer": "/sections/5/experience/position",
+        "block_id": 19
+      },
+      "employment_type_ref": {
+        "json_pointer": "/sections/5/experience/employment_type_raw",
+        "block_id": 19
+      },
+      "work_city_key": "marrakech",
+      "work_city_display": "Marrakech",
+      "work_city_ref": {
+        "json_pointer": "/sections/5/experience/work_city",
+        "block_id": 19
+      },
+      "date_range": {
+        "status": "bounded",
+        "start": {
+          "state": "exact",
+          "value": "2024-08",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/5/experience/start_raw",
+            "block_id": 19
+          }
+        },
+        "end": {
+          "state": "exact",
+          "value": "2024-10",
+          "precision": "month",
+          "evidence_ref": {
+            "json_pointer": "/sections/5/experience/end_raw",
+            "block_id": 19
+          }
+        },
+        "issue_codes": []
+      },
+      "skill_keys": [
+        "nuxtjs",
+        "vuejs"
+      ],
+      "skill_refs": [
+        {
+          "json_pointer": "/sections/5/experience/technologies/0",
+          "block_id": 20
+        }
+      ],
+      "responsibility_refs": [
+        {
+          "json_pointer": "/sections/5/experience/responsibilities/0",
+          "block_id": 20
+        },
+        {
+          "json_pointer": "/sections/5/experience/responsibilities/1",
+          "block_id": 20
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_s6",
+      "section_index": 6,
+      "category": "unknown",
+      "name_ref": {
+        "json_pointer": "/sections/6/project/name",
+        "block_id": 22
+      },
+      "project_type_ref": {
+        "json_pointer": "/sections/6/project/project_type_raw",
+        "block_id": 22
+      },
+      "date_range": {
+        "status": "incomplete",
+        "start": {
+          "state": "unknown",
+          "value": null,
+          "precision": null,
+          "evidence_ref": null
+        },
+        "end": {
+          "state": "unknown",
+          "value": null,
+          "precision": null,
+          "evidence_ref": null
+        },
+        "issue_codes": [
+          "missing_start_date",
+          "missing_end_date"
+        ]
+      },
+      "skill_keys": [
+        "java",
+        "nextjs",
+        "postgresql",
+        "spring_boot"
+      ],
+      "skill_refs": [
+        {
+          "json_pointer": "/sections/6/project/technologies/0",
+          "block_id": 22
+        }
+      ],
+      "activity_refs": [
+        {
+          "json_pointer": "/sections/6/project/activities/0",
+          "block_id": 23
+        },
+        {
+          "json_pointer": "/sections/6/project/activities/1",
+          "block_id": 23
+        }
+      ]
+    },
+    {
+      "id": "proj_s7",
+      "section_index": 7,
+      "category": "unknown",
+      "name_ref": {
+        "json_pointer": "/sections/7/project/name",
+        "block_id": 24
+      },
+      "project_type_ref": {
+        "json_pointer": "/sections/7/project/project_type_raw",
+        "block_id": 25
+      },
+      "date_range": {
+        "status": "incomplete",
+        "start": {
+          "state": "unknown",
+          "value": null,
+          "precision": null,
+          "evidence_ref": null
+        },
+        "end": {
+          "state": "unknown",
+          "value": null,
+          "precision": null,
+          "evidence_ref": null
+        },
+        "issue_codes": [
+          "missing_start_date",
+          "missing_end_date"
+        ]
+      },
+      "skill_keys": [
+        "nextjs",
+        "postgresql",
+        "react",
+        "supabase",
+        "typescript"
+      ],
+      "skill_refs": [
+        {
+          "json_pointer": "/sections/7/project/technologies/0",
+          "block_id": 24
+        }
+      ],
+      "activity_refs": [
+        {
+          "json_pointer": "/sections/7/project/activities/0",
+          "block_id": 25
+        },
+        {
+          "json_pointer": "/sections/7/project/activities/1",
+          "block_id": 25
+        }
+      ]
+    },
+    {
+      "id": "proj_s8",
+      "section_index": 8,
+      "category": "unknown",
+      "name_ref": {
+        "json_pointer": "/sections/8/project/name",
+        "block_id": 26
+      },
+      "project_type_ref": {
+        "json_pointer": "/sections/8/project/project_type_raw",
+        "block_id": 26
+      },
+      "date_range": {
+        "status": "incomplete",
+        "start": {
+          "state": "unknown",
+          "value": null,
+          "precision": null,
+          "evidence_ref": null
+        },
+        "end": {
+          "state": "unknown",
+          "value": null,
+          "precision": null,
+          "evidence_ref": null
+        },
+        "issue_codes": [
+          "missing_start_date",
+          "missing_end_date"
+        ]
+      },
+      "skill_keys": [
+        "llm",
+        "python",
+        "raw:docling",
+        "sqlite"
+      ],
+      "skill_refs": [
+        {
+          "json_pointer": "/sections/8/project/technologies/0",
+          "block_id": 26
+        }
+      ],
+      "activity_refs": [
+        {
+          "json_pointer": "/sections/8/project/activities/0",
+          "block_id": 27
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "canonical_key": "agile_scrum",
+      "display_name": "Agile/Scrum",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/4",
+            "block_id": 11
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "ci_cd",
+      "display_name": "CI/CD",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": true,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/4",
+            "block_id": 11
+          },
+          "needs_review": true,
+          "claim_flag": "aspirational_or_learning"
+        }
+      ]
+    },
+    {
+      "canonical_key": "css3",
+      "display_name": "CSS3",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/2",
+            "block_id": 9
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "docker",
+      "display_name": "Docker",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/4",
+            "block_id": 11
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "flutter",
+      "display_name": "Flutter",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "freelance"
+      ],
+      "activity_ids": [
+        "exp_s4"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/2",
+            "block_id": 9
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "freelance",
+          "activity_id": "exp_s4",
+          "evidence_ref": {
+            "json_pointer": "/sections/4/experience/technologies/0",
+            "block_id": 18
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "git",
+      "display_name": "Git",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/4",
+            "block_id": 11
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "github_actions",
+      "display_name": "GitHub Actions",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/4",
+            "block_id": 11
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "html5",
+      "display_name": "HTML5",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/2",
+            "block_id": 9
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "java",
+      "display_name": "Java",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s6"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/0/declared_skills/0",
+            "block_id": 5
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/0",
+            "block_id": 7
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s6",
+          "evidence_ref": {
+            "json_pointer": "/sections/6/project/technologies/0",
+            "block_id": 22
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "javascript",
+      "display_name": "JavaScript",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/0",
+            "block_id": 7
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "kafka",
+      "display_name": "Apache Kafka",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/1",
+            "block_id": 8
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "laravel",
+      "display_name": "Laravel",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "internship"
+      ],
+      "activity_ids": [
+        "exp_s2"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/1",
+            "block_id": 8
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "internship",
+          "activity_id": "exp_s2",
+          "evidence_ref": {
+            "json_pointer": "/sections/2/experience/technologies/0",
+            "block_id": 14
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "llm",
+      "display_name": "LLM",
+      "known_alias": true,
+      "declared": false,
+      "contexts": [
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s8"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "project",
+          "activity_id": "proj_s8",
+          "evidence_ref": {
+            "json_pointer": "/sections/8/project/technologies/0",
+            "block_id": 26
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "mongodb",
+      "display_name": "MongoDB",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/3",
+            "block_id": 10
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "nextjs",
+      "display_name": "Next.js",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s6",
+        "proj_s7"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/2",
+            "block_id": 9
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s6",
+          "evidence_ref": {
+            "json_pointer": "/sections/6/project/technologies/0",
+            "block_id": 22
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s7",
+          "evidence_ref": {
+            "json_pointer": "/sections/7/project/technologies/0",
+            "block_id": 24
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "nodejs",
+      "display_name": "Node.js",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/1",
+            "block_id": 8
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "nuxtjs",
+      "display_name": "Nuxt.js",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "internship"
+      ],
+      "activity_ids": [
+        "exp_s5"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/2",
+            "block_id": 9
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "internship",
+          "activity_id": "exp_s5",
+          "evidence_ref": {
+            "json_pointer": "/sections/5/experience/technologies/0",
+            "block_id": 20
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "postgresql",
+      "display_name": "PostgreSQL",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s6",
+        "proj_s7"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/3",
+            "block_id": 10
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s6",
+          "evidence_ref": {
+            "json_pointer": "/sections/6/project/technologies/0",
+            "block_id": 22
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s7",
+          "evidence_ref": {
+            "json_pointer": "/sections/7/project/technologies/0",
+            "block_id": 24
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "python",
+      "display_name": "Python",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s8"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/0",
+            "block_id": 7
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s8",
+          "evidence_ref": {
+            "json_pointer": "/sections/8/project/technologies/0",
+            "block_id": 26
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "raw:docling",
+      "display_name": "Docling",
+      "known_alias": false,
+      "declared": false,
+      "contexts": [
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s8"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "project",
+          "activity_id": "proj_s8",
+          "evidence_ref": {
+            "json_pointer": "/sections/8/project/technologies/0",
+            "block_id": 26
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "raw:gestion des rôles (rbac)",
+      "display_name": "gestion des rôles (RBAC)",
+      "known_alias": false,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/1",
+            "block_id": 8
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "raw:laravel reverb",
+      "display_name": "Laravel Reverb",
+      "known_alias": false,
+      "declared": false,
+      "contexts": [
+        "internship"
+      ],
+      "activity_ids": [
+        "exp_s2"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "internship",
+          "activity_id": "exp_s2",
+          "evidence_ref": {
+            "json_pointer": "/sections/2/experience/technologies/1",
+            "block_id": 14
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "raw:next.js et postgresql",
+      "display_name": "Next.js et PostgreSQL",
+      "known_alias": false,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/0/declared_skills/0",
+            "block_id": 5
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "raw:react et postgresql",
+      "display_name": "React et PostgreSQL",
+      "known_alias": false,
+      "declared": false,
+      "contexts": [
+        "internship"
+      ],
+      "activity_ids": [
+        "exp_s2"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "internship",
+          "activity_id": "exp_s2",
+          "evidence_ref": {
+            "json_pointer": "/sections/2/experience/technologies/0",
+            "block_id": 14
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "raw:tests fonctionnels et sécurité",
+      "display_name": "tests fonctionnels et sécurité",
+      "known_alias": false,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/4",
+            "block_id": 11
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "react",
+      "display_name": "React",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s7"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/0/declared_skills/0",
+            "block_id": 5
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/2",
+            "block_id": 9
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s7",
+          "evidence_ref": {
+            "json_pointer": "/sections/7/project/technologies/0",
+            "block_id": 24
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "redis",
+      "display_name": "Redis",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/3",
+            "block_id": 10
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "rest_api",
+      "display_name": "REST API",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/1",
+            "block_id": 8
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "spring_boot",
+      "display_name": "Spring Boot",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s6"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/0/declared_skills/0",
+            "block_id": 5
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/1",
+            "block_id": 8
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s6",
+          "evidence_ref": {
+            "json_pointer": "/sections/6/project/technologies/0",
+            "block_id": 22
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "sql",
+      "display_name": "SQL",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/0",
+            "block_id": 7
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "sql_server",
+      "display_name": "SQL Server",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/3",
+            "block_id": 10
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "sqlite",
+      "display_name": "SQLite",
+      "known_alias": true,
+      "declared": false,
+      "contexts": [
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s8"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "project",
+          "activity_id": "proj_s8",
+          "evidence_ref": {
+            "json_pointer": "/sections/8/project/technologies/0",
+            "block_id": 26
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "supabase",
+      "display_name": "Supabase",
+      "known_alias": true,
+      "declared": false,
+      "contexts": [
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s7"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "project",
+          "activity_id": "proj_s7",
+          "evidence_ref": {
+            "json_pointer": "/sections/7/project/technologies/0",
+            "block_id": 24
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "typescript",
+      "display_name": "TypeScript",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "project"
+      ],
+      "activity_ids": [
+        "proj_s7"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/0",
+            "block_id": 7
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "project",
+          "activity_id": "proj_s7",
+          "evidence_ref": {
+            "json_pointer": "/sections/7/project/technologies/0",
+            "block_id": 24
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "vuejs",
+      "display_name": "Vue.js",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill",
+        "internship"
+      ],
+      "activity_ids": [
+        "exp_s5"
+      ],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/2",
+            "block_id": 9
+          },
+          "needs_review": false,
+          "claim_flag": null
+        },
+        {
+          "context": "internship",
+          "activity_id": "exp_s5",
+          "evidence_ref": {
+            "json_pointer": "/sections/5/experience/technologies/0",
+            "block_id": 20
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    },
+    {
+      "canonical_key": "websocket",
+      "display_name": "WebSocket",
+      "known_alias": true,
+      "declared": true,
+      "contexts": [
+        "declared_skill"
+      ],
+      "activity_ids": [],
+      "needs_review": false,
+      "occurrences": [
+        {
+          "context": "declared_skill",
+          "activity_id": null,
+          "evidence_ref": {
+            "json_pointer": "/sections/1/declared_skills/1",
+            "block_id": 8
+          },
+          "needs_review": false,
+          "claim_flag": null
+        }
+      ]
+    }
+  ],
+  "languages": [
+    {
+      "code": "ar",
+      "display_name": "Arabe",
+      "known_code": true,
+      "cefr_levels": [],
+      "descriptive_levels": [
+        "natif"
+      ],
+      "has_conflict": false,
+      "occurrences": [
+        {
+          "id": "lang_s12_2",
+          "cefr_level": null,
+          "descriptive_level": "natif",
+          "name_ref": {
+            "json_pointer": "/sections/12/languages/2/name",
+            "block_id": 32
+          },
+          "level_ref": {
+            "json_pointer": "/sections/12/languages/2/level_raw",
+            "block_id": 32
+          }
+        }
+      ]
+    },
+    {
+      "code": "en",
+      "display_name": "Anglais",
+      "known_code": true,
+      "cefr_levels": [],
+      "descriptive_levels": [
+        "professionnel"
+      ],
+      "has_conflict": false,
+      "occurrences": [
+        {
+          "id": "lang_s12_1",
+          "cefr_level": null,
+          "descriptive_level": "professionnel",
+          "name_ref": {
+            "json_pointer": "/sections/12/languages/1/name",
+            "block_id": 32
+          },
+          "level_ref": {
+            "json_pointer": "/sections/12/languages/1/level_raw",
+            "block_id": 32
+          }
+        }
+      ]
+    },
+    {
+      "code": "fr",
+      "display_name": "Français",
+      "known_code": true,
+      "cefr_levels": [],
+      "descriptive_levels": [
+        "courant"
+      ],
+      "has_conflict": false,
+      "occurrences": [
+        {
+          "id": "lang_s12_0",
+          "cefr_level": null,
+          "descriptive_level": "courant",
+          "name_ref": {
+            "json_pointer": "/sections/12/languages/0/name",
+            "block_id": 32
+          },
+          "level_ref": {
+            "json_pointer": "/sections/12/languages/0/level_raw",
+            "block_id": 32
+          }
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "edu_s10_0",
+      "section_index": 10,
+      "qualification_label": "Diplôme d'ingénieur",
+      "qualification_ref": {
+        "json_pointer": "/sections/10/education/0/qualification",
+        "block_id": 30
+      },
+      "institution_ref": {
+        "json_pointer": "/sections/10/education/0/institution",
+        "block_id": 30
+      },
+      "dates_ref": {
+        "json_pointer": "/sections/10/education/0/dates_raw",
+        "block_id": 30
+      }
+    },
+    {
+      "id": "edu_s10_1",
+      "section_index": 10,
+      "qualification_label": "Technicien Spécialisé",
+      "qualification_ref": {
+        "json_pointer": "/sections/10/education/1/qualification",
+        "block_id": 30
+      },
+      "institution_ref": {
+        "json_pointer": "/sections/10/education/1/institution",
+        "block_id": 30
+      },
+      "dates_ref": {
+        "json_pointer": "/sections/10/education/1/dates_raw",
+        "block_id": 30
+      }
+    }
+  ],
+  "certifications": [
+    {
+      "id": "cert_s11_0",
+      "section_index": 11,
+      "label": "AZ-400 Certification Preparation",
+      "name_ref": {
+        "json_pointer": "/sections/11/certifications/0/name",
+        "block_id": 32
+      },
+      "issuer_ref": {
+        "json_pointer": "/sections/11/certifications/0/issuer",
+        "block_id": 32
+      },
+      "date_ref": {
+        "json_pointer": "/sections/11/certifications/0/date_raw",
+        "block_id": 32
+      }
+    },
+    {
+      "id": "cert_s11_1",
+      "section_index": 11,
+      "label": "Agile Project Management",
+      "name_ref": {
+        "json_pointer": "/sections/11/certifications/1/name",
+        "block_id": 32
+      },
+      "issuer_ref": {
+        "json_pointer": "/sections/11/certifications/1/issuer",
+        "block_id": 32
+      },
+      "date_ref": {
+        "json_pointer": "/sections/11/certifications/1/date_raw",
+        "block_id": 32
+      }
+    },
+    {
+      "id": "cert_s11_2",
+      "section_index": 11,
+      "label": "Software Design & Project Management",
+      "name_ref": {
+        "json_pointer": "/sections/11/certifications/2/name",
+        "block_id": 32
+      },
+      "issuer_ref": {
+        "json_pointer": "/sections/11/certifications/2/issuer",
+        "block_id": 32
+      },
+      "date_ref": {
+        "json_pointer": "/sections/11/certifications/2/date_raw",
+        "block_id": 32
+      }
+    },
+    {
+      "id": "cert_s11_3",
+      "section_index": 11,
+      "label": "Introduction to Cloud Computing",
+      "name_ref": {
+        "json_pointer": "/sections/11/certifications/3/name",
+        "block_id": 32
+      },
+      "issuer_ref": {
+        "json_pointer": "/sections/11/certifications/3/issuer",
+        "block_id": 32
+      },
+      "date_ref": {
+        "json_pointer": "/sections/11/certifications/3/date_raw",
+        "block_id": 32
+      }
+    }
+  ],
+  "issues": [
+    {
+      "code": "aspirational_skill_claim",
+      "record_id": null,
+      "evidence_ref": {
+        "json_pointer": "/sections/1/declared_skills/4",
+        "block_id": 11
+      }
+    }
+  ]
+}

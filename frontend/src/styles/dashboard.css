@@ -570,3 +570,202 @@
   font-size: 11px;
   color: var(--muted);
 }
+
+/* Clean Editorial Dashboard (/app in API mode) */
+.v2-dashboard {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 6px 0 48px;
+  display: grid;
+  gap: 22px;
+}
+.v2-dashboard-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.v2-dashboard-header h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.v2-dashboard-header p {
+  margin: 6px 0 0;
+  max-width: 64ch;
+  color: #4f6780;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.v2-dashboard-surface {
+  padding: 22px 24px;
+  border: 1px solid #dde6f0;
+  border-radius: 14px;
+  background: #fff;
+}
+.v2-dashboard-surface-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.v2-dashboard-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v2-dashboard-title-group h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 700;
+}
+.v2-dashboard-title-group svg {
+  color: #3b6998;
+}
+.v2-dashboard-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #46607a;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.v2-dashboard-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1f5a96;
+  font-size: 13px;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.v2-dashboard-all-link:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+.v2-dash-profile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid #edf2f7;
+}
+.v2-dash-profile-row {
+  border-bottom: 1px solid #edf2f7;
+}
+.v2-dash-profile-row:last-child {
+  border-bottom: 0;
+}
+.v2-dash-profile-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 8px;
+  margin: 0 -8px;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+.v2-dash-profile-link:hover {
+  background: #f6f9fd;
+}
+.v2-dash-profile-link .avatar-sm {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.v2-dash-profile-info {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.v2-dash-profile-info strong {
+  color: var(--navy);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.v2-dash-profile-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #52687f;
+  font-size: 13px;
+}
+.v2-dash-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1f5a96;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.v2-dash-profile-link:hover .v2-dash-open {
+  color: var(--blue);
+}
+
+.v2-dash-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid #ecc6c6;
+  border-radius: 10px;
+  background: #fff7f7;
+  color: #8f2424;
+  font-size: 13.5px;
+}
+.v2-dash-error p {
+  margin: 0;
+}
+
+.v2-dash-skeleton-list {
+  border-top: 1px solid #edf2f7;
+}
+.v2-dash-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid #edf2f7;
+}
+.v2-dash-skeleton-row:last-child {
+  border-bottom: 0;
+}
+.v2-dash-skel-avatar { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+.v2-dash-skel-text { flex: 1; display: grid; gap: 7px; }
+.v2-dash-skel-name { width: 170px; max-width: 60%; height: 15px; }
+.v2-dash-skel-meta { width: 120px; max-width: 45%; height: 12px; }
+.v2-dash-skel-action { width: 64px; height: 15px; }
+
+@media (max-width: 600px) {
+  .v2-dashboard-header {
+    align-items: flex-start;
+  }
+  .v2-dashboard-surface {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-dash-profile-link {
+    transition: none;
+  }
+}

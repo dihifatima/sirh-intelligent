@@ -1,0 +1,204 @@
+[
+  {
+    "section": "skills",
+    "text": "COMPÉTENCES TECHNIQUES\nLangages : Java, TypeScript, JavaScript, SQL, Python\nBackend : Spring Boot, Node.js, Laravel, API REST, WebSocket, gestion des rôles (RBAC), Apache Kafka\nFrontend et mobile : React, Next.js, Vue.js / Nuxt.js, Flutter, HTML5 / CSS3\nBases de données : PostgreSQL, SQL Server, MongoDB, Redis\nDevOps et qualité : Git, GitHub Actions, Docker, CI/CD (formation), tests fonctionnels et sécurité, Agile/Scrum",
+    "page_refs": [
+      {
+        "block_id": 6,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/5"
+      },
+      {
+        "block_id": 7,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/6"
+      },
+      {
+        "block_id": 8,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/7"
+      },
+      {
+        "block_id": 9,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/8"
+      },
+      {
+        "block_id": 10,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/9"
+      },
+      {
+        "block_id": 11,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/10"
+      }
+    ]
+  },
+  {
+    "section": "experience",
+    "text": "EXPÉRIENCES PROFESSIONNELLES\nStagiaire en développement full stack | OneTag | Juil. - sept. 2026, à distance\nDéveloppement en binôme d'un POS de restauration avec Laravel, React et PostgreSQL : accès NFC/QR, droits par rôle et synchronisation des commandes entre salle et cuisine via Laravel Reverb.",
+    "page_refs": [
+      {
+        "block_id": 12,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/11"
+      },
+      {
+        "block_id": 13,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/12"
+      },
+      {
+        "block_id": 14,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/13"
+      }
+    ]
+  },
+  {
+    "section": "experience",
+    "text": "Stage en développement web et QA | Faculté des Sciences Semlalia | Juil. - août 2026\nTests fonctionnels et de sécurité d'AI-LAB (EduAI Nexus), documentation des anomalies et validation des correctifs. Refonte de la page d'accueil et amélioration de l'ergonomie.",
+    "page_refs": [
+      {
+        "block_id": 15,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/14"
+      },
+      {
+        "block_id": 16,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/15"
+      }
+    ]
+  },
+  {
+    "section": "experience",
+    "text": "Développeur mobile Flutter freelance | Safe Apps | Août - sept. 2025, Marrakech\nIntégration d'au moins 5 fonctionnalités Flutter connectées aux API et réduction de 30 % du temps de rendu.",
+    "page_refs": [
+      {
+        "block_id": 17,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/16"
+      },
+      {
+        "block_id": 18,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/17"
+      }
+    ]
+  },
+  {
+    "section": "experience",
+    "text": "Stagiaire en génie logiciel | Safe Apps | Août - oct. 2024, Marrakech\nMise en production d'un tableau de bord Vue.js / Nuxt.js avec 12 KPI et intégration de 6 interfaces responsives.",
+    "page_refs": [
+      {
+        "block_id": 19,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/18"
+      },
+      {
+        "block_id": 20,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/19"
+      }
+    ]
+  },
+  {
+    "section": "project",
+    "text": "PROJETS SÉLECTIONNÉS\nMa7ta, plateforme de gare routière | Java, Spring Boot, PostgreSQL, Next.js\nCoordination d'une équipe étudiante et conception du backend pour le transport interurbain. API REST, modélisation des données, traitements asynchrones et notifications en temps réel.",
+    "page_refs": [
+      {
+        "block_id": 21,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/20"
+      },
+      {
+        "block_id": 22,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/21"
+      },
+      {
+        "block_id": 23,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/22"
+      }
+    ]
+  },
+  {
+    "section": "project",
+    "text": "QartaMenu (qartamenu.com) | Next.js, React, TypeScript, PostgreSQL / Supabase\nMise en ligne d'un SaaS de menus QR pour restaurants : authentification, administration des menus et commandes via WhatsApp.",
+    "page_refs": [
+      {
+        "block_id": 24,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/23"
+      },
+      {
+        "block_id": 25,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/24"
+      }
+    ]
+  },
+  {
+    "section": "project",
+    "text": "SIRH intelligent, module de recrutement (en cours) | Python, Docling, LLM, SQLite\nExtraction de CV PDF, recherche sémantique et vérification des critères avec extraits justificatifs.",
+    "page_refs": [
+      {
+        "block_id": 26,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/25"
+      },
+      {
+        "block_id": 27,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/26"
+      }
+    ]
+  }
+]

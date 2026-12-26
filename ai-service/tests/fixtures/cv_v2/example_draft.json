@@ -1,0 +1,195 @@
+{
+  "name": {
+    "text": "Salma Exemple",
+    "block_id": 1
+  },
+  "email": {
+    "text": "salma@example.invalid",
+    "block_id": 3
+  },
+  "phone": null,
+  "residence_city": {
+    "text": "Marrakech",
+    "block_id": 2
+  },
+  "residence_country": {
+    "text": "Maroc",
+    "block_id": 2
+  },
+  "declared_titles": [
+    {
+      "text": "Développeuse Full Stack",
+      "block_id": 2
+    }
+  ],
+  "identity_block_ids": [1, 2, 3],
+  "sections": [
+    {
+      "kind": "experience",
+      "block_ids": [4, 5, 6],
+      "experience": {
+        "company": {
+          "text": "ABC",
+          "block_id": 4
+        },
+        "position": {
+          "text": "Développeuse Java",
+          "block_id": 4
+        },
+        "employment_type_raw": {
+          "text": "Stage",
+          "block_id": 4
+        },
+        "work_city": {
+          "text": "Casablanca",
+          "block_id": 4
+        },
+        "start_raw": {
+          "text": "Juin 2025",
+          "block_id": 5
+        },
+        "end_raw": {
+          "text": "Septembre 2025",
+          "block_id": 5
+        },
+        "technologies": [
+          {
+            "text": "Java",
+            "block_id": 4
+          },
+          {
+            "text": "Spring Boot",
+            "block_id": 6
+          },
+          {
+            "text": "PostgreSQL",
+            "block_id": 6
+          }
+        ],
+        "responsibilities": [
+          {
+            "text": "Développement d'une API REST avec Spring Boot et PostgreSQL.",
+            "block_id": 6
+          }
+        ]
+      },
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "project",
+      "block_ids": [7, 8],
+      "experience": null,
+      "project": {
+        "name": {
+          "text": "Gestion de stock",
+          "block_id": 7
+        },
+        "project_type_raw": {
+          "text": "Projet académique",
+          "block_id": 7
+        },
+        "start_raw": null,
+        "end_raw": null,
+        "technologies": [
+          {
+            "text": "React",
+            "block_id": 8
+          },
+          {
+            "text": "Java",
+            "block_id": 8
+          }
+        ],
+        "activities": [
+          {
+            "text": "Création d'une interface React et d'une API Java.",
+            "block_id": 8
+          }
+        ]
+      },
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "skills",
+      "block_ids": [9],
+      "experience": null,
+      "project": null,
+      "declared_skills": [
+        {
+          "text": "Java",
+          "block_id": 9
+        },
+        {
+          "text": "Docker",
+          "block_id": 9
+        }
+      ],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "languages",
+      "block_ids": [10],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [
+        {
+          "name": {
+            "text": "Français",
+            "block_id": 10
+          },
+          "level_raw": {
+            "text": "Courant",
+            "block_id": 10
+          }
+        },
+        {
+          "name": {
+            "text": "Anglais",
+            "block_id": 10
+          },
+          "level_raw": {
+            "text": "B2",
+            "block_id": 10
+          }
+        }
+      ],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "education",
+      "block_ids": [11],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [
+        {
+          "qualification": {
+            "text": "Diplôme en informatique",
+            "block_id": 11
+          },
+          "institution": {
+            "text": "École Exemple, Rabat",
+            "block_id": 11
+          },
+          "dates_raw": {
+            "text": "2025",
+            "block_id": 11
+          }
+        }
+      ],
+      "certifications": []
+    }
+  ]
+}

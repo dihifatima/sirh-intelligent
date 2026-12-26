@@ -1,0 +1,378 @@
+[
+  {
+    "id": 1,
+    "text": "PROFIL",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/0"
+  },
+  {
+    "id": 2,
+    "text": "OTHMANE ALAMI MERROUNI",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/1"
+  },
+  {
+    "id": 3,
+    "text": "+212 6 00 93 0398 othmane.alami2211@gmail.com",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/2"
+  },
+  {
+    "id": 4,
+    "text": "ÉLÈVE INGÉNIEUR EN INFORMATIQUE - 5ᵉ ANNÉE DÉVELOPPEMENT LOGICIEL · FULL STACK · IA",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/3"
+  },
+  {
+    "id": 5,
+    "text": "RECHERCHE DE STAGE PFE - 2026-2027",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/4"
+  },
+  {
+    "id": 6,
+    "text": "Élève ingénieur en 5ᵉ année à l'EMSI Marrakech (IIR, Développement et Systèmes d'Information), avec une expérience chez HPS en développement Python, intégration d'API et IA générative. Je recherche un stage PFE en développement logiciel, Full Stack ou intelligence artificielle.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/5"
+  },
+  {
+    "id": 7,
+    "text": "EXPÉRIENCE PROFESSIONNELLE",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/6"
+  },
+  {
+    "id": 8,
+    "text": "HPS - Casablanca | Juin - août 2026 | Département Product",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/7"
+  },
+  {
+    "id": 9,
+    "text": "Stagiaire en développement logiciel et intelligence artificielle - Agentic AI Assistant for HPS Sandbox Connect'API",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/8"
+  },
+  {
+    "id": 10,
+    "text": "Conception en équipe d'un assistant IA agentique facilitant la découverte et l'exploitation des API HPS Sandbox Connect'API.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/9"
+  },
+  {
+    "id": 11,
+    "text": "Développement d'un pipeline Python traitant 52 fichiers OpenAPI/YAML (49 opérations), avec extraction et structuration des données dans SQLite.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/10"
+  },
+  {
+    "id": 12,
+    "text": "Implémentation d'une recherche hybride BM25 + embeddings et intégration d'un service REST/MCP exposant 14 outils.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/11"
+  },
+  {
+    "id": 13,
+    "text": "Intégration d'un agent LLM avec RAG et tool calling (Mistral AI, Groq) ; 41 tests validés sur la couche agentique (Layer 3).",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/12"
+  },
+  {
+    "id": 14,
+    "text": "FORMATION",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/13"
+  },
+  {
+    "id": 15,
+    "text": "Cycle ingénieur - Ingénierie Informatique et Réseaux (IIR) | 5ᵉ année · 2026-2027",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/14"
+  },
+  {
+    "id": 16,
+    "text": "École Marocaine des Sciences de l'Ingénieur (EMSI), Marrakech - Option Développement et Systèmes d'Information",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/15"
+  },
+  {
+    "id": 17,
+    "text": "Licence en informatique - Faculté Polydisciplinaire de Béni Mellal",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/16"
+  },
+  {
+    "id": 18,
+    "text": "Classes préparatoires intégrées - ENSA Béni Mellal",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/17"
+  },
+  {
+    "id": 19,
+    "text": "Baccalauréat sciences expérimentales - mention Très bien",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/18"
+  },
+  {
+    "id": 20,
+    "text": "PROJETS ACADÉMIQUES",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/19"
+  },
+  {
+    "id": 21,
+    "text": "Application de pointage par reconnaissance faciale",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/20"
+  },
+  {
+    "id": 22,
+    "text": "Conception d'une application de pointage fondée sur la reconnaissance faciale.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/21"
+  },
+  {
+    "id": 23,
+    "text": "Détection et identification des employés via encodage facial avec Python.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/22"
+  },
+  {
+    "id": 24,
+    "text": "Stockage des données et gestion des présences dans MySQL.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/23"
+  },
+  {
+    "id": 25,
+    "text": "Technologies : Django · Python · face_recognition · MySQL",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/24"
+  },
+  {
+    "id": 26,
+    "text": "Ma7ta.ma - Plateforme de gestion des gares routières",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/25"
+  },
+  {
+    "id": 27,
+    "text": "Développement d'une plateforme de gestion des voyages et réservations.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/26"
+  },
+  {
+    "id": 28,
+    "text": "Module voyageur : recherche de trajets, sièges, réservation et paiement.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/27"
+  },
+  {
+    "id": 29,
+    "text": "Module chauffeur : manifeste, QR code et suivi du trajet.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/28"
+  },
+  {
+    "id": 30,
+    "text": "API REST sécurisées par authentification JWT et gestion des rôles.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/29"
+  },
+  {
+    "id": 31,
+    "text": "Technologies : Spring Boot · Next.js · TypeScript · PostgreSQL · Docker · GitHub · Postman",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/30"
+  },
+  {
+    "id": 32,
+    "text": "CERTIFICATIONS",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/31"
+  },
+  {
+    "id": 33,
+    "text": "COMPÉTENCES TECHNIQUES",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/32"
+  },
+  {
+    "id": 34,
+    "text": "Développement : Python, Java, JavaScript, TypeScript, PHP, HTML, CSS, SQL, PL/SQL.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/33"
+  },
+  {
+    "id": 35,
+    "text": "Web & frameworks : Spring Boot, React.js, Next.js, Django, JEE, JSP/Servlets, Spring Security, Spring Data JPA, Hibernate, Bootstrap, Tailwind CSS.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/34"
+  },
+  {
+    "id": 36,
+    "text": "Intelligence artificielle : LLM, RAG, agents IA, MCP, embeddings, BM25, recherche hybride, tool calling, face_recognition.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/35"
+  },
+  {
+    "id": 37,
+    "text": "API & bases de données : REST API, OpenAPI, YAML, JSON Schema ; SQLite, MySQL, PostgreSQL, Oracle SQL.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/36"
+  },
+  {
+    "id": 38,
+    "text": "Outils : Git, GitHub, Docker Desktop, Postman, Maven, VS Code, Eclipse, IntelliJ IDEA, pgAdmin, SonarQube.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/37"
+  },
+  {
+    "id": 39,
+    "text": "LANGUES",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/38"
+  },
+  {
+    "id": 40,
+    "text": "Français : bilingue Anglais : courant",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/39"
+  },
+  {
+    "id": 41,
+    "text": "Introduction to Big Data",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/40"
+  },
+  {
+    "id": 42,
+    "text": "UC San Diego · Coursera · 03/2026",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/41"
+  },
+  {
+    "id": 43,
+    "text": "Introduction to Machine Learning",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/42"
+  },
+  {
+    "id": 44,
+    "text": "Introduction to Cloud Computing",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/44"
+  },
+  {
+    "id": 45,
+    "text": "Duke University · Coursera · 11/2025",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/43"
+  },
+  {
+    "id": 46,
+    "text": "IBM · Coursera · 11/2025",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/45"
+  },
+  {
+    "id": 47,
+    "text": "Introduction to NoSQL Databases IBM · Coursera · 11/2025",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/46"
+  }
+]

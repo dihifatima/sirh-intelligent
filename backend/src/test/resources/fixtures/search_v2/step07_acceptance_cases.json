@@ -1,0 +1,692 @@
+{
+  "purpose": "Translate to executable Step 07 tests. F cases operate on source order after eligibility. Deduplicate by first occurrence before applying source depth. Use one-based ranks and ascending numeric candidate ID on score ties. H cases test orchestration and integration. These are expected results, not actual test runs.",
+  "absoluteTolerance": 1e-12,
+  "fusionExamples": [
+    {
+      "id": "F01_worked",
+      "sqlOrderedIds": [
+        101,
+        102,
+        103
+      ],
+      "semanticOrderedIds": [
+        103,
+        104,
+        101
+      ],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 101,
+          "sqlRank": 1,
+          "semanticRank": 3,
+          "rrf": 0.032266458495966696,
+          "position": 1
+        },
+        {
+          "candidateId": 103,
+          "sqlRank": 3,
+          "semanticRank": 1,
+          "rrf": 0.032266458495966696,
+          "position": 2
+        },
+        {
+          "candidateId": 102,
+          "sqlRank": 2,
+          "semanticRank": null,
+          "rrf": 0.016129032258064516,
+          "position": 3
+        },
+        {
+          "candidateId": 104,
+          "sqlRank": null,
+          "semanticRank": 2,
+          "rrf": 0.016129032258064516,
+          "position": 4
+        }
+      ]
+    },
+    {
+      "id": "F02_disjoint",
+      "sqlOrderedIds": [
+        20,
+        40
+      ],
+      "semanticOrderedIds": [
+        10,
+        30
+      ],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 10,
+          "sqlRank": null,
+          "semanticRank": 1,
+          "rrf": 0.01639344262295082,
+          "position": 1
+        },
+        {
+          "candidateId": 20,
+          "sqlRank": 1,
+          "semanticRank": null,
+          "rrf": 0.01639344262295082,
+          "position": 2
+        },
+        {
+          "candidateId": 30,
+          "sqlRank": null,
+          "semanticRank": 2,
+          "rrf": 0.016129032258064516,
+          "position": 3
+        },
+        {
+          "candidateId": 40,
+          "sqlRank": 2,
+          "semanticRank": null,
+          "rrf": 0.016129032258064516,
+          "position": 4
+        }
+      ]
+    },
+    {
+      "id": "F03_same",
+      "sqlOrderedIds": [
+        8,
+        9,
+        7
+      ],
+      "semanticOrderedIds": [
+        8,
+        9,
+        7
+      ],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 8,
+          "sqlRank": 1,
+          "semanticRank": 1,
+          "rrf": 0.03278688524590164,
+          "position": 1
+        },
+        {
+          "candidateId": 9,
+          "sqlRank": 2,
+          "semanticRank": 2,
+          "rrf": 0.03225806451612903,
+          "position": 2
+        },
+        {
+          "candidateId": 7,
+          "sqlRank": 3,
+          "semanticRank": 3,
+          "rrf": 0.031746031746031744,
+          "position": 3
+        }
+      ]
+    },
+    {
+      "id": "F04_sql_only",
+      "sqlOrderedIds": [
+        3,
+        1
+      ],
+      "semanticOrderedIds": [],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 3,
+          "sqlRank": 1,
+          "semanticRank": null,
+          "rrf": 0.01639344262295082,
+          "position": 1
+        },
+        {
+          "candidateId": 1,
+          "sqlRank": 2,
+          "semanticRank": null,
+          "rrf": 0.016129032258064516,
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "F05_semantic_only",
+      "sqlOrderedIds": [],
+      "semanticOrderedIds": [
+        7,
+        5
+      ],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 7,
+          "sqlRank": null,
+          "semanticRank": 1,
+          "rrf": 0.01639344262295082,
+          "position": 1
+        },
+        {
+          "candidateId": 5,
+          "sqlRank": null,
+          "semanticRank": 2,
+          "rrf": 0.016129032258064516,
+          "position": 2
+        }
+      ]
+    },
+    {
+      "id": "F06_empty",
+      "sqlOrderedIds": [],
+      "semanticOrderedIds": [],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": []
+    },
+    {
+      "id": "F07_duplicates",
+      "sqlOrderedIds": [
+        8,
+        8,
+        9,
+        9,
+        10
+      ],
+      "semanticOrderedIds": [
+        9,
+        9,
+        8,
+        11,
+        11
+      ],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 8,
+          "sqlRank": 1,
+          "semanticRank": 2,
+          "rrf": 0.03252247488101533,
+          "position": 1
+        },
+        {
+          "candidateId": 9,
+          "sqlRank": 2,
+          "semanticRank": 1,
+          "rrf": 0.03252247488101533,
+          "position": 2
+        },
+        {
+          "candidateId": 10,
+          "sqlRank": 3,
+          "semanticRank": null,
+          "rrf": 0.015873015873015872,
+          "position": 3
+        },
+        {
+          "candidateId": 11,
+          "sqlRank": null,
+          "semanticRank": 3,
+          "rrf": 0.015873015873015872,
+          "position": 4
+        }
+      ]
+    },
+    {
+      "id": "F08_source_windows",
+      "sqlOrderedIds": [
+        4,
+        4,
+        5,
+        7
+      ],
+      "semanticOrderedIds": [
+        7,
+        5,
+        8
+      ],
+      "k": 60,
+      "sqlWindow": 2,
+      "semanticWindow": 2,
+      "expected": [
+        {
+          "candidateId": 5,
+          "sqlRank": 2,
+          "semanticRank": 2,
+          "rrf": 0.03225806451612903,
+          "position": 1
+        },
+        {
+          "candidateId": 4,
+          "sqlRank": 1,
+          "semanticRank": null,
+          "rrf": 0.01639344262295082,
+          "position": 2
+        },
+        {
+          "candidateId": 7,
+          "sqlRank": null,
+          "semanticRank": 1,
+          "rrf": 0.01639344262295082,
+          "position": 3
+        }
+      ]
+    },
+    {
+      "id": "F09_alternate_k",
+      "sqlOrderedIds": [
+        5,
+        2,
+        7
+      ],
+      "semanticOrderedIds": [
+        7,
+        8,
+        5
+      ],
+      "k": 10,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 5,
+          "sqlRank": 1,
+          "semanticRank": 3,
+          "rrf": 0.16783216783216784,
+          "position": 1
+        },
+        {
+          "candidateId": 7,
+          "sqlRank": 3,
+          "semanticRank": 1,
+          "rrf": 0.16783216783216784,
+          "position": 2
+        },
+        {
+          "candidateId": 2,
+          "sqlRank": 2,
+          "semanticRank": null,
+          "rrf": 0.08333333333333333,
+          "position": 3
+        },
+        {
+          "candidateId": 8,
+          "sqlRank": null,
+          "semanticRank": 2,
+          "rrf": 0.08333333333333333,
+          "position": 4
+        }
+      ]
+    },
+    {
+      "id": "F10_overlap_first",
+      "sqlOrderedIds": [
+        30,
+        20,
+        40
+      ],
+      "semanticOrderedIds": [
+        10,
+        20,
+        50
+      ],
+      "k": 60,
+      "sqlWindow": 100,
+      "semanticWindow": 100,
+      "expected": [
+        {
+          "candidateId": 20,
+          "sqlRank": 2,
+          "semanticRank": 2,
+          "rrf": 0.03225806451612903,
+          "position": 1
+        },
+        {
+          "candidateId": 10,
+          "sqlRank": null,
+          "semanticRank": 1,
+          "rrf": 0.01639344262295082,
+          "position": 2
+        },
+        {
+          "candidateId": 30,
+          "sqlRank": 1,
+          "semanticRank": null,
+          "rrf": 0.01639344262295082,
+          "position": 3
+        },
+        {
+          "candidateId": 40,
+          "sqlRank": 3,
+          "semanticRank": null,
+          "rrf": 0.015873015873015872,
+          "position": 4
+        },
+        {
+          "candidateId": 50,
+          "sqlRank": null,
+          "semanticRank": 3,
+          "rrf": 0.015873015873015872,
+          "position": 5
+        }
+      ]
+    }
+  ],
+  "vectorExample": {
+    "instructions": "L2-normalize each listed prefix and append zeros up to 4096 coordinates. Candidate 13 has a reliable hard contradiction. Candidate 12 has UNKNOWN residence and is absent from the SQL hits. Candidate 15 has an SQL hit but no passage.",
+    "queryPrefix": [
+      1,
+      0
+    ],
+    "passages": [
+      {
+        "candidateId": 11,
+        "ordinal": 1,
+        "prefix": [
+          1,
+          0
+        ],
+        "eligible": true
+      },
+      {
+        "candidateId": 11,
+        "ordinal": 2,
+        "prefix": [
+          0.99,
+          0.1
+        ],
+        "eligible": true
+      },
+      {
+        "candidateId": 11,
+        "ordinal": 3,
+        "prefix": [
+          0.95,
+          0.2
+        ],
+        "eligible": true
+      },
+      {
+        "candidateId": 12,
+        "ordinal": 1,
+        "prefix": [
+          0.6,
+          0.8
+        ],
+        "eligible": true
+      },
+      {
+        "candidateId": 13,
+        "ordinal": 1,
+        "prefix": [
+          1,
+          0
+        ],
+        "eligible": false
+      },
+      {
+        "candidateId": 14,
+        "ordinal": 1,
+        "prefix": [
+          -0.6,
+          0.8
+        ],
+        "eligible": true
+      }
+    ],
+    "semanticCandidateWindow": 2,
+    "expectedEligibleSemanticOrderBeforeWindow": [
+      11,
+      12,
+      14
+    ],
+    "expectedSemanticWindow": [
+      11,
+      12
+    ],
+    "expectedBestCosines": {
+      "11": 1.0,
+      "12": 0.6,
+      "14": -0.6
+    },
+    "sqlHits": [
+      15,
+      11
+    ],
+    "expectedFusedOrder": [
+      11,
+      15,
+      12
+    ]
+  },
+  "behavioralCases": [
+    {
+      "id": "H01",
+      "topic": "Clarification",
+      "setup": "Use Step 05 needs_clarification fixture.",
+      "expected": "Exact question returned. Zero candidate SQL, embedding and verification calls."
+    },
+    {
+      "id": "H02",
+      "topic": "Malformed plan",
+      "setup": "Use invalid version, dangling reference, unsupported operator and empty group separately.",
+      "expected": "Fail before any retrieval request or candidate SQL."
+    },
+    {
+      "id": "H03",
+      "topic": "Text orchestration",
+      "setup": "Use a recruiter text with two distinct mandatory hints.",
+      "expected": "Exactly one Step 05 client invocation, one Qwen batch under existing limits, no second interpretation or candidate verification."
+    },
+    {
+      "id": "H04",
+      "topic": "Plan orchestration",
+      "setup": "Submit the corresponding ready plan.",
+      "expected": "Zero planner calls. Same ranked result with fixed vectors and facts."
+    },
+    {
+      "id": "H05",
+      "topic": "Structured only",
+      "setup": "Require approved residence only.",
+      "expected": "SQL results only. Zero embeddings. No failed-provider label."
+    },
+    {
+      "id": "H06",
+      "topic": "Semantic only",
+      "setup": "Use a practical requirement with no structured evidence and one valid semantic hint.",
+      "expected": "Semantic search still runs across eligible indexed CVs. SQL rank stays null."
+    },
+    {
+      "id": "H07",
+      "topic": "Missing hints",
+      "setup": "The only required condition is semantic-only, but has no usable hint.",
+      "expected": "Controlled incomplete or invalid-plan outcome. No false no-match verdict."
+    },
+    {
+      "id": "H08",
+      "topic": "SQL recovery",
+      "setup": "A candidate has structured support and no compatible passages.",
+      "expected": "Keep the SQL contribution. No fabricated semantic similarity."
+    },
+    {
+      "id": "H09",
+      "topic": "Semantic recovery",
+      "setup": "A candidate with missing fact set has a compatible top passage.",
+      "expected": "Keep semantic rank. Unresolved SQL evidence does not exclude them or earn SQL points."
+    },
+    {
+      "id": "H10",
+      "topic": "Hard conflict",
+      "setup": "Approved residence conflicts with the only mandatory residence option. Candidate would otherwise rank first.",
+      "expected": "Remove before assigning ranks. Next eligible candidate fills the source window."
+    },
+    {
+      "id": "H11",
+      "topic": "OR location",
+      "setup": "Either Rabat or Marrakech is allowed. Candidate has approved Rabat residence.",
+      "expected": "No exclusion caused by the other branch."
+    },
+    {
+      "id": "H12",
+      "topic": "Conflicted residence",
+      "setup": "A stale or conflicted city points to Fès for a Marrakech request.",
+      "expected": "Remain eligible with unresolved location."
+    },
+    {
+      "id": "H13",
+      "topic": "Wrong branch",
+      "setup": "(Rabat AND Java) OR (Marrakech AND Kotlin). Confirmed Rabat candidate scores 1.0 for Kotlin and 0.6 for Java.",
+      "expected": "Contradicted branch cannot supply winning hint. Use 0.6 for the viable Java branch."
+    },
+    {
+      "id": "H14",
+      "topic": "Same hint repeated",
+      "setup": "Identical approved text belongs to two alternatives, including a viable branch.",
+      "expected": "Embed once and retain both associations. Apply branch viability per candidate. One semantic contribution."
+    },
+    {
+      "id": "H15",
+      "topic": "Preference only hint",
+      "setup": "Mandatory condition is purely structured. Docker is the sole optional hint.",
+      "expected": "No Docker-only semantic retrieval or new rank source. SQL preference handling stays intact."
+    },
+    {
+      "id": "H16",
+      "topic": "Multiple hints",
+      "setup": "A has cosine scores 0.8 and 0.8 and B has 0.9 and 0.1.",
+      "expected": "Semantic order B then A by maximum. Each has exactly one contribution."
+    },
+    {
+      "id": "H17",
+      "topic": "Eligibility versus window",
+      "setup": "Candidate ranks below SQL window, but first in semantic source.",
+      "expected": "Retain semantic hit with null SQL rank. Fetch its structured evidence in batch without inventing a contribution."
+    },
+    {
+      "id": "H18",
+      "topic": "Deduplication",
+      "setup": "Top three passages belong to one candidate, fourth to another. Window is two candidates.",
+      "expected": "Both candidates present. Candidate rank assigned after passage collapse."
+    },
+    {
+      "id": "H19",
+      "topic": "Ties",
+      "setup": "Two candidates have identical best similarity. One has tied passages and tied hints.",
+      "expected": "Resolve passage and hint deterministically. Lower candidate ID takes the earlier semantic rank."
+    },
+    {
+      "id": "H20",
+      "topic": "Scope binding",
+      "setup": "Three years of Python employment and a Java project. Strong Java similarity.",
+      "expected": "Do not label salaried Java duration supported. Preserve Step 06 evidence and unresolved reason."
+    },
+    {
+      "id": "H21",
+      "topic": "Incompatible passages",
+      "setup": "Use wrong model metadata, a zero vector, and no passages on separate profiles.",
+      "expected": "No score for unusable rows. Never use another embedding space. Preserve independent SQL hits."
+    },
+    {
+      "id": "H22",
+      "topic": "Negative cosine",
+      "setup": "All eligible semantic candidates have negative cosine.",
+      "expected": "No fabricated zero score, inverted ordering or silent threshold. Highest eligible value ranks first."
+    },
+    {
+      "id": "H23",
+      "topic": "Batch validation",
+      "setup": "Provider returns out-of-order indices then duplicate indices, missing items, 4095 values, zero norm, mismatched model and nonfinite values separately.",
+      "expected": "Restore valid order. Reject invalid batches, no partial alignment or logging input values."
+    },
+    {
+      "id": "H24",
+      "topic": "Batch boundaries",
+      "setup": "Test helper with 16 and 17 distinct hints when permitted.",
+      "expected": "At batch size 16 expect 1 and 2 provider batches. If plan limit is lower, assert input rejection at that boundary."
+    },
+    {
+      "id": "H25",
+      "topic": "Provider failure",
+      "setup": "Simulate timeout, 429 or 5xx for required embeddings.",
+      "expected": "Controlled failure. Never mark complete or silently revert to old search."
+    },
+    {
+      "id": "H26",
+      "topic": "Database failure",
+      "setup": "Throw repository error during semantic retrieval.",
+      "expected": "No successful empty result. Keep diagnostics sanitized."
+    },
+    {
+      "id": "H27",
+      "topic": "Pagination",
+      "setup": "Use numeric F01 with page size two.",
+      "expected": "First page [101,103], second [102,104]. Same ranks across pages. No additional calls when slicing."
+    },
+    {
+      "id": "H28",
+      "topic": "Truncation",
+      "setup": "Use F08 with a two-candidate source depth.",
+      "expected": "SQL [4,5], semantic [7,5]. Both sources truncated. Union size 3. Do not label it verified matches."
+    },
+    {
+      "id": "H29",
+      "topic": "No N+1",
+      "setup": "Run identical query on small and larger fixtures with same page and window settings.",
+      "expected": "No candidate-by-candidate provider calls or SQL evidence lookups. Record statement counts."
+    },
+    {
+      "id": "H30",
+      "topic": "Legacy isolation",
+      "setup": "Exercise current public keyword, verified search and V2 upload.",
+      "expected": "No extra calls to Step 07 from existing public endpoints. Existing contracts and model choices unchanged."
+    },
+    {
+      "id": "H31",
+      "topic": "Access control",
+      "setup": "An invisible candidate has the best passage.",
+      "expected": "No appearance, score, rank, count or metadata leakage. Eligible next row fills the window."
+    },
+    {
+      "id": "H32",
+      "topic": "Empty corpus",
+      "setup": "Empty disposable DB and valid plan.",
+      "expected": "No invented IDs. Report coverage accurately. Distinguish valid empty retrieval from infrastructure failure."
+    },
+    {
+      "id": "H33",
+      "topic": "Unresolved bucket",
+      "setup": "SQL unresolved-only candidate has no eligible semantic ranking.",
+      "expected": "Keep available through the unresolved mechanism. Do not include in RRF with a fabricated SQL rank."
+    },
+    {
+      "id": "H34",
+      "topic": "Query instruction",
+      "setup": "Capture the mocked Qwen input for approved hints.",
+      "expected": "Original query instruction prepended exactly once. No document, DDL, serialized plan or unrelated preference text."
+    },
+    {
+      "id": "H35",
+      "topic": "Limits",
+      "setup": "Supply zero, negative and absurdly large source depths or invalid k.",
+      "expected": "Fail validation without expensive execution or unsafe integer arithmetic."
+    },
+    {
+      "id": "H36",
+      "topic": "Privacy",
+      "setup": "Insert unique synthetic markers in query, contact details and provider error.",
+      "expected": "Markers absent from logs and errors. No raw CV bodies or embeddings exposed in shortlist."
+    }
+  ]
+}
