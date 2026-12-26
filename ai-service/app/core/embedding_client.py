@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import math
+import time
+from collections.abc import Callable
 
 import httpx
 
@@ -14,6 +16,25 @@ from .config import (
     openrouter_api_key,
 )
 from .errors import PipelineError
+
+RETRYABLE_EMBED_STATUSES = frozenset({429, 502, 503, 504})
+DEFAULT_EMBED_MAX_ATTEMPTS = 4
+DEFAULT_EMBED_INITIAL_BACKOFF_S = 1.0
+MAX_EMBED_BACKOFF_S = 30.0
+
+
+def _retry_delay_seconds(
+    response: httpx.Response | None,
+    attempt: int,
+    initial_backoff_s: float,
+) -> float:
+    if response is not None:
+        retry_after = response.headers.get("Retry-After", "").strip()
+        if retry_after.isdigit():
+            seconds = int(retry_after)
+            if seconds > 0:
+                return min(float(seconds), MAX_EMBED_BACKOFF_S)
+    return min(initial_backoff_s * (2**attempt), MAX_EMBED_BACKOFF_S)
 
 
 def unit_vector(values) -> list[float]:
@@ -32,44 +53,67 @@ def embedding_model(provider: str = "openrouter") -> str:
     return OPENROUTER_EMBED_MODEL
 
 
-def openrouter_embeddings(texts: list[str]) -> list[list[float]]:
-    """Embed one batch; restore input order using the API's explicit indexes."""
+def openrouter_embeddings(
+    texts: list[str],
+    *,
+    max_attempts: int = DEFAULT_EMBED_MAX_ATTEMPTS,
+    initial_backoff_s: float = DEFAULT_EMBED_INITIAL_BACKOFF_S,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> list[list[float]]:
+    """Embed one batch with bounded backoff on transient errors; restore input order."""
     key = openrouter_api_key()
-    try:
-        with httpx.Client(
-            timeout=httpx.Timeout(180, connect=20),
-            trust_env=False,
-            follow_redirects=False,
-        ) as http:
-            response = http.post(
-                OPENROUTER_EMBED_URL,
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-                json={
-                    "model": OPENROUTER_EMBED_MODEL,
-                    "input": texts,
-                    "encoding_format": "float",
-                },
-            )
-    except httpx.TimeoutException:
-        raise PipelineError(
-            "OpenRouter embeddings timed out. No automatic retry was made."
-        ) from None
-    except httpx.RequestError:
-        raise PipelineError(
-            "Cannot connect to OpenRouter embeddings. Check your internet connection."
-        ) from None
+    attempts = max(1, max_attempts)
+    response: httpx.Response | None = None
 
-    if not response.is_success:
-        hints = {
-            401: "Check OPENROUTER_API_KEY in .env.",
-            402: "Check your OpenRouter credits.",
-            429: "Rate limit reached; retry later.",
-        }
-        hint = hints.get(
-            response.status_code,
-            "Check embedding model availability and provider access.",
-        )
-        raise PipelineError(f"OpenRouter embeddings HTTP {response.status_code}. {hint}")
+    with httpx.Client(
+        timeout=httpx.Timeout(180, connect=20),
+        trust_env=False,
+        follow_redirects=False,
+    ) as http:
+        for attempt in range(attempts):
+            try:
+                response = http.post(
+                    OPENROUTER_EMBED_URL,
+                    headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                    json={
+                        "model": OPENROUTER_EMBED_MODEL,
+                        "input": texts,
+                        "encoding_format": "float",
+                    },
+                )
+            except httpx.TimeoutException:
+                if attempt + 1 < attempts:
+                    sleep_fn(_retry_delay_seconds(None, attempt, initial_backoff_s))
+                    continue
+                raise PipelineError(
+                    "OpenRouter embeddings timed out after retries."
+                ) from None
+            except httpx.RequestError:
+                if attempt + 1 < attempts:
+                    sleep_fn(_retry_delay_seconds(None, attempt, initial_backoff_s))
+                    continue
+                raise PipelineError(
+                    "Cannot connect to OpenRouter embeddings. Check your internet connection."
+                ) from None
+
+            if response.is_success:
+                break
+            if response.status_code in RETRYABLE_EMBED_STATUSES and attempt + 1 < attempts:
+                sleep_fn(_retry_delay_seconds(response, attempt, initial_backoff_s))
+                continue
+
+            hints = {
+                401: "Check OPENROUTER_API_KEY in .env.",
+                402: "Check your OpenRouter credits.",
+                429: "Rate limit reached; retry later.",
+            }
+            hint = hints.get(
+                response.status_code,
+                "Check embedding model availability and provider access.",
+            )
+            raise PipelineError(f"OpenRouter embeddings HTTP {response.status_code}. {hint}")
+
+    assert response is not None
 
     def invalid(reason: str):
         # Only locally constructed diagnostics, never provider text or CV content.

@@ -10,6 +10,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  ExternalLink,
   FolderKanban,
   GraduationCap,
   Languages,
@@ -158,12 +159,13 @@ export function toDisplayCandidate(profile: CandidateProfile): Candidate {
         period: [event.startDate, event.endDate].filter(Boolean).join(" → "),
         description: event.description ?? "",
       })),
-    source: "CV déposé",
+    source: profile.source === "APIFY" ? "LinkedIn" : "CV déposé",
     updatedAt: "",
     color: "blue",
     importMode: "pdf-text",
     careerEvents: events,
     contact: profile.phone ?? v2?.draft.phone?.text ?? "",
+    sourceUrl: profile.sourceUrl ?? undefined,
   };
 }
 
@@ -599,7 +601,12 @@ function V2CandidateDetailView({
         <div className="v2-header-top">
           <Avatar name={displayName} color="blue" size="lg" />
           <div className="v2-header-identity">
-            <h1>{displayName}</h1>
+            <div className="v2-header-name-row">
+              <h1>{displayName}</h1>
+              {profile.source === "APIFY" && (
+                <span className="v2-source-pill">LinkedIn</span>
+              )}
+            </div>
             {subtitle && <p className="v2-header-subtitle">{subtitle}</p>}
             <div className="v2-header-contacts">
               <span className="v2-contact-item">
@@ -609,7 +616,7 @@ function V2CandidateDetailView({
                   <span className="v2-source-tag">bloc #{residence.city_ref.block_id}</span>
                 )}
               </span>
-              {email && (
+              {email ? (
                 <span className="v2-contact-item">
                   <Mail size={15} aria-hidden="true" />
                   <a href={`mailto:${email}`} className="v2-contact-link">
@@ -629,8 +636,13 @@ function V2CandidateDetailView({
                     )}
                   </button>
                 </span>
-              )}
-              {phone && (
+              ) : profile.source === "APIFY" ? (
+                <span className="v2-contact-item v2-contact-muted">
+                  <Mail size={15} aria-hidden="true" />
+                  Courriel non disponible
+                </span>
+              ) : null}
+              {phone ? (
                 <span className="v2-contact-item">
                   <Phone size={15} aria-hidden="true" />
                   <a href={`tel:${phone.replace(/\s+/g, "")}`} className="v2-contact-link">
@@ -649,6 +661,24 @@ function V2CandidateDetailView({
                       <Copy size={13} aria-hidden="true" />
                     )}
                   </button>
+                </span>
+              ) : profile.source === "APIFY" ? (
+                <span className="v2-contact-item v2-contact-muted">
+                  <Phone size={15} aria-hidden="true" />
+                  Téléphone non disponible
+                </span>
+              ) : null}
+              {profile.sourceUrl && /^https?:\/\//i.test(profile.sourceUrl.trim()) && (
+                <span className="v2-contact-item">
+                  <ExternalLink size={15} aria-hidden="true" />
+                  <a
+                    href={profile.sourceUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="v2-contact-link"
+                  >
+                    Profil LinkedIn
+                  </a>
                 </span>
               )}
             </div>

@@ -1,6 +1,7 @@
 package ma.sirh.backend.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -14,5 +15,11 @@ public class Candidate {
     public String email;
     public String phone;
     public String city;
+    @Column(length = 32) public String source;
+    @Column(name = "source_url") public String sourceUrl;
+    @Column(name = "provider_profile_id", length = 128) public String providerProfileId;
+    @Column(name = "contact_status", length = 16) public String contactStatus;
+    @Column(name = "retrieved_at") public OffsetDateTime retrievedAt;
+    @Column(name = "retention_until") public LocalDate retentionUntil;
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false) public OffsetDateTime createdAt;
 }

@@ -9,6 +9,7 @@ export type Availability =
   "Immédiate" | "Sous 1 mois" | "Sous 3 mois" | "Non renseignée";
 export type SourceKind =
   | "CV déposé"
+  | "LinkedIn"
   | "Collecte démo"
   | "Profil direct"
   | "CV importé par le Conseiller";

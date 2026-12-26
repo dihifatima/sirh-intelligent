@@ -1,12 +1,14 @@
-"""CV PDF ingestion router (POST /analyze-pdf)."""
+"""CV PDF and LinkedIn V2 ingestion router (POST /analyze-pdf, POST /ingest-linkedin-v2)."""
 
 from __future__ import annotations
 
 import logging
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from pydantic import BaseModel, ConfigDict
 
 from app.core.config import (
     OPENROUTER_EMBED_DIMENSION,
@@ -18,12 +20,32 @@ from app.core.embedding_client import embed_texts
 from app.core.errors import PipelineError
 from app.core.pdf_reader import read_pdf
 from app.cv.adapter import extract_profile_v2
+from app.cv.linkedin_mapper import LinkedInMappingError, ingest_linkedin_profile_v2
 from app.cv.passages import build_passages
+from app.cv.validator import ExtractionValidationError
 
 MAX_PDF_BYTES = 10 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cv"])
+
+
+class IngestLinkedInRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    profile: dict[str, Any]
+
+
+@router.post("/ingest-linkedin-v2")
+def ingest_linkedin_v2(request: IngestLinkedInRequest) -> dict:
+    """Deterministically normalize and embed one Apify LinkedIn profile into V2."""
+    try:
+        return ingest_linkedin_profile_v2(request.profile)
+    except (LinkedInMappingError, ExtractionValidationError) as error:
+        raise HTTPException(422, str(error)) from error
+    except PipelineError as error:
+        raise HTTPException(
+            502, "LinkedIn profile embedding failed or OpenRouter is unavailable"
+        ) from error
 
 
 @router.post("/analyze-pdf")

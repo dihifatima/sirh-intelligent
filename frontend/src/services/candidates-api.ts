@@ -59,6 +59,9 @@ export interface CandidateProfile {
   email: string | null;
   phone: string | null;
   city: string | null;
+  source?: string | null;
+  sourceUrl?: string | null;
+  contactStatus?: string | null;
   identitySources: CandidateIdentitySource[];
   skills: CandidateSkill[];
   events: CandidateEvent[];

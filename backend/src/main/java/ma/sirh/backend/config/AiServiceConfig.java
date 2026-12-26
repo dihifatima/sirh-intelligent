@@ -36,4 +36,13 @@ public class AiServiceConfig {
         factory.setReadTimeout(Duration.ofMillis(timeoutMs));
         return RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
+
+    @Bean("enrichmentRestClient")
+    RestClient enrichmentRestClient(@Value("${ai.service.url}") String url,
+                                    @Value("${ai.service.embed-timeout-ms:120000}") int timeoutMs) {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofSeconds(3));
+        factory.setReadTimeout(Duration.ofMillis(timeoutMs));
+        return RestClient.builder().baseUrl(url).requestFactory(factory).build();
+    }
 }

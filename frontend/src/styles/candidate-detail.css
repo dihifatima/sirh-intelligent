@@ -755,3 +755,26 @@
   .cv-v2-detail-page .v2-back-link,
   .cv-v2-detail-page .v2-copy-btn { transition: none; }
 }
+
+.cv-v2-detail-page .v2-header-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cv-v2-detail-page .v2-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ebf3fe;
+  color: #1956b4;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.cv-v2-detail-page .v2-contact-muted {
+  color: #7b8fa3;
+}
