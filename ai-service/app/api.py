@@ -134,4 +134,5 @@ def verify(request: VerifyCandidateRequest) -> dict:
             "final_status": candidate_status(request.requirements, assessments),
         }
     except PipelineError as error:
-        raise HTTPException(502, "Candidate verification failed validation or OpenRouter is unavailable") from error
+        logger.warning("verify-candidate failed: %s", error.code)
+        raise HTTPException(502, "Candidate verification failed validation or OpenRouter is unavailable") from None

@@ -17,30 +17,31 @@ are public.
 
 ## CV import
 
+Flyway applies V1–V9 from `db/migration`, including on an existing V8 database.
+AI V2 is enabled by default. Set `AI_V2_ENABLED=false` to use the legacy import
+and search paths. Historical `AI_V2_FLYWAY_LOCATIONS` settings can be removed.
+
 `POST /api/cv/jobs` accepts a PDF multipart field named `file` (10 MiB maximum).
-For a new PDF it returns HTTP 202 with `jobId` and `alreadyProcessing: false`.
-Uploading identical bytes while that job is pending or running returns the same
-`jobId` with `alreadyProcessing: true`, without another AI call. Poll
-`GET /api/cv/jobs/{jobId}` for
-`PENDING`, `RUNNING`, `SUCCEEDED`, or `FAILED`. A successful job includes a
-Spring numeric `candidateId` and the extracted profile. Jobs are kept in memory
-and do not survive a backend restart.
+An accepted upload returns HTTP 202 with a `jobId`. Poll `GET /api/cv/jobs/{jobId}`
+for `PENDING`, `RUNNING`, `SUCCEEDED`, `NEEDS_REVIEW`, or `FAILED`.
+A duplicate PDF reuses an active job or returns the previously indexed candidate.
+V2 keeps its job state in `ai_v2.cv_jobs` and releases the PDF when processing ends.
 
-Spring computes SHA-256 over the original PDF bytes before queuing work. Flyway
-V8 stores the hash on the candidate with a unique index. Uploading a PDF that
-has already completed returns HTTP 200 with `candidateId` and
-`alreadyImported: true`; a failed job can be retried. Earlier candidates have
-no stored PDF bytes, so their hash remains null and they cannot be recognized
-as duplicates until re-imported. An in-progress job is tracked in the single
-Spring process; its deduplication state does not survive a restart.
+The backend calls Python `POST /v2/analyze-pdf`. A successful import stores the
+analysis and passage vectors in `public`, and the structured profile, experience
+vectors and normalized entities in the `ai_v2` schema. Sourced skills, career
+events and identity proofs are also available via `GET /api/candidates/{id}`.
+The V5 `candidate_embeddings` table contains historical 768-dimensional vectors.
+New Qwen 4,096-dimensional vectors are stored in `ai_v2` and `cv_passages`.
 
-The backend calls Python `POST /analyze-pdf`. Flyway V7 stores the grounded
-profile and source blocks in `cv_analyses` and 4,096-dimensional Qwen3
-Embedding 8B passage vectors in `cv_passages`. V5's 768-dimensional local
-vectors remain historical and are not compared with the new vectors.
-`GET /api/candidates/{id}` includes the CV sections in `analysis`. The old
-event and skill lists are retained for historical candidates; the new CV
-sections are not converted into invented dated events.
+Existing analyses can be reindexed from their source blocks. Set
+`AI_V2_BACKFILL_BATCH` to a small positive number to enable this periodic work.
+The default `0` disables backfill. To inspect the job and profile tables, use:
+
+```sql
+SELECT id, state, candidate_id, reason FROM ai_v2.cv_jobs ORDER BY created_at DESC LIMIT 10;
+SELECT candidate_id, pipeline_version, indexed_at FROM ai_v2.profiles ORDER BY indexed_at DESC LIMIT 10;
+```
 
 ## Verified search
 
@@ -50,28 +51,25 @@ sections are not converted into invented dated events.
 {"query":"Java developer with Spring Boot","page":0,"size":20}
 ```
 
-Spring calls Python to extract requirements and embed the query, calculates
-exact cosine similarity over saved passages, then asks Python to verify each
-candidate against the complete stored profile. Only candidates satisfying
-every mandatory requirement are returned in `content`. `noMatch` is `true`
-when none qualify; a query that needs clarification returns
-`searchStatus: "needs_clarification"`. Results are paginated after verification.
-Cosine similarity is not a match percentage.
+V2 uses structured filters, keyword and vector retrieval, and evidence-based
+reranking. `AI_V2_HYDE_ENABLED=true` enables the optional hypothesis retrieval.
+A matching decision requires evidence for all mandatory criteria and a calibrated
+`AI_V2_MATCH_THRESHOLD`. Without a threshold, those profiles are presented for
+review. Calibrate with the evaluation data before setting a production threshold.
 
-The former local-model `/api/candidates/match` and
-`/api/candidates/search/semantic` routes return HTTP 410. Frontend clients
-using them must move to the verified route. The keyword `/api/candidates/search`
-route remains available for historical event/skill data.
+The legacy route uses passage vectors and verifies each candidate individually.
+An unavailable verification places that profile in `excludedCandidates` with
+`needs_review`, while other verified matches remain available. Preparation and
+retrieval failures still surface as API errors.
 
-The search can make one verification request per stored CV, so latency and
-OpenRouter cost grow with collection size. Test API contracts and response
-times before importing real CVs. Previously imported candidates lack the new
-Docling passages and must be re-imported from their original PDFs to enter
-verified search.
+The former `/api/candidates/match` and `/api/candidates/search/semantic` routes
+return HTTP 410. `/api/candidates/search` remains available for keyword search.
 
 ## Local tests
 
 The controller tests use mock HTTP responses. Database-backed tests require
 a separate PostgreSQL test database with Flyway and pgvector. Set
 `CANDIDATE_TEST_DATABASE_URL` and `POSTGRES_PASSWORD`, then run `mvn test` with
-Java 21 or later. No test should call OpenRouter.
+Java 21 or later. Set `AI_V2_TEST_DATABASE_URL` to a separate test database named
+`sirh_ai_final` to include the V2 migration, persistence, and search test. No test
+should call OpenRouter.

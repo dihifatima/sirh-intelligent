@@ -30,7 +30,11 @@ logger = logging.getLogger(__name__)
 
 
 class PipelineError(ValueError):
-    """An actionable error for the CLI."""
+    """An actionable CLI error and a safe classification for service logs."""
+
+    def __init__(self, message: str, *, code: str = "pipeline_error"):
+        super().__init__(message)
+        self.code = code
 
 
 class Section(BaseModel):
@@ -63,7 +67,8 @@ def openrouter_api_key() -> str:
         raise PipelineError(f'Cannot read {DOTENV_PATH}. Save it as a UTF-8 text file.') from None
     key = (values.get('OPENROUTER_API_KEY') or '').strip()
     if not key:
-        raise PipelineError(f'Set OPENROUTER_API_KEY in {DOTENV_PATH} before ingestion or search.')
+        raise PipelineError(f'Set OPENROUTER_API_KEY in {DOTENV_PATH} before ingestion or search.',
+                            code='provider_key_missing')
     return key
 
 
@@ -96,9 +101,11 @@ def openrouter_completion(messages: list[dict], model: str, *,
                 headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
                 json=payload)
     except httpx.TimeoutException:
-        raise PipelineError('OpenRouter timed out. No automatic network retry was made; try again later.') from None
+        raise PipelineError('OpenRouter timed out. No automatic network retry was made; try again later.',
+                            code='provider_timeout') from None
     except httpx.RequestError:
-        raise PipelineError('Cannot connect to OpenRouter. Check your internet connection and retry.') from None
+        raise PipelineError('Cannot connect to OpenRouter. Check your internet connection and retry.',
+                            code='provider_unreachable') from None
     if not response.is_success:
         # Do not echo the provider's body: it may contain request text or secrets.
         hints = {400: 'Check the model ID and its structured-output support.',
@@ -107,7 +114,8 @@ def openrouter_completion(messages: list[dict], model: str, *,
                  404: 'Check the model ID and availability of schema-capable providers.',
                  429: 'Rate limit reached; retry later.'}
         hint = hints.get(response.status_code, 'The service could not complete the request; retry later.')
-        raise PipelineError(f'OpenRouter HTTP {response.status_code}. {hint}')
+        raise PipelineError(f'OpenRouter HTTP {response.status_code}. {hint}',
+                            code=f'provider_http_{response.status_code}')
     try:
         body = response.json()
         if not isinstance(body, dict) or body.get('error'):
@@ -117,7 +125,7 @@ def openrouter_completion(messages: list[dict], model: str, *,
         choice = body['choices'][0]
         message = choice['message']
         if message.get('refusal') or choice.get('finish_reason') == 'content_filter':
-            raise PipelineError('OpenRouter declined this extraction request.')
+            raise PipelineError('OpenRouter declined this extraction request.', code='provider_refusal')
         raw = message['content']
         finish = choice.get('finish_reason', 'stop')
         if not isinstance(raw, str) or not raw.strip():
@@ -125,7 +133,8 @@ def openrouter_completion(messages: list[dict], model: str, *,
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         if isinstance(error, PipelineError):
             raise
-        raise PipelineError('OpenRouter returned an invalid response or no extraction text.') from None
+        raise PipelineError('OpenRouter returned an invalid response or no extraction text.',
+                            code='provider_response_invalid') from None
     return raw, finish
 
 
@@ -349,17 +358,20 @@ def openrouter_embeddings(texts: list[str]) -> list[list[float]]:
                 headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'},
                 json={'model': OPENROUTER_EMBED_MODEL, 'input': texts, 'encoding_format': 'float'})
     except httpx.TimeoutException:
-        raise PipelineError('OpenRouter embeddings timed out. No automatic retry was made.') from None
+        raise PipelineError('OpenRouter embeddings timed out. No automatic retry was made.',
+                            code='embedding_timeout') from None
     except httpx.RequestError:
-        raise PipelineError('Cannot connect to OpenRouter embeddings. Check your internet connection.') from None
+        raise PipelineError('Cannot connect to OpenRouter embeddings. Check your internet connection.',
+                            code='embedding_unreachable') from None
     if not response.is_success:
         hints = {401: 'Check OPENROUTER_API_KEY in .env.', 402: 'Check your OpenRouter credits.',
                  429: 'Rate limit reached; retry later.'}
         hint = hints.get(response.status_code, 'Check embedding model availability and provider access.')
-        raise PipelineError(f'OpenRouter embeddings HTTP {response.status_code}. {hint}')
+        raise PipelineError(f'OpenRouter embeddings HTTP {response.status_code}. {hint}',
+                            code=f'embedding_http_{response.status_code}')
     def invalid(reason):
         # Only locally constructed diagnostics, never provider text or CV content.
-        raise PipelineError(f'OpenRouter returned invalid embeddings: {reason}.') from None
+        raise PipelineError(f'OpenRouter returned invalid embeddings: {reason}.', code='embedding_response_invalid') from None
 
     try:
         body = response.json()

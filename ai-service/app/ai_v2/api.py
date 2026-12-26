@@ -1,3 +1,4 @@
+import logging
 import tempfile
 from pathlib import Path
 from time import perf_counter
@@ -14,6 +15,7 @@ from .schemas import SearchRequest, Strict
 from .search import RerankRequest, VectorRequest, parse, rerank, vectors
 
 router = APIRouter(prefix="/v2")
+logger = logging.getLogger(__name__)
 MAX_PDF_BYTES = 10 * 1024 * 1024
 
 
@@ -31,11 +33,13 @@ def run(stage, operation):
         if stage in {"ingestion", "backfill"}:
             return {"status": "NEEDS_REVIEW", "reason": str(error), "pipeline_version": PIPELINE_VERSION}
         raise HTTPException(502, "AI returned an invalid result") from None
-    except PipelineError:
+    except PipelineError as error:
         outcome = "provider_or_document_error"
+        logger.warning("AI V2 %s failed: %s", stage, error.code)
         raise HTTPException(502, "AI processing unavailable") from None
-    except Exception:  # noqa: BLE001 - Docling and provider exceptions can include source content.
+    except Exception as error:  # noqa: BLE001 - exception messages can contain source content.
         outcome = "error"
+        logger.error("AI V2 %s failed: %s", stage, type(error).__name__)
         raise HTTPException(500, "AI processing failed") from None
     finally:
         observe(stage, outcome, perf_counter() - started)

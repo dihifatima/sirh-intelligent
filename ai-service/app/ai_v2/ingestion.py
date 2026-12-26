@@ -17,7 +17,7 @@ from ..cv_mvp.pipeline import (
     read_pdf,
 )
 from . import PIPELINE_VERSION, PROFILE_PROMPT_VERSION
-from .rules import derive, key, resolve
+from .rules import derive, employment_type, key, resolve
 from .schemas import Evidence, Profile, Strict
 
 EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[a-z]{2,}", re.IGNORECASE)
@@ -242,6 +242,8 @@ def analyze_blocks(blocks: list[dict], *, as_of: date | None = None) -> dict:
     for item, vector in zip([*experiences, *passages], vectors[1:], strict=True):
         item["embedding"] = vector
     structured = parsed.model_dump()
+    for experience, source in zip(structured["experiences"], parsed.experiences, strict=True):
+        experience["normalized_employment_type"] = employment_type(source)
     for language, normal in zip(structured["languages"], derived["normalized_languages"], strict=True):
         language["normalized_level"] = normal["normalized_level"]
         language["self_declared"] = True
@@ -267,7 +269,10 @@ def analyze_document(pdf: Path, folder: Path) -> dict:
 
 
 def stored_profile(data: dict) -> Profile:
-    copy = {**data, "languages": [
+    copy = {**data, "experiences": [
+        {key: value for key, value in experience.items() if key != "normalized_employment_type"}
+        for experience in data.get("experiences", [])
+    ], "languages": [
         {key: value for key, value in language.items() if key not in {"normalized_level", "self_declared"}}
         for language in data.get("languages", [])
     ]}

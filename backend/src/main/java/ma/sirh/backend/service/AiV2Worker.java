@@ -3,7 +3,11 @@ package ma.sirh.backend.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Map;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,6 +21,7 @@ import org.springframework.web.client.RestClient;
 @EnableScheduling
 @ConditionalOnProperty(name = "ai.v2.enabled", havingValue = "true")
 class AiV2Worker {
+    private static final Logger LOGGER = LoggerFactory.getLogger(AiV2Worker.class);
     private final AiV2Store store;
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
@@ -37,10 +42,27 @@ class AiV2Worker {
     void ingest() {
         AiV2Store.Work work = store.claim();
         if (work == null) return;
+        JsonNode result;
         try {
-            store.finish(work, CvJobService.analyze(client, "/v2/analyze-pdf", work.pdf()));
-        } catch (Exception error) {
-            store.fail(work);
+            result = CvJobService.analyze(client, "/v2/analyze-pdf", work.pdf());
+        } catch (RestClientException error) {
+            String reason = error instanceof RestClientResponseException response
+                    ? "Analyse AI V2 refusée (HTTP " + response.getStatusCode().value() + ")"
+                    : "Service AI V2 indisponible ou délai dépassé";
+            LOGGER.warn("AI V2 analysis failed (jobId={}, reason={})", work.id(), reason);
+            store.fail(work, reason);
+            return;
+        }
+        try {
+            store.finish(work, result);
+        } catch (RuntimeException error) {
+            String reason = error instanceof IllegalArgumentException
+                    ? "Réponse AI V2 incompatible" : "Échec de la persistance AI V2";
+            Throwable cause = error instanceof DataAccessException dataError ? dataError.getMostSpecificCause() : error;
+            String sqlState = cause instanceof java.sql.SQLException sqlError ? sqlError.getSQLState() : null;
+            LOGGER.warn("AI V2 ingestion failed (jobId={}, type={}, sqlState={})",
+                    work.id(), cause.getClass().getSimpleName(), sqlState);
+            store.fail(work, reason);
         }
     }
 
@@ -70,7 +92,7 @@ class AiV2Worker {
                     store.index(id, result);
                 }
             } catch (Exception error) {
-                LoggerFactory.getLogger(AiV2Worker.class).warn("AI V2 backfill paused after a processing error");
+                LOGGER.warn("AI V2 backfill paused (candidateId={}, type={})", id, error.getClass().getSimpleName());
                 return;
             }
         }

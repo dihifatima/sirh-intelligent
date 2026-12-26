@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.time.LocalDate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import ma.sirh.backend.dto.VerifiedSearchRequest;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +28,7 @@ import org.springframework.web.client.RestClientResponseException;
 /** Cosine retrieval in PostgreSQL, followed by evidence verification in Python. */
 @Service
 public class VerifiedSearchService {
+    private static final Logger LOGGER = LoggerFactory.getLogger(VerifiedSearchService.class);
     private final JdbcTemplate jdbc;
     private final RestClient ai;
     private final ObjectMapper mapper;
@@ -110,36 +113,29 @@ public class VerifiedSearchService {
         List<RankedResult> matched = new ArrayList<>();
         ArrayNode excluded = mapper.createArrayNode();
         String asOf = LocalDate.now().toString();
+        int verificationFailures = 0;
         for (CandidateRow row : rows) {
-            JsonNode profile = parse(row.profile());
-            JsonNode blocks = parse(row.blocks());
-            ArrayNode identityBlocks = mapper.createArrayNode();
-            Set<Integer> identityIds = new HashSet<>();
-            for (JsonNode id : profile.path("identity_block_ids")) if (id.isInt()) identityIds.add(id.asInt());
-            for (JsonNode block : blocks) if (identityIds.contains(block.path("id").asInt(-1))) identityBlocks.add(block);
-            JsonNode verdict = post("/verify-candidate", Map.of(
-                    "requirements", requirements, "profile", profile,
-                    "identity_blocks", identityBlocks, "as_of", asOf));
-            JsonNode assessments = verdict.path("assessments");
-            if (!assessments.isArray() || assessments.size() != requirements.size())
-                throw new SemanticSearchException(502, "Vérification IA incomplète");
-            Map<String, String> statuses = new HashMap<>();
-            for (JsonNode assessment : assessments) {
-                String id = assessment.path("requirement_id").asText();
-                String status = assessment.path("status").asText();
-                if ((!mandatory.contains(id) && !preferences.contains(id))
-                        || statuses.putIfAbsent(id, status) != null
-                        || !Set.of("satisfied", "not_established", "uncertain").contains(status))
-                    throw new SemanticSearchException(502, "Verdict IA invalide");
+            ObjectNode item = candidateCard(row);
+            JsonNode assessments;
+            Map<String, String> statuses;
+            try {
+                assessments = verify(row, requirements, asOf);
+                statuses = validatedStatuses(assessments, requirements.size(), seen);
+            } catch (SemanticSearchException error) {
+                verificationFailures++;
+                LOGGER.warn("Candidate verification failed (candidateId={}, status={})", row.id(), error.status());
+                item.put("finalStatus", "needs_review");
+                ArrayNode uncertain = item.putArray("requirements");
+                for (JsonNode requirement : requirements) {
+                    uncertain.addObject().put("requirement_id", requirement.path("id").asText())
+                            .put("status", "uncertain").put("verdict", "UNVERIFIED")
+                            .put("reason", "Vérification IA indisponible pour ce profil.")
+                            .putNull("computed_duration_months").putArray("supporting_passages");
+                }
+                excluded.add(item);
+                continue;
             }
-            if (statuses.size() != requirements.size())
-                throw new SemanticSearchException(502, "Verdict IA incomplet");
             boolean accepted = mandatory.stream().allMatch(id -> "satisfied".equals(statuses.get(id)));
-            ObjectNode item = mapper.createObjectNode();
-            item.put("id", row.id());
-            item.put("name", row.name());
-            item.put("city", row.city());
-            item.put("semanticSimilarity", row.similarity());
             item.set("requirements", assessments);
             String finalStatus = accepted ? "matched"
                     : mandatory.stream().noneMatch(id -> "not_established".equals(statuses.get(id))) ? "needs_review"
@@ -159,6 +155,10 @@ public class VerifiedSearchService {
         for (long i = start; i < Math.min(start + size, matched.size()); i++)
             content.add(matched.get((int) i).item());
         response.put("searchStatus", matched.isEmpty() ? "no_verified_match" : "matches_found");
+        if (verificationFailures > 0) {
+            if (matched.isEmpty()) response.put("decision", "NEEDS_REVIEW");
+            response.putArray("notices").add("La vérification IA a échoué pour " + verificationFailures + " profil(s).");
+        }
         response.putNull("clarification");
         response.put("noMatch", matched.isEmpty());
         response.put("asOf", asOf);
@@ -167,6 +167,38 @@ public class VerifiedSearchService {
         response.set("content", content);
         response.set("excludedCandidates", excluded);
         return response;
+    }
+
+    private ObjectNode candidateCard(CandidateRow row) {
+        return mapper.createObjectNode().put("id", row.id()).put("name", row.name())
+                .put("city", row.city()).put("semanticSimilarity", row.similarity());
+    }
+
+    private JsonNode verify(CandidateRow row, JsonNode requirements, String asOf) {
+        JsonNode profile = parse(row.profile());
+        JsonNode blocks = parse(row.blocks());
+        if (profile == null || !profile.isObject() || blocks == null || !blocks.isArray())
+            throw new SemanticSearchException(502, "Profil CV enregistré invalide");
+        ArrayNode identityBlocks = mapper.createArrayNode();
+        Set<Integer> identityIds = new HashSet<>();
+        for (JsonNode id : profile.path("identity_block_ids")) if (id.isInt()) identityIds.add(id.asInt());
+        for (JsonNode block : blocks) if (identityIds.contains(block.path("id").asInt(-1))) identityBlocks.add(block);
+        return post("/verify-candidate", Map.of("requirements", requirements, "profile", profile,
+                "identity_blocks", identityBlocks, "as_of", asOf)).path("assessments");
+    }
+
+    private static Map<String, String> validatedStatuses(JsonNode assessments, int expectedCount, Set<String> expectedIds) {
+        if (!assessments.isArray() || assessments.size() != expectedCount)
+            throw new SemanticSearchException(502, "Vérification IA incomplète");
+        Map<String, String> statuses = new HashMap<>();
+        for (JsonNode assessment : assessments) {
+            String id = assessment.path("requirement_id").asText();
+            String status = assessment.path("status").asText();
+            if (!expectedIds.contains(id) || statuses.putIfAbsent(id, status) != null
+                    || !Set.of("satisfied", "not_established", "uncertain").contains(status))
+                throw new SemanticSearchException(502, "Verdict IA invalide");
+        }
+        return statuses;
     }
 
     private JsonNode post(String path, Object body) {

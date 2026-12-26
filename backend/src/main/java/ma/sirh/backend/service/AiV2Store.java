@@ -18,11 +18,13 @@ public class AiV2Store {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final CandidateImportService legacy;
+    private final AiV2CandidateDetails details;
 
     AiV2Store(JdbcTemplate jdbc, ObjectMapper mapper, CandidateImportService legacy) {
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.legacy = legacy;
+        this.details = new AiV2CandidateDetails(jdbc);
     }
 
     @Transactional
@@ -81,7 +83,7 @@ public class AiV2Store {
 
     @Transactional
     public void finish(Work job, JsonNode result) {
-        if (!PIPELINE.equals(result.path("pipeline_version").asText()))
+        if (result == null || !PIPELINE.equals(result.path("pipeline_version").asText()))
             throw new IllegalArgumentException("Version AI V2 incompatible");
         if (jdbc.query("""
             SELECT id FROM ai_v2.cv_jobs WHERE id=? AND state='PROCESSING' AND lease_token=? FOR UPDATE
@@ -93,8 +95,8 @@ public class AiV2Store {
                 """, job.id());
             return;
         }
-        if (!"DONE".equals(result.path("status").asText()))
-            throw new IllegalArgumentException("Statut IA invalide");
+        if (!"DONE".equals(result.path("status").asText()) || !result.path("passages").isArray())
+            throw new IllegalArgumentException("Réponse AI V2 invalide");
         var ids = jdbc.query("SELECT id FROM candidates WHERE pdf_sha256=?",
                 (rs, index) -> rs.getLong(1), job.hash());
         long candidateId;
@@ -129,7 +131,10 @@ public class AiV2Store {
         if (!PIPELINE.equals(result.path("pipeline_version").asText())
                 || !"DONE".equals(result.path("status").asText())
                 || !CandidateImportService.EMBEDDING_MODEL.equals(result.path("embedding_model").asText())
-                || result.path("embedding_dimensions").asInt() != 4096)
+                || result.path("embedding_dimensions").asInt() != CandidateImportService.DIMENSIONS
+                || !result.path("structured_profile").isObject() || !result.path("profile").isObject()
+                || !result.path("derived").isObject() || !result.path("blocks").isArray()
+                || !result.path("experiences").isArray() || !result.path("entities").isArray())
             throw new IllegalArgumentException("Représentation AI V2 incompatible");
         jdbc.query("SELECT id FROM candidates WHERE id=? FOR UPDATE", rs -> {}, id);
         JsonNode derived = result.path("derived");
@@ -158,6 +163,7 @@ public class AiV2Store {
                     CandidateImportService.vector(experience.path("embedding")));
         jdbc.update("DELETE FROM ai_v2.entity_links WHERE candidate_id=? AND method <> 'human'", id);
         for (JsonNode entity : result.path("entities")) saveLink(id, entity);
+        details.addMissingFacts(id, result);
     }
 
     private void saveLink(long candidateId, JsonNode link) {
@@ -199,11 +205,11 @@ public class AiV2Store {
                 link.path("candidates").toString(), candidateId, kind, raw);
     }
 
-    void fail(Work job) {
+    void fail(Work job, String reason) {
         jdbc.update("""
-            UPDATE ai_v2.cv_jobs SET state='FAILED',pdf=NULL,reason='Analyse ou persistance indisponible',
+            UPDATE ai_v2.cv_jobs SET state='FAILED',pdf=NULL,reason=?,
                 lease_until=NULL,lease_token=NULL,updated_at=now() WHERE id=? AND lease_token=?
-            """, job.id(), job.token());
+            """, reason, job.id(), job.token());
     }
 
     private JsonNode parse(String json) {

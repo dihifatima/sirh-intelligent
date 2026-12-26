@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import ma.sirh.backend.dto.VerifiedSearchRequest;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.http.MediaType;
@@ -28,6 +29,10 @@ class AiV2DatabaseTest {
                 System.getenv("POSTGRES_PASSWORD"));
         var jdbc = new JdbcTemplate(dataSource);
         assertEquals("sirh_ai_final", jdbc.queryForObject("SELECT current_database()", String.class));
+        Flyway.configure().dataSource(dataSource).target("8").load().migrate();
+        var flyway = Flyway.configure().dataSource(dataSource).load();
+        flyway.migrate();
+        assertEquals("9", flyway.info().current().getVersion().getVersion());
         var transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         var mapper = new ObjectMapper();
         transaction.executeWithoutResult(status -> {
@@ -47,11 +52,23 @@ class AiV2DatabaseTest {
                     .put("prompt_version", "profile-v2.1").put("extraction_model", "fixture")
                     .put("embedding_model", CandidateImportService.EMBEDDING_MODEL).put("embedding_dimensions", 4096)
                     .put("search_text", "Python API");
-            analysis.putObject("profile").put("name", "Fictional search candidate").putArray("sections");
-            analysis.putObject("structured_profile").putObject("identity").putObject("name")
-                    .put("value", "Fictional search candidate");
+            var legacy = analysis.putObject("profile").put("name", "Fictional search candidate")
+                    .put("email", "candidate@example.test");
+            legacy.putArray("sections");
+            legacy.putArray("identity_block_ids").add(2);
+            var profile = analysis.putObject("structured_profile");
+            profile.putObject("identity").putObject("name").put("value", "Fictional search candidate")
+                    .putArray("evidence").addObject().put("block_id", 2).put("quote", "Fictional search candidate");
+            profile.putArray("skills").addObject().put("value", "Python")
+                    .putArray("evidence").addObject().put("block_id", 1).put("quote", "Python API");
+            profile.putArray("experiences").addObject().put("title", "Python API developer")
+                    .put("employment_type", "internship").put("start_date", "2024-03")
+                    .putArray("evidence").addObject().put("block_id", 1).put("quote", "Python API developer, 2024-03");
             analysis.putObject("derived").put("rules_version", "rules-v2.1").putArray("normalized_languages");
-            analysis.putArray("blocks").addObject().put("id", 1).put("text", "Python API").putArray("pages").add(1);
+            var blocks = analysis.putArray("blocks");
+            blocks.addObject().put("id", 1).put("text", "Python API developer, 2024-03").putArray("pages").add(1);
+            blocks.addObject().put("id", 2).put("text", "Fictional search candidate | candidate@example.test")
+                    .putArray("pages").add(2);
             analysis.putArray("passages");
             analysis.putArray("experiences");
             analysis.putArray("entities").addObject().put("kind", "skill").put("raw", "Python")
@@ -64,6 +81,15 @@ class AiV2DatabaseTest {
             var jobResult = store.get(job);
             long id = jobResult.candidateId();
             assertEquals("SUCCEEDED", jobResult.status());
+            store.index(id, analysis);
+            assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM candidate_skills WHERE candidate_id=?",
+                    Integer.class, id));
+            assertEquals("INTERNSHIP", jdbc.queryForObject("SELECT type FROM candidate_events WHERE candidate_id=?",
+                    String.class, id));
+            assertEquals("2024-03", jdbc.queryForObject("SELECT start_date FROM candidate_events WHERE candidate_id=?",
+                    String.class, id));
+            assertEquals(2, jdbc.queryForObject("SELECT count(*) FROM candidate_identity_sources WHERE candidate_id=?",
+                    Integer.class, id));
             assertEquals(id, store.submit(hash, pdf).candidateId());
             assertEquals(0, jdbc.queryForObject(
                     "SELECT count(*) FROM ai_v2.cv_jobs WHERE id=? AND pdf IS NOT NULL", Integer.class, job));

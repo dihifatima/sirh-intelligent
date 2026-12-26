@@ -96,6 +96,19 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["final_status"], "not_matched")
 
+    def test_verification_failure_logs_only_the_safe_category(self):
+        sensitive = "candidate@example.test"
+        with self.assertLogs("app.api", level="WARNING") as logs, patch(
+            "app.api.verify_candidate", side_effect=PipelineError(sensitive, code="verification_quote_invalid")
+        ):
+            response = self.client.post("/verify-candidate", json={
+                "requirements": [requirement().model_dump()], "profile": {"email": sensitive},
+            })
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("verification_quote_invalid", logs.output[0])
+        self.assertNotIn(sensitive, str(logs.output))
+        self.assertNotIn(sensitive, response.text)
+
     def test_invalid_pdf_rejected_before_analysis(self):
         with patch("app.api.read_pdf", side_effect=AssertionError("unexpected Docling call")):
             response = self.client.post("/analyze-pdf", files={"file": ("cv.pdf", b"invalid", "application/pdf")})

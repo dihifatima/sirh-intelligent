@@ -133,7 +133,7 @@ export function ApiSearchPage({ initialQuery = "", initialFilters }: { initialQu
     <PageHeader eyebrow="RECHERCHE VÉRIFIÉE" title="Trouvez les talents qui correspondent à vos exigences."
       description="Décrivez les critères obligatoires dans votre question. Chaque résultat doit être appuyé par le CV." />
     <SearchComposer value={query} onChange={setQuery} onSubmit={run} busy={loading} />
-    <p className="verified-search-hint">Précisez dans la question la ville, les compétences ou la durée d'expérience que vous exigez.</p>
+    <p className="verified-search-hint">Précisez dans la question la ville, les compétences ou la durée d’expérience que vous exigez.</p>
     {error && <p role="alert" className="form-error">{error}</p>}
     {loading && <p role="status">Vérification des CV en cours…</p>}
     {!loading && results && <Card className="api-search-panel">
@@ -155,7 +155,7 @@ export function ApiSearchPage({ initialQuery = "", initialFilters }: { initialQu
           {results.filters.map((filter) => <li key={filter.id}>{filter.criterion} · {filter.before} avant, {filter.after} après, {filter.eliminated} écartés, {filter.unknown} à vérifier</li>)}
         </ul></details>}
         {results.decision === "NEEDS_REVIEW" && <p role="status">La recherche nécessite une vérification humaine.</p>}
-        {results.noMatch && <Empty title="Aucun profil vérifié pour cette recherche"
+        {results.noMatch && results.decision !== "NEEDS_REVIEW" && <Empty title="Aucun profil vérifié pour cette recherche"
           description="Aucun CV ne prouve toutes les exigences obligatoires. Modifiez la demande ou consultez les profils écartés ci-dessous." />}
         <div className="results-list api-match-results">{results.content.map((candidate) =>
           <CandidateResult key={`${results.searchId || "legacy"}-${candidate.id}`} candidate={candidate} requirements={results.requirements} searchId={results.searchId} />)}</div>

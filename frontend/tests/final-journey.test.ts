@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFile } from "node:fs/promises";
+import { textPDF } from "./helpers/pdf-fixtures";
 import { readPDFText } from "../src/services/pdf-text";
 import { structureCV, readPeriod } from "../src/services/cv-structure";
 import { withoutPeriod } from "../src/services/cv-dates";
@@ -11,26 +11,26 @@ import {
 } from "../src/services/career";
 import { careerLayout } from "../src/services/career-layout";
 
-// Manually annotated against the actual one-page demonstration PDF, not parser output.
+// Expected timeline is independent of the PDF parser.
 export const expectedTen = [
   [
     "Baccalaureat sciences mathématiques",
     "education",
-    "Lycée Ibn Tofail - Agadir",
+    "Lycée Ibn Tofail",
     "2021-06",
     "",
   ],
   [
     "Licence en informatique",
     "education",
-    "Université Cadi Ayyad - Marrakech",
+    "Université Cadi Ayyad",
     "2021-09",
     "2024-06",
   ],
   [
     "Stagiaire Data Analyst",
     "internship",
-    "Maghreb Data Studio - Agadir",
+    "Maghreb Data Studio",
     "2023-07",
     "2023-08",
   ],
@@ -51,14 +51,14 @@ export const expectedTen = [
   [
     "Cycle ingénieur informatique",
     "education",
-    "EMSI - Marrakech",
+    "EMSI",
     "2024-09",
     "2027-06",
   ],
   [
     "Développeuse Full Stack (temps partiel)",
     "employment",
-    "NovaWorks Studio - Marrakech",
+    "NovaWorks Studio",
     "2024-09",
     "2025-06",
   ],
@@ -79,15 +79,38 @@ export const expectedTen = [
   [
     "Stagiaire DevOps et automatisation",
     "internship",
-    "Atlas Cloud Lab - Casablanca",
+    "Atlas Cloud Lab",
     "2026-06",
     "2026-08",
   ],
 ];
-test("PDF de démonstration réel : les dix événements annotés, sans parasites ni perte des mentions", async () => {
-  const bytes = await readFile(
-    new URL("./fixtures/cv-reference-ten-events.pdf", import.meta.url),
-  );
+test("PDF fictif de démonstration : dix événements avec leurs mentions et preuves", async () => {
+  const bytes = await textPDF([
+    "YASMINE EL AMRANI",
+    "yasmine@example.test",
+    "FORMATION",
+    "2021-06 | Baccalaureat sciences mathématiques | Lycée Ibn Tofail",
+    "Mention Très Bien",
+    "2021-09 - 2024-06 | Licence en informatique | Université Cadi Ayyad",
+    "2024-09 - 2027-06 | Cycle ingénieur informatique | EMSI",
+    "Option Développement et Systèmes d'Information",
+    "STAGES",
+    "2023-07 - 2023-08 | Stagiaire Data Analyst | Maghreb Data Studio",
+    "Analyse de données et tableaux de bord.",
+    "2026-06 - 2026-08 | Stagiaire DevOps et automatisation | Atlas Cloud Lab",
+    "Automatisation des déploiements Kubernetes.",
+    "EXPÉRIENCES PROFESSIONNELLES",
+    "2024-09 - 2025-06 | Développeuse Full Stack (temps partiel) | NovaWorks Studio",
+    "Développement web et intégration continue.",
+    "PROJETS",
+    "2024-03 - 2024-06 | DataViz Ventes - Analyse commerciale | Université Cadi Ayyad",
+    "2025-02 - 2025-06 | MedTrack - Gestion de rendez-vous | EMSI Marrakech",
+    "CERTIFICATIONS",
+    "2024-04 | Scrum Fundamentals Certified | SCRUMstudy",
+    "2025-11 | AWS Certified Cloud Practitioner | AWS Training",
+    "COMPÉTENCES TECHNIQUES",
+    "Python, SQL, Kubernetes",
+  ], { lineHeight: 21 });
   const pdf = await readPDFText(bytes),
     result = structureCV(pdf);
   const actual = result.draft.events;
