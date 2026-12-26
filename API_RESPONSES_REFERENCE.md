@@ -479,7 +479,9 @@ Returned when Step 06 SQL and Step 07 `pgvector` both find 0 eligible candidates
 
 ---
 
-## 1.9 `POST /api/candidates/search/verified` (Legacy V1 Search)
+## 1.9 Historical V1 Search Responses
+
+The verified search route now uses the V2 contract in section 1.8. This historical response is no longer served.
 
 ### Variant A — `matches_found` or `no_verified_match` (`200 OK`)
 ```json
@@ -1050,7 +1052,9 @@ Returned on provider timeout, HTTP 429, refusal, 5xx, length cutoff, or citation
 
 ---
 
-## 2.6 Legacy FastAPI Endpoints
+## 2.6 Historical FastAPI Endpoints
+
+The V1 preparation and verification routes are no longer registered in the AI service.
 
 ### `POST /prepare-search` (Legacy V1)
 ```json

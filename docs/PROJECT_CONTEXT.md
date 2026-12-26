@@ -4,6 +4,8 @@
 > **Context**: Collaborative DevOps Project — EMSI 2026–2027  
 > **Purpose of this document**: Single-file technical reference detailing the complete system architecture, database schema, Spring Boot backend logic, FastAPI + Docling + OpenRouter ML/AI pipeline, and Next.js BFF integration.
 
+> **Current backend guide:** The Java backend is now organized by feature. See the [backend README](../backend/README.md) for the active V2 package layout and endpoint summary. Earlier implementation-stage details below provide historical context.
+
 ---
 
 ## 1. System Overview & High-Level Architecture

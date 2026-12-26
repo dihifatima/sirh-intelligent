@@ -1,0 +1,27 @@
+package ma.sirh.backend.search.v2.retrieval;
+
+/**
+ * Controlled, PII-free reason codes explaining why an atom, binding, or group
+ * remained UNKNOWN or became CONTRADICTED during structured SQL retrieval.
+ */
+public enum SqlReasonCode {
+    MISSING_FACTS,
+    STALE_FACTS,
+    CONFLICT,
+    WRONG_SCOPE,
+    NO_SHARED_ACTIVITY,
+    SEMANTIC_ONLY,
+    DURATION_REVIEW,
+    SKILL_TIME_UNPROVEN,
+    ROLE_SIGNAL_ONLY,
+    EXACT_TITLE_REQUIRED,
+    VERSION_VERIFICATION_REQUIRED,
+    SENIORITY_VERIFICATION_REQUIRED,
+    DESCRIPTIVE_LANGUAGE_REVIEW,
+    EDUCATION_REVIEW,
+    CERTIFICATION_REVIEW,
+    NEGATIVE_ABSENCE_UNPROVEN,
+    NEGATED_CLAIM_REVIEW,
+    NEEDS_REVIEW_FLAG,
+    RESIDENCE_CONTRADICTED
+}

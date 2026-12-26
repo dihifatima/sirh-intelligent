@@ -1,7 +1,7 @@
 # SIRH Intelligent — STEP 08: Optimized AI Verification & Evidence-Grounded Candidate Matching
 
 > [!IMPORTANT]
-> STEP 08 is implemented as an **isolated, explicitly invoked V2 verification service** (`VerifiedSearchV2Coordinator` in Spring Boot + private `POST /verify-candidate-v2` in FastAPI). It is **not** connected to any public controller, does **not** alter legacy `POST /api/candidates/search/verified` or `/verify-candidate`, does **not** add database migrations or touch the local development database, and does **not** spend live OpenRouter credits automatically.
+> V2 verification is integrated into the Spring Boot candidate search API through /api/candidates/search/v2 and /api/candidates/search/verified. The following design describes the verification pipeline; see the [backend package guide](../backend/README.md) for its current organization.
 
 ---
 
@@ -31,14 +31,16 @@ flowchart TD
 
 | Layer | Component | Responsibility |
 |---|---|---|
-| **Spring Boot** | [VerifiedSearchV2Coordinator.java](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/backend/src/main/java/ma/sirh/backend/searchv2/VerifiedSearchV2Coordinator.java) | Orchestration, plan/shortlist validation, pinned `as_of`, atomic `PaidCallBudget`, bounded concurrency, deadline, deterministic ranking, in-memory pagination (`withPage`), coverage & telemetry reporting. |
-| **Spring Boot** | [VerificationEvidenceLoader.java](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/backend/src/main/java/ma/sirh/backend/searchv2/VerificationEvidenceLoader.java) | Single batched read-only SQL query (`WHERE c.id = ANY(:ids)`) strictly before network I/O; rechecks authorization, deletion, V2 projection version, and revision fingerprint freshness. |
-| **Spring Boot** | [CandidateVerifierV2Client.java](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/backend/src/main/java/ma/sirh/backend/searchv2/CandidateVerifierV2Client.java) | Private HTTP client to FastAPI `POST /verify-candidate-v2`; strips scalar `email`/`phone`, validates strict response invariants, and isolates per-candidate HTTP/timeout errors as `technical_error`. |
-| **FastAPI** | [verification_models.py](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/ai-service/app/search_v2/verification_models.py) | Strict Pydantic v2 wire contracts (`VerifyCandidateV2Request` / `VerifyCandidateV2Response`) and OpenRouter LLM schema (`ModelVerificationDraftV2`). |
-| **FastAPI** | [evidence_catalog.py](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/ai-service/app/search_v2/evidence_catalog.py) | Isolated per-candidate catalog from complete saved sections + blocks, PII contact clause redaction, and bounded payload selection with explicit `evidence_truncated` / `omitted_evidence_ids` tracking. |
-| **FastAPI** | [deterministic_verifier.py](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/ai-service/app/search_v2/deterministic_verifier.py) | Pure Python evaluation reusing Step 02 residence approval and Step 03 aliases + `calculate_experience()` calendar-month bounds. |
-| **FastAPI** | [group_evaluator.py](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/ai-service/app/search_v2/group_evaluator.py) | Exact 3-valued Kleene AND/OR evaluation, per-activity shared-activity constraint witnesses, smart OR/dead-branch short-circuiting, and preference call guards. |
-| **FastAPI** | [ai_verifier.py](file:///C:/Users/LENOVO/Desktop/sirh-intelligent/ai-service/app/search_v2/ai_verifier.py) | Selective DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1214`) batching, strict JSON/ID/quote/scope/negation validation, and zero blind retries on provider errors. |
+| **Spring Boot** | [VerifiedSearchV2Coordinator.java](../backend/src/main/java/ma/sirh/backend/search/v2/verification/VerifiedSearchV2Coordinator.java) | Orchestration, plan/shortlist validation, pinned as_of and evidence batch loading. |
+| **Spring Boot** | [VerificationExecutor.java](../backend/src/main/java/ma/sirh/backend/search/v2/verification/VerificationExecutor.java) | Paid-call budget, bounded concurrency, deadline and provider request validation. |
+| **Spring Boot** | [VerificationResultAssembler.java](../backend/src/main/java/ma/sirh/backend/search/v2/verification/VerificationResultAssembler.java) | Categorization, deterministic ranking, coverage and telemetry reporting. |
+| **Spring Boot** | [VerificationEvidenceLoader.java](../backend/src/main/java/ma/sirh/backend/search/v2/verification/VerificationEvidenceLoader.java) | Single batched read-only SQL query (`WHERE c.id = ANY(:ids)`) strictly before network I/O; rechecks authorization, deletion, V2 projection version, and revision fingerprint freshness. |
+| **Spring Boot** | [CandidateVerifierV2Client.java](../backend/src/main/java/ma/sirh/backend/search/v2/verification/CandidateVerifierV2Client.java) | Private HTTP client to FastAPI `POST /verify-candidate-v2`; strips scalar `email`/`phone`, validates strict response invariants, and isolates per-candidate HTTP/timeout errors as `technical_error`. |
+| **FastAPI** | [schemas.py](../ai-service/app/search/verification/schemas.py) | Strict Pydantic v2 wire contracts (`VerifyCandidateV2Request` / `VerifyCandidateV2Response`) and OpenRouter LLM schema (`ModelVerificationDraftV2`). |
+| **FastAPI** | [evidence_catalog.py](../ai-service/app/search/verification/evidence_catalog.py) | Isolated per-candidate catalog from complete saved sections + blocks, PII contact clause redaction, and bounded payload selection with explicit `evidence_truncated` / `omitted_evidence_ids` tracking. |
+| **FastAPI** | [deterministic.py](../ai-service/app/search/verification/deterministic.py) | Pure Python evaluation reusing Step 02 residence approval and Step 03 aliases + `calculate_experience()` calendar-month bounds. |
+| **FastAPI** | [group_evaluator.py](../ai-service/app/search/verification/group_evaluator.py) | Exact 3-valued Kleene AND/OR evaluation, per-activity shared-activity constraint witnesses, smart OR/dead-branch short-circuiting, and preference call guards. |
+| **FastAPI** | [ai_verifier.py](../ai-service/app/search/verification/ai_verifier.py) | Selective DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1214`) batching, strict JSON/ID/quote/scope/negation validation, and zero blind retries on provider errors. |
 
 ---
 
