@@ -13,6 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import ma.sirh.backend.search.v2.planning.SearchPlanV2;
 import ma.sirh.backend.search.v2.retrieval.HybridRetrievalResult;
 import ma.sirh.backend.search.v2.retrieval.SqlRetrievalResult;
@@ -105,27 +106,73 @@ final class VerificationExecutor {
             ExecutionMetrics metrics) {
         List<HybridRetrievalResult.HybridCandidateEntry> needsAiQueue = new ArrayList<>();
 
-        // Stage 1: Fast deterministic pass (0 paid calls) in fused order
-        for (HybridRetrievalResult.HybridCandidateEntry entry : entries) {
-            if (System.nanoTime() >= deadlineNanos) {
-                break;
+        // Stage 1: Fast deterministic pass (0 paid calls) in parallel while preserving exact fused order
+        long stage1Start = System.nanoTime();
+        if (entries.size() <= 1) {
+            for (HybridRetrievalResult.HybridCandidateEntry entry : entries) {
+                if (System.nanoTime() >= deadlineNanos) {
+                    break;
+                }
+                VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
+                VerificationV2WireModels.VerifyRequest detReq = buildWireRequest(
+                        entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
+                metrics.pythonRequest();
+                VerificationV2WireModels.VerifyResponse detResp = invokeAndValidate(detReq);
+                responsesById.put(entry.candidateId(), detResp);
+                if ("deferred_budget".equals(detResp.operationalStatus()) && detResp.needsAiReview()) {
+                    needsAiQueue.add(entry);
+                }
             }
-            VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
-            VerificationV2WireModels.VerifyRequest detReq = buildWireRequest(
-                    entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
-            metrics.pythonRequest();
-            VerificationV2WireModels.VerifyResponse detResp = invokeAndValidate(detReq);
-            responsesById.put(entry.candidateId(), detResp);
-            if ("deferred_budget".equals(detResp.operationalStatus()) && detResp.needsAiReview()) {
-                needsAiQueue.add(entry);
+        } else {
+            int stage1Threads = Math.min(Math.max(request.maxConcurrency(), 4), entries.size());
+            ExecutorService stage1Pool = Executors.newFixedThreadPool(stage1Threads);
+            try {
+                List<Map.Entry<HybridRetrievalResult.HybridCandidateEntry, Future<VerificationV2WireModels.VerifyResponse>>> stage1Futures =
+                        new ArrayList<>(entries.size());
+                for (HybridRetrievalResult.HybridCandidateEntry entry : entries) {
+                    if (System.nanoTime() >= deadlineNanos) {
+                        break;
+                    }
+                    VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
+                    stage1Futures.add(Map.entry(entry, stage1Pool.submit(() -> {
+                        VerificationV2WireModels.VerifyRequest detReq = buildWireRequest(
+                                entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
+                        metrics.pythonRequest();
+                        return invokeAndValidate(detReq);
+                    })));
+                }
+                for (var item : stage1Futures) {
+                    HybridRetrievalResult.HybridCandidateEntry entry = item.getKey();
+                    try {
+                        VerificationV2WireModels.VerifyResponse detResp = item.getValue().get();
+                        responsesById.put(entry.candidateId(), detResp);
+                        if ("deferred_budget".equals(detResp.operationalStatus()) && detResp.needsAiReview()) {
+                            needsAiQueue.add(entry);
+                        }
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    } catch (ExecutionException ee) {
+                        VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
+                        VerificationV2WireModels.VerifyRequest dummy = buildWireRequest(
+                                entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
+                        responsesById.put(entry.candidateId(), CandidateVerifierV2Client.syntheticTechnicalError(
+                                dummy, "provider_transport_error", "Deterministic verification task failed", 0, 0));
+                    }
+                }
+            } finally {
+                stage1Pool.shutdownNow();
             }
         }
+        metrics.recordStage1ElapsedMs((System.nanoTime() - stage1Start) / 1_000_000L);
+        metrics.recordAiCandidateCount(needsAiQueue.size());
 
         if (needsAiQueue.isEmpty() || request.maxPaidModelCalls() == 0) {
             return;
         }
 
         // Stage 2: Bounded concurrent AI pass in exact Step 07 fused order with atomic permits
+        long stage2Start = System.nanoTime();
         ExecutorService pool = Executors.newFixedThreadPool(
                 Math.min(request.maxConcurrency(), needsAiQueue.size()));
         try {
@@ -203,6 +250,7 @@ final class VerificationExecutor {
             }
         } finally {
             pool.shutdownNow();
+            metrics.recordStage2ElapsedMs((System.nanoTime() - stage2Start) / 1_000_000L);
         }
     }
 
@@ -313,6 +361,17 @@ final class VerificationExecutor {
         private final AtomicInteger correctionAttempts = new AtomicInteger();
         private final AtomicInteger timeoutCount = new AtomicInteger();
         private final AtomicInteger promptTokens = new AtomicInteger();
+        private final AtomicLong stage1ElapsedMs = new AtomicLong();
+        private final AtomicLong stage2ElapsedMs = new AtomicLong();
+        private final AtomicInteger aiCandidateCount = new AtomicInteger();
+
+        void recordStage1ElapsedMs(long ms) { stage1ElapsedMs.set(Math.max(0L, ms)); }
+        void recordStage2ElapsedMs(long ms) { stage2ElapsedMs.set(Math.max(0L, ms)); }
+        void recordAiCandidateCount(int count) { aiCandidateCount.set(Math.max(0, count)); }
+        long stage1ElapsedMs() { return stage1ElapsedMs.get(); }
+        long stage2ElapsedMs() { return stage2ElapsedMs.get(); }
+        int aiCandidateCount() { return aiCandidateCount.get(); }
+        int paidAttempts() { return paidAttempts.get(); }
         private final AtomicInteger completionTokens = new AtomicInteger();
         private final AtomicInteger totalTokens = new AtomicInteger();
 

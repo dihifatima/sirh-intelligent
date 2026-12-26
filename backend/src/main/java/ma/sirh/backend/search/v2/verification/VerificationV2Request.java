@@ -25,7 +25,7 @@ public record VerificationV2Request(
     public static final int MAX_CANDIDATES_LIMIT = 100;
     public static final int DEFAULT_MAX_PAID_CALLS = 10;
     public static final int MAX_PAID_CALLS_LIMIT = 100;
-    public static final int DEFAULT_MAX_CONCURRENCY = 2;
+    public static final int DEFAULT_MAX_CONCURRENCY = 6;
     public static final int MAX_CONCURRENCY_LIMIT = 8;
     public static final int DEFAULT_MAX_EVIDENCE_CHARS = 12_000;
     public static final int MIN_EVIDENCE_CHARS = 500;

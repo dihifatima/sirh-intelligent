@@ -9,11 +9,14 @@ import ma.sirh.backend.search.SearchV2Request;
 import ma.sirh.backend.search.v2.planning.SearchPlanV2;
 import ma.sirh.backend.search.v2.planning.SearchPlanV2Client;
 import ma.sirh.backend.shared.EmbeddingVectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /** Plans and retrieves structured and semantic candidates, then fuses their ranks. */
 @Service
 public class HybridRetrievalCoordinator {
+    private static final Logger log = LoggerFactory.getLogger(HybridRetrievalCoordinator.class);
     private final SearchPlanV2Client plannerClient;
     private final QueryEmbeddingProvider embeddingProvider;
     private final SqlPlanCompiler sqlPlanCompiler;
@@ -44,15 +47,17 @@ public class HybridRetrievalCoordinator {
         if (request == null) {
             throw new IllegalArgumentException("HybridRetrievalRequest is required");
         }
+        long planStart = System.nanoTime();
         SearchPlanV2 plan = (clarifications == null || clarifications.isEmpty()) && !forceReady
                 ? plannerClient.prepareSearchV2(query)
                 : plannerClient.prepareSearchV2(query, clarifications, forceReady);
-        return executePlan(plan, request, null, 1);
+        long plannerMs = (System.nanoTime() - planStart) / 1_000_000L;
+        return executePlan(plan, request, null, 1, plannerMs);
     }
 
     /** Entry point 2: Pre-validated SearchPlanV2 -> 0 planner calls -> Qwen hint embedding -> hybrid retrieval. */
     public HybridRetrievalResult retrieve(SearchPlanV2 plan, HybridRetrievalRequest request) {
-        return executePlan(plan, request, null, 0);
+        return executePlan(plan, request, null, 0, 0L);
     }
 
     /** Entry point 3: Deterministic offline test entry -> 0 planner calls, 0 embedding network calls. */
@@ -63,14 +68,15 @@ public class HybridRetrievalCoordinator {
         if (precomputedHintVectors == null) {
             throw new IllegalArgumentException("precomputedHintVectors map must not be null");
         }
-        return executePlan(plan, request, precomputedHintVectors, 0);
+        return executePlan(plan, request, precomputedHintVectors, 0, 0L);
     }
 
     private HybridRetrievalResult executePlan(
             SearchPlanV2 plan,
             HybridRetrievalRequest request,
             Map<String, double[]> precomputedVectors,
-            int plannerCallCount) {
+            int plannerCallCount,
+            long plannerMs) {
         if (plan == null) {
             throw new IllegalArgumentException("SearchPlanV2 is required");
         }
@@ -127,6 +133,7 @@ public class HybridRetrievalCoordinator {
         // 4. Obtain validated 4096-dim unit vectors strictly OUTSIDE any DB transaction!
         Map<String, double[]> validatedVectors = Map.of();
         int embeddingBatches = 0;
+        long embedStart = System.nanoTime();
         if (!mandatoryHints.isEmpty()) {
             if (precomputedVectors != null) {
                 Map<String, double[]> checked = new LinkedHashMap<>();
@@ -147,14 +154,29 @@ public class HybridRetrievalCoordinator {
                 embeddingBatches = batchResult.providerBatchCount();
             }
         }
+        long embedMs = (System.nanoTime() - embedStart) / 1_000_000L;
 
         // 5. Execute read-only DB retrieval + RRF fusion inside one REPEATABLE_READ snapshot.
-        return dbExecutor.executeSnapshot(
+        long dbStart = System.nanoTime();
+        HybridRetrievalResult result = dbExecutor.executeSnapshot(
                 plan,
                 request,
                 mandatoryHints,
                 validatedVectors,
                 plannerCallCount,
                 embeddingBatches);
+        long dbMs = (System.nanoTime() - dbStart) / 1_000_000L;
+        HybridRetrievalResult.Telemetry t = result.telemetry();
+        log.info(
+                "search_v2_retrieval status={} planner_ms={} embed_ms={} db_ms={} (sql_ms={} semantic_ms={} fusion_ms={}) union_size={}",
+                result.status(),
+                plannerMs,
+                embedMs,
+                dbMs,
+                t != null ? t.sqlElapsedMs() : 0L,
+                t != null ? t.semanticElapsedMs() : 0L,
+                t != null ? t.fusionElapsedMs() : 0L,
+                result.coverage() != null ? result.coverage().unionSize() : 0);
+        return result;
     }
 }

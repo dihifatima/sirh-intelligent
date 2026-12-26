@@ -11,11 +11,14 @@ import ma.sirh.backend.search.v2.planning.SearchPlanV2;
 import ma.sirh.backend.search.v2.retrieval.HybridRetrievalCoordinator;
 import ma.sirh.backend.search.v2.retrieval.HybridRetrievalRequest;
 import ma.sirh.backend.search.v2.retrieval.HybridRetrievalResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /** Orchestrates V2 hybrid retrieval and evidence verification for the candidate search API. */
 @Service
 public class VerifiedSearchV2Coordinator {
+    private static final Logger log = LoggerFactory.getLogger(VerifiedSearchV2Coordinator.class);
     private final HybridRetrievalCoordinator hybridCoordinator;
     private final VerificationEvidenceLoader evidenceLoader;
     private final VerificationExecutor executor;
@@ -48,10 +51,20 @@ public class VerifiedSearchV2Coordinator {
         if (verifyRequest == null) {
             throw new IllegalArgumentException("VerificationV2Request is required");
         }
+        long totalStart = System.nanoTime();
         HybridRetrievalResult shortlist = (clarifications == null || clarifications.isEmpty()) && !forceReady
                 ? hybridCoordinator.planAndRetrieve(query, retrievalRequest)
                 : hybridCoordinator.planAndRetrieve(query, clarifications, forceReady, retrievalRequest);
-        return verifyShortlistInternal(shortlist, verifyRequest, true);
+        long retrievalMs = (System.nanoTime() - totalStart) / 1_000_000L;
+        VerifiedSearchV2Result result = verifyShortlistInternal(shortlist, verifyRequest, true, retrievalMs);
+        long totalMs = (System.nanoTime() - totalStart) / 1_000_000L;
+        log.info(
+                "search_v2_total status={} retrieval_ms={} verify_total_ms={} total_ms={}",
+                result.overallStatus(),
+                retrievalMs,
+                result.telemetry() != null ? result.telemetry().elapsedMs() : 0L,
+                totalMs);
+        return result;
     }
 
     /**
@@ -61,7 +74,7 @@ public class VerifiedSearchV2Coordinator {
     public VerifiedSearchV2Result verifyShortlist(
             HybridRetrievalResult shortlist,
             VerificationV2Request verifyRequest) {
-        return verifyShortlistInternal(shortlist, verifyRequest, false);
+        return verifyShortlistInternal(shortlist, verifyRequest, false, 0L);
     }
 
     /** Entry point 3: Deterministic offline end-to-end run using precomputed 4096-dim vectors. */
@@ -75,13 +88,14 @@ public class VerifiedSearchV2Coordinator {
         }
         HybridRetrievalResult shortlist = hybridCoordinator.retrieveWithVectors(
                 plan, retrievalRequest, precomputedHintVectors);
-        return verifyShortlistInternal(shortlist, verifyRequest, false);
+        return verifyShortlistInternal(shortlist, verifyRequest, false, 0L);
     }
 
     private VerifiedSearchV2Result verifyShortlistInternal(
             HybridRetrievalResult shortlist,
             VerificationV2Request request,
-            boolean includeUpstreamTelemetry) {
+            boolean includeUpstreamTelemetry,
+            long upstreamRetrievalMs) {
         if (shortlist == null) {
             throw new IllegalArgumentException("HybridRetrievalResult shortlist is required");
         }
@@ -176,11 +190,13 @@ public class VerifiedSearchV2Coordinator {
                 .toList();
 
         // 5. Load evidence in ONE bounded read-only DB query strictly BEFORE any network calls.
+        long evidenceStart = System.nanoTime();
         List<Long> selectedIds = selected.stream()
                 .map(HybridRetrievalResult.HybridCandidateEntry::candidateId)
                 .toList();
         VerificationEvidenceLoader.BatchLoadResult loadedBatch = evidenceLoader.loadBatch(
                 selectedIds, request.authorizedCandidateIds(), request.expectedFingerprints());
+        long dbEvidenceMs = (System.nanoTime() - evidenceStart) / 1_000_000L;
 
         List<HybridRetrievalResult.HybridCandidateEntry> runnableEntries = new ArrayList<>();
 
@@ -195,8 +211,20 @@ public class VerifiedSearchV2Coordinator {
 
         VerificationExecutor.Result execution = executor.execute(
                 runnableEntries, loadedBatch.byCandidateId(), plan, shortlist.referenceDate(), request, deadlineNanos);
-        return VerificationResultAssembler.assemble(
+        VerifiedSearchV2Result assembled = VerificationResultAssembler.assemble(
                 shortlist, request, selected, unprocessedIds, loadedBatch, execution,
                 plannerCalls, embeddingCalls, startedNanos);
+        log.info(
+                "search_v2_verify status={} db_evidence_ms={} stage1_ms={} stage2_ms={} candidates={} ai_candidates={} paid_calls={} concurrency={} upstream_retrieval_ms={}",
+                assembled.overallStatus(),
+                dbEvidenceMs,
+                execution.metrics().stage1ElapsedMs(),
+                execution.metrics().stage2ElapsedMs(),
+                runnableEntries.size(),
+                execution.metrics().aiCandidateCount(),
+                execution.metrics().paidAttempts(),
+                request.maxConcurrency(),
+                upstreamRetrievalMs);
+        return assembled;
     }
 }

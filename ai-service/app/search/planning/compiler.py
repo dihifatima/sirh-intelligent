@@ -186,18 +186,42 @@ def compose_effective_query(
 def _infer_option_value(reason_code: ClarificationReasonCode, option_label: str) -> str | None:
     folded = _fold_ascii(option_label)
     if reason_code == "ambiguous_experience_scope":
+        has_all = any(
+            tok in folded
+            for tok in (
+                "tous",
+                "toutes",
+                "all",
+                "any",
+                "tout",
+                "peu importe",
+                "indifferent",
+                "n'importe",
+                "sans distinction",
+                "sans restriction",
+                "quel que soit",
+                "quelle que soit",
+                "regardless",
+                "whatever",
+            )
+        )
         has_emp = any(tok in folded for tok in ("salarie", "salaried", "emploi", "employment", "professionnel"))
         has_intern = any(tok in folded for tok in ("stage", "intern"))
+        has_apprentice = any(tok in folded for tok in ("alternance", "apprentissage", "apprentice"))
+        has_freelance = any(tok in folded for tok in ("freelance", "independant", "independent"))
         has_proj = any(tok in folded for tok in ("projet", "project"))
-        has_all = any(tok in folded for tok in ("tous", "toutes", "all", "any", "tout"))
         scopes: list[str] = []
-        if has_all:
-            scopes = ["employment", "internship", "apprenticeship", "freelance", "project_any"]
+        if has_all or not (has_emp or has_intern or has_apprentice or has_freelance or has_proj):
+            scopes = list(_BROAD_EXPERIENCE_SCOPES)
         else:
-            if has_emp or (not has_intern and not has_proj):
+            if has_emp:
                 scopes.append("employment")
             if has_intern:
                 scopes.append("internship")
+            if has_apprentice:
+                scopes.append("apprenticeship")
+            if has_freelance:
+                scopes.append("freelance")
             if has_proj:
                 scopes.append("project_any")
         return f"activity_scopes={','.join(scopes)}" if scopes else None
@@ -527,13 +551,19 @@ def _subject_is_grounded(original_query: str, spans: list[SourceSpanV2], subject
 
 def _extract_skill_contexts_from_scopes(
     criterion: DraftCriterion,
+    override_scopes: Sequence[str] | None = None,
 ) -> tuple[bool, list[str], EvidencePolicy, RetrievalMode]:
     allow_declared = criterion.skill_evidence != "practical_only"
-    if criterion.activity_scopes and "unspecified" not in criterion.activity_scopes:
+    scopes_source = (
+        list(override_scopes)
+        if override_scopes
+        else list(criterion.activity_scopes or [])
+    )
+    if scopes_source and "unspecified" not in scopes_source:
         contexts: list[str] = []
         if allow_declared:
             contexts.append("declared_skill")
-        for scope in criterion.activity_scopes:
+        for scope in scopes_source:
             if scope in ("employment", "internship", "apprenticeship", "freelance"):
                 if scope not in contexts:
                     contexts.append(scope)
@@ -944,8 +974,17 @@ def compile_search_plan(
             )
             if version and version not in original_query:
                 raise SearchPlanValidationError("Version constraint must appear literally in the query.")
+            skill_scope_override = (
+                resolved_exp_scopes
+                if (
+                    criterion.skill_evidence == "practical_only"
+                    and resolved_exp_scopes is not None
+                    and (not criterion.activity_scopes or "unspecified" in criterion.activity_scopes)
+                )
+                else None
+            )
             allow_declared, contexts, evidence_policy, retrieval_mode = (
-                _extract_skill_contexts_from_scopes(criterion)
+                _extract_skill_contexts_from_scopes(criterion, override_scopes=skill_scope_override)
             )
             requires_verification = bool(version or criterion.seniority_text)
             if requires_verification and retrieval_mode == "structured_only":
@@ -974,6 +1013,73 @@ def compile_search_plan(
                 default_comparison=criterion.duration_comparison or "gte",
             )
             if parsed is None:
+                # Undated practical-experience request on a grounded skill (e.g.
+                # "Next.js avec expérience pratique" after answering experience_scope):
+                # deterministically downgrade to a practical skill criterion instead of failing.
+                if (
+                    criterion.duration_text is None
+                    and criterion.duration_months is None
+                    and criterion.subject
+                    and _subject_is_grounded(original_query, spans, criterion.subject, "skill")
+                ):
+                    canonical_key, display_name, known_alias, version = canonicalize_skill(
+                        criterion.subject, criterion.version_text
+                    )
+                    if version and version not in original_query:
+                        raise SearchPlanValidationError(
+                            "Version constraint must appear literally in the query."
+                        )
+                    effective_scopes = (
+                        list(resolved_exp_scopes)
+                        if resolved_exp_scopes is not None
+                        else [s for s in criterion.activity_scopes if s != "unspecified"]
+                    )
+                    contexts: list[str] = []
+                    for scope in effective_scopes:
+                        if scope in ("employment", "internship", "apprenticeship", "freelance"):
+                            if scope not in contexts:
+                                contexts.append(scope)
+                        elif scope.startswith("project_"):
+                            if "project" not in contexts:
+                                contexts.append("project")
+                    if not contexts:
+                        contexts = list(ALL_PRACTICAL_SKILL_CONTEXTS)
+                    evidence_policy = (
+                        "professional_employment"
+                        if contexts == ["employment"]
+                        else "specific_activity_scope"
+                        if effective_scopes
+                        else "practical_activity"
+                    )
+                    retrieval_mode = "hybrid_structured_and_semantic"
+                    condition = SkillConditionV2(
+                        canonical_key=canonical_key,
+                        display_name=display_name,
+                        known_alias=known_alias,
+                        allow_declared=False,
+                        allowed_contexts=contexts,  # type: ignore[arg-type]
+                        version_constraint=version,
+                        seniority_text=criterion.seniority_text,
+                        requires_verification=bool(version or criterion.seniority_text),
+                    )
+                    effective_kind = "skill"
+                    effective_v9_target = "cv_skill_occurrences"
+                    atom = PlanAtomV2(
+                        id=atom_id,
+                        kind=effective_kind,  # type: ignore[arg-type]
+                        polarity=polarity,  # type: ignore[arg-type]
+                        source_spans=spans,
+                        evidence_policy=evidence_policy,
+                        retrieval_mode=retrieval_mode,
+                        v9_target=effective_v9_target,  # type: ignore[arg-type]
+                        condition=condition,
+                    )
+                    compiled_atoms.append(atom)
+                    if criterion.shared_activity_group and criterion.shared_activity_group.strip():
+                        shared_groups_raw[criterion.shared_activity_group.strip()].append(
+                            (atom_id, criterion, spans)
+                        )
+                    continue
                 raise SearchPlanValidationError(
                     "Experience duration criterion requires an explicit grounded duration phrase."
                 )

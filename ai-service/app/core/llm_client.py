@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,28 @@ from pydantic import BaseModel
 
 from .config import OPENROUTER_URL, openrouter_api_key
 from .errors import PipelineError
+
+REAL_HTTPX_CLIENT = httpx.Client
+_SHARED_HTTP_LOCK = threading.Lock()
+_SHARED_HTTP_CLIENT: httpx.Client | None = None
+
+
+def get_openrouter_http_client() -> httpx.Client:
+    """Return a shared, thread-safe keep-alive httpx.Client for OpenRouter calls."""
+    global _SHARED_HTTP_CLIENT
+    with _SHARED_HTTP_LOCK:
+        if _SHARED_HTTP_CLIENT is None or _SHARED_HTTP_CLIENT.is_closed:
+            _SHARED_HTTP_CLIENT = REAL_HTTPX_CLIENT(
+                timeout=httpx.Timeout(180, connect=20),
+                limits=httpx.Limits(
+                    max_connections=32,
+                    max_keepalive_connections=16,
+                    keepalive_expiry=60.0,
+                ),
+                trust_env=False,
+                follow_redirects=False,
+            )
+        return _SHARED_HTTP_CLIENT
 
 
 def write_json(path: Path, value: Any) -> None:
@@ -51,17 +74,25 @@ def openrouter_completion(
         },
         "provider": {"require_parameters": True},
     }
+    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     try:
-        with httpx.Client(
-            timeout=httpx.Timeout(180, connect=20),
-            trust_env=False,
-            follow_redirects=False,
-        ) as http:
-            response = http.post(
+        if httpx.Client is REAL_HTTPX_CLIENT:
+            response = get_openrouter_http_client().post(
                 OPENROUTER_URL,
-                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                headers=headers,
                 json=payload,
             )
+        else:
+            with httpx.Client(
+                timeout=httpx.Timeout(180, connect=20),
+                trust_env=False,
+                follow_redirects=False,
+            ) as http:
+                response = http.post(
+                    OPENROUTER_URL,
+                    headers=headers,
+                    json=payload,
+                )
     except httpx.TimeoutException:
         raise PipelineError(
             "OpenRouter timed out. No automatic network retry was made; try again later."
