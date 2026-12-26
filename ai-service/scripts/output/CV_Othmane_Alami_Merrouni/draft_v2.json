@@ -1,0 +1,652 @@
+{
+  "name": {
+    "text": "OTHMANE ALAMI MERROUNI",
+    "block_id": 2
+  },
+  "email": {
+    "text": "othmane.alami2211@gmail.com",
+    "block_id": 3
+  },
+  "phone": {
+    "text": "+212 6 00 93 0398",
+    "block_id": 3
+  },
+  "residence_city": null,
+  "residence_country": null,
+  "declared_titles": [
+    {
+      "text": "ÉLÈVE INGÉNIEUR EN INFORMATIQUE - 5ᵉ ANNÉE DÉVELOPPEMENT LOGICIEL · FULL STACK · IA",
+      "block_id": 4
+    }
+  ],
+  "identity_block_ids": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "sections": [
+    {
+      "kind": "summary",
+      "block_ids": [
+        6
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "experience": {
+        "company": {
+          "text": "HPS",
+          "block_id": 8
+        },
+        "position": {
+          "text": "Stagiaire en développement logiciel et intelligence artificielle - Agentic AI Assistant for HPS Sandbox Connect'API",
+          "block_id": 9
+        },
+        "employment_type_raw": {
+          "text": "Stagiaire",
+          "block_id": 9
+        },
+        "work_city": {
+          "text": "Casablanca",
+          "block_id": 8
+        },
+        "start_raw": {
+          "text": "Juin",
+          "block_id": 8
+        },
+        "end_raw": {
+          "text": "août 2026",
+          "block_id": 8
+        },
+        "technologies": [
+          {
+            "text": "Python",
+            "block_id": 11
+          },
+          {
+            "text": "OpenAPI/YAML",
+            "block_id": 11
+          },
+          {
+            "text": "SQLite",
+            "block_id": 11
+          },
+          {
+            "text": "BM25",
+            "block_id": 12
+          },
+          {
+            "text": "embeddings",
+            "block_id": 12
+          },
+          {
+            "text": "REST/MCP",
+            "block_id": 12
+          },
+          {
+            "text": "LLM",
+            "block_id": 13
+          },
+          {
+            "text": "RAG",
+            "block_id": 13
+          },
+          {
+            "text": "tool calling",
+            "block_id": 13
+          },
+          {
+            "text": "Mistral AI",
+            "block_id": 13
+          },
+          {
+            "text": "Groq",
+            "block_id": 13
+          }
+        ],
+        "responsibilities": [
+          {
+            "text": "Conception en équipe d'un assistant IA agentique facilitant la découverte et l'exploitation des API HPS Sandbox Connect'API.",
+            "block_id": 10
+          },
+          {
+            "text": "Développement d'un pipeline Python traitant 52 fichiers OpenAPI/YAML (49 opérations), avec extraction et structuration des données dans SQLite.",
+            "block_id": 11
+          },
+          {
+            "text": "Implémentation d'une recherche hybride BM25 + embeddings et intégration d'un service REST/MCP exposant 14 outils.",
+            "block_id": 12
+          },
+          {
+            "text": "Intégration d'un agent LLM avec RAG et tool calling (Mistral AI, Groq) ; 41 tests validés sur la couche agentique (Layer 3).",
+            "block_id": 13
+          }
+        ]
+      },
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "education",
+      "block_ids": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [
+        {
+          "qualification": {
+            "text": "Cycle ingénieur - Ingénierie Informatique et Réseaux (IIR) | 5ᵉ année",
+            "block_id": 15
+          },
+          "institution": {
+            "text": "École Marocaine des Sciences de l'Ingénieur (EMSI), Marrakech",
+            "block_id": 16
+          },
+          "dates_raw": {
+            "text": "2026-2027",
+            "block_id": 15
+          }
+        },
+        {
+          "qualification": {
+            "text": "Licence en informatique",
+            "block_id": 17
+          },
+          "institution": {
+            "text": "Faculté Polydisciplinaire de Béni Mellal",
+            "block_id": 17
+          },
+          "dates_raw": null
+        },
+        {
+          "qualification": {
+            "text": "Classes préparatoires intégrées",
+            "block_id": 18
+          },
+          "institution": {
+            "text": "ENSA Béni Mellal",
+            "block_id": 18
+          },
+          "dates_raw": null
+        },
+        {
+          "qualification": {
+            "text": "Baccalauréat sciences expérimentales - mention Très bien",
+            "block_id": 19
+          },
+          "institution": null,
+          "dates_raw": null
+        }
+      ],
+      "certifications": []
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "experience": null,
+      "project": {
+        "name": {
+          "text": "Application de pointage par reconnaissance faciale",
+          "block_id": 21
+        },
+        "project_type_raw": null,
+        "start_raw": null,
+        "end_raw": null,
+        "technologies": [
+          {
+            "text": "Django",
+            "block_id": 25
+          },
+          {
+            "text": "Python",
+            "block_id": 25
+          },
+          {
+            "text": "face_recognition",
+            "block_id": 25
+          },
+          {
+            "text": "MySQL",
+            "block_id": 25
+          }
+        ],
+        "activities": [
+          {
+            "text": "Conception d'une application de pointage fondée sur la reconnaissance faciale.",
+            "block_id": 22
+          },
+          {
+            "text": "Détection et identification des employés via encodage facial avec Python.",
+            "block_id": 23
+          },
+          {
+            "text": "Stockage des données et gestion des présences dans MySQL.",
+            "block_id": 24
+          }
+        ]
+      },
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "experience": null,
+      "project": {
+        "name": {
+          "text": "Ma7ta.ma - Plateforme de gestion des gares routières",
+          "block_id": 26
+        },
+        "project_type_raw": null,
+        "start_raw": null,
+        "end_raw": null,
+        "technologies": [
+          {
+            "text": "Spring Boot",
+            "block_id": 31
+          },
+          {
+            "text": "Next.js",
+            "block_id": 31
+          },
+          {
+            "text": "TypeScript",
+            "block_id": 31
+          },
+          {
+            "text": "PostgreSQL",
+            "block_id": 31
+          },
+          {
+            "text": "Docker",
+            "block_id": 31
+          },
+          {
+            "text": "GitHub",
+            "block_id": 31
+          },
+          {
+            "text": "Postman",
+            "block_id": 31
+          }
+        ],
+        "activities": [
+          {
+            "text": "Développement d'une plateforme de gestion des voyages et réservations.",
+            "block_id": 27
+          },
+          {
+            "text": "Module voyageur : recherche de trajets, sièges, réservation et paiement.",
+            "block_id": 28
+          },
+          {
+            "text": "Module chauffeur : manifeste, QR code et suivi du trajet.",
+            "block_id": 29
+          },
+          {
+            "text": "API REST sécurisées par authentification JWT et gestion des rôles.",
+            "block_id": 30
+          }
+        ]
+      },
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "skills",
+      "block_ids": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [
+        {
+          "text": "Python",
+          "block_id": 34
+        },
+        {
+          "text": "Java",
+          "block_id": 34
+        },
+        {
+          "text": "JavaScript",
+          "block_id": 34
+        },
+        {
+          "text": "TypeScript",
+          "block_id": 34
+        },
+        {
+          "text": "PHP",
+          "block_id": 34
+        },
+        {
+          "text": "HTML",
+          "block_id": 34
+        },
+        {
+          "text": "CSS",
+          "block_id": 34
+        },
+        {
+          "text": "SQL",
+          "block_id": 34
+        },
+        {
+          "text": "PL/SQL",
+          "block_id": 34
+        },
+        {
+          "text": "Spring Boot",
+          "block_id": 35
+        },
+        {
+          "text": "React.js",
+          "block_id": 35
+        },
+        {
+          "text": "Next.js",
+          "block_id": 35
+        },
+        {
+          "text": "Django",
+          "block_id": 35
+        },
+        {
+          "text": "JEE",
+          "block_id": 35
+        },
+        {
+          "text": "JSP/Servlets",
+          "block_id": 35
+        },
+        {
+          "text": "Spring Security",
+          "block_id": 35
+        },
+        {
+          "text": "Spring Data JPA",
+          "block_id": 35
+        },
+        {
+          "text": "Hibernate",
+          "block_id": 35
+        },
+        {
+          "text": "Bootstrap",
+          "block_id": 35
+        },
+        {
+          "text": "Tailwind CSS",
+          "block_id": 35
+        },
+        {
+          "text": "LLM",
+          "block_id": 36
+        },
+        {
+          "text": "RAG",
+          "block_id": 36
+        },
+        {
+          "text": "agents IA",
+          "block_id": 36
+        },
+        {
+          "text": "MCP",
+          "block_id": 36
+        },
+        {
+          "text": "embeddings",
+          "block_id": 36
+        },
+        {
+          "text": "BM25",
+          "block_id": 36
+        },
+        {
+          "text": "recherche hybride",
+          "block_id": 36
+        },
+        {
+          "text": "tool calling",
+          "block_id": 36
+        },
+        {
+          "text": "face_recognition",
+          "block_id": 36
+        },
+        {
+          "text": "REST API",
+          "block_id": 37
+        },
+        {
+          "text": "OpenAPI",
+          "block_id": 37
+        },
+        {
+          "text": "YAML",
+          "block_id": 37
+        },
+        {
+          "text": "JSON Schema",
+          "block_id": 37
+        },
+        {
+          "text": "SQLite",
+          "block_id": 37
+        },
+        {
+          "text": "MySQL",
+          "block_id": 37
+        },
+        {
+          "text": "PostgreSQL",
+          "block_id": 37
+        },
+        {
+          "text": "Oracle SQL",
+          "block_id": 37
+        },
+        {
+          "text": "Git",
+          "block_id": 38
+        },
+        {
+          "text": "GitHub",
+          "block_id": 38
+        },
+        {
+          "text": "Docker Desktop",
+          "block_id": 38
+        },
+        {
+          "text": "Postman",
+          "block_id": 38
+        },
+        {
+          "text": "Maven",
+          "block_id": 38
+        },
+        {
+          "text": "VS Code",
+          "block_id": 38
+        },
+        {
+          "text": "Eclipse",
+          "block_id": 38
+        },
+        {
+          "text": "IntelliJ IDEA",
+          "block_id": 38
+        },
+        {
+          "text": "pgAdmin",
+          "block_id": 38
+        },
+        {
+          "text": "SonarQube",
+          "block_id": 38
+        }
+      ],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "languages",
+      "block_ids": [
+        39,
+        40
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [
+        {
+          "name": {
+            "text": "Français",
+            "block_id": 40
+          },
+          "level_raw": {
+            "text": "bilingue",
+            "block_id": 40
+          }
+        },
+        {
+          "name": {
+            "text": "Anglais",
+            "block_id": 40
+          },
+          "level_raw": {
+            "text": "courant",
+            "block_id": 40
+          }
+        }
+      ],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "other",
+      "block_ids": [
+        32,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": [
+        {
+          "name": {
+            "text": "Introduction to Big Data",
+            "block_id": 41
+          },
+          "issuer": {
+            "text": "UC San Diego · Coursera",
+            "block_id": 42
+          },
+          "date_raw": {
+            "text": "03/2026",
+            "block_id": 42
+          }
+        },
+        {
+          "name": {
+            "text": "Introduction to Machine Learning",
+            "block_id": 43
+          },
+          "issuer": null,
+          "date_raw": null
+        },
+        {
+          "name": {
+            "text": "Introduction to Cloud Computing",
+            "block_id": 44
+          },
+          "issuer": {
+            "text": "Duke University · Coursera",
+            "block_id": 45
+          },
+          "date_raw": {
+            "text": "11/2025",
+            "block_id": 45
+          }
+        },
+        {
+          "name": {
+            "text": "Introduction to NoSQL Databases",
+            "block_id": 47
+          },
+          "issuer": {
+            "text": "IBM · Coursera",
+            "block_id": 46
+          },
+          "date_raw": {
+            "text": "11/2025",
+            "block_id": 46
+          }
+        }
+      ]
+    }
+  ]
+}

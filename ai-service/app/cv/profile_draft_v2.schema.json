@@ -1,0 +1,468 @@
+{
+  "$defs": {
+    "CertificationDraftV2": {
+      "additionalProperties": false,
+      "description": "Explicitly stated certification entry.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/EvidenceFact"
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "date_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "issuer",
+        "date_raw"
+      ],
+      "title": "CertificationDraftV2",
+      "type": "object"
+    },
+    "EducationDraftV2": {
+      "additionalProperties": false,
+      "description": "Explicitly stated degree/diploma entry.",
+      "properties": {
+        "qualification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "institution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dates_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "qualification",
+        "institution",
+        "dates_raw"
+      ],
+      "title": "EducationDraftV2",
+      "type": "object"
+    },
+    "EvidenceFact": {
+      "additionalProperties": false,
+      "description": "Single factual value grounded in one Docling source block.",
+      "properties": {
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "block_id": {
+          "minimum": 1,
+          "title": "Block Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "text",
+        "block_id"
+      ],
+      "title": "EvidenceFact",
+      "type": "object"
+    },
+    "ExperienceDraftV2": {
+      "additionalProperties": false,
+      "description": "Structured factual draft for one professional experience or internship.",
+      "properties": {
+        "company": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "employment_type_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "work_city": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "technologies": {
+          "items": {
+            "$ref": "#/$defs/EvidenceFact"
+          },
+          "title": "Technologies",
+          "type": "array"
+        },
+        "responsibilities": {
+          "items": {
+            "$ref": "#/$defs/EvidenceFact"
+          },
+          "title": "Responsibilities",
+          "type": "array"
+        }
+      },
+      "required": [
+        "company",
+        "position",
+        "employment_type_raw",
+        "work_city",
+        "start_raw",
+        "end_raw",
+        "technologies",
+        "responsibilities"
+      ],
+      "title": "ExperienceDraftV2",
+      "type": "object"
+    },
+    "LanguageDraftV2": {
+      "additionalProperties": false,
+      "description": "Explicitly stated language and optional raw proficiency wording.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/EvidenceFact"
+        },
+        "level_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "level_raw"
+      ],
+      "title": "LanguageDraftV2",
+      "type": "object"
+    },
+    "ProjectDraftV2": {
+      "additionalProperties": false,
+      "description": "Structured factual draft for one academic, personal, or work project.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project_type_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_raw": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceFact"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "technologies": {
+          "items": {
+            "$ref": "#/$defs/EvidenceFact"
+          },
+          "title": "Technologies",
+          "type": "array"
+        },
+        "activities": {
+          "items": {
+            "$ref": "#/$defs/EvidenceFact"
+          },
+          "title": "Activities",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "project_type_raw",
+        "start_raw",
+        "end_raw",
+        "technologies",
+        "activities"
+      ],
+      "title": "ProjectDraftV2",
+      "type": "object"
+    },
+    "SectionDraftV2": {
+      "additionalProperties": false,
+      "description": "Single CV section owning one or more Docling blocks and typed facts.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "summary",
+            "experience",
+            "project",
+            "skills",
+            "education",
+            "languages",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "block_ids": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Block Ids",
+          "type": "array"
+        },
+        "experience": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExperienceDraftV2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectDraftV2"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "declared_skills": {
+          "items": {
+            "$ref": "#/$defs/EvidenceFact"
+          },
+          "title": "Declared Skills",
+          "type": "array"
+        },
+        "languages": {
+          "items": {
+            "$ref": "#/$defs/LanguageDraftV2"
+          },
+          "title": "Languages",
+          "type": "array"
+        },
+        "education": {
+          "items": {
+            "$ref": "#/$defs/EducationDraftV2"
+          },
+          "title": "Education",
+          "type": "array"
+        },
+        "certifications": {
+          "items": {
+            "$ref": "#/$defs/CertificationDraftV2"
+          },
+          "title": "Certifications",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "block_ids",
+        "experience",
+        "project",
+        "declared_skills",
+        "languages",
+        "education",
+        "certifications"
+      ],
+      "title": "SectionDraftV2",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Root V2 CV extraction contract with field-level block provenance.",
+  "properties": {
+    "name": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceFact"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "email": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceFact"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "phone": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceFact"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "residence_city": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceFact"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "residence_country": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceFact"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "declared_titles": {
+      "items": {
+        "$ref": "#/$defs/EvidenceFact"
+      },
+      "title": "Declared Titles",
+      "type": "array"
+    },
+    "identity_block_ids": {
+      "items": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "title": "Identity Block Ids",
+      "type": "array"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/SectionDraftV2"
+      },
+      "title": "Sections",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "email",
+    "phone",
+    "residence_city",
+    "residence_country",
+    "declared_titles",
+    "identity_block_ids",
+    "sections"
+  ],
+  "title": "ProfileDraftV2",
+  "type": "object"
+}

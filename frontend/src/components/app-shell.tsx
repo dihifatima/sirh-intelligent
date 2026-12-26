@@ -14,7 +14,6 @@ import {
   Menu,
   Search,
   Settings2,
-  Sparkles,
   UserRound,
   Upload,
   UsersRound,
@@ -31,27 +30,25 @@ type NavItem = {
   path: string;
   title: string;
   icon: LucideIcon;
-  badge?: string;
+  demoOnly?: boolean;
 };
+
 const businessNavigation: NavItem[] = [
   { path: "", title: "Tableau de bord", icon: LayoutDashboard },
-  {
-    path: "recherche",
-    title: "Recherche intelligente",
-    icon: Sparkles,
-    badge: "IA",
-  },
+  { path: "recherche", title: "Recherche", icon: Search },
   { path: "talents", title: "Base de talents", icon: UsersRound },
   { path: "importer-cv", title: "Importer un CV", icon: Upload },
-  { path: "recherches", title: "Recherches sauvegardées", icon: Bookmark },
-  { path: "collectes", title: "Sources et collectes", icon: Database },
+  { path: "recherches", title: "Recherches sauvegardées", icon: Bookmark, demoOnly: true },
+  { path: "collectes", title: "Sources et collectes", icon: Database, demoOnly: true },
 ];
+
 export const navigation: Record<Role, NavItem[]> = {
   recruteur: businessNavigation,
   candidat: [],
   conseiller: [],
   administrateur: [],
 };
+
 export function Brand({ light = false }: { light?: boolean }) {
   return (
     <Link
@@ -59,18 +56,17 @@ export function Brand({ light = false }: { light?: boolean }) {
       className={`brand ${light ? "brand-light" : ""}`}
       aria-label="SIRH Intelligent, accueil"
     >
-      <span className="brand-icon">
-        <UsersRound size={25} />
+      <span className="brand-icon" aria-hidden="true">
+        <UsersRound size={20} />
       </span>
-      <span>
-        <strong>
-          SIRH Intelligent<span className="brand-dot">.</span>
-        </strong>
-        <small>TALENT SEARCH</small>
+      <span className="brand-text">
+        <strong>SIRH Intelligent</strong>
+        <small>Talent Search</small>
       </span>
     </Link>
   );
 }
+
 export function AppShell({
   role,
   children,
@@ -93,21 +89,23 @@ export function AppShell({
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const notificationButtonRef = useRef<HTMLButtonElement>(null);
-  const active = navigation[role].find((item) =>
+
+  const visibleNav = navigation[role].filter((item) => !apiMode || !item.demoOnly);
+  const active = visibleNav.find((item) =>
     item.path ? pathname.startsWith(`/app/${item.path}`) : pathname === `/app`,
   );
-  const name =
-    apiMode ? "Conseiller" : data.session?.role === "recruteur"
+  const name = apiMode
+    ? "Conseiller"
+    : data.session?.role === "recruteur"
       ? data.session.name
       : demoNames.recruteur;
+
   useEffect(() => {
     if (!mobile) return;
     const opener = mobileButtonRef.current;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    sidebarRef.current
-      ?.querySelector<HTMLButtonElement>(".mobile-close")
-      ?.focus();
+    sidebarRef.current?.querySelector<HTMLButtonElement>(".mobile-close")?.focus();
     const trap = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const items = sidebarRef.current?.querySelectorAll<HTMLElement>(
@@ -136,6 +134,7 @@ export function AppShell({
       opener?.focus();
     };
   }, [mobile]);
+
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === "k") {
@@ -165,6 +164,7 @@ export function AppShell({
       document.removeEventListener("click", click);
     };
   }, []);
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
@@ -186,23 +186,26 @@ export function AppShell({
         aria-label={mobile ? "Menu de navigation" : undefined}
       >
         <div className="sidebar-brand">
-          <Brand light />
+          <Brand />
           <button
             className="icon-button mobile-close"
             onClick={() => setMobile(false)}
             aria-label="Fermer le menu"
           >
-            <X size={20} />
+            <X size={19} aria-hidden="true" />
           </button>
         </div>
-        <div className="workspace-label">
-          <span className="workspace-dot" />
-          Espace Conseiller
-          {!apiMode && <Badge tone="nav">DÉMO</Badge>}
-        </div>
-        <div className="nav-caption">VOTRE ESPACE DE TRAVAIL</div>
-        <nav aria-label="Navigation principale">
-          {navigation[role].map((item) => (
+
+        {!apiMode && (
+          <div className="workspace-label">
+            <span className="workspace-dot" />
+            Espace Conseiller
+            <Badge tone="nav">DÉMO</Badge>
+          </div>
+        )}
+
+        <nav className="sidebar-nav" aria-label="Navigation principale">
+          {visibleNav.map((item) => (
             <Link
               key={item.path}
               href={`/app${item.path ? `/${item.path}` : ""}`}
@@ -210,36 +213,35 @@ export function AppShell({
               onClick={() => setMobile(false)}
               className={`nav-item ${active?.path === item.path ? "nav-active" : ""}`}
             >
-              <item.icon size={19} />
+              <item.icon size={18} aria-hidden="true" />
               <span>{item.title}</span>
-              {item.badge && <span className="nav-badge">{item.badge}</span>}
             </Link>
           ))}
         </nav>
+
         <div className="sidebar-bottom">
           <Link
             className={`nav-item ${pathname.endsWith("/parametres") ? "nav-active" : ""}`}
-            href={`/app/parametres`}
+            href="/app/parametres"
             onClick={() => setMobile(false)}
           >
-            <Settings2 size={18} />
-            Paramètres
+            <Settings2 size={18} aria-hidden="true" />
+            <span>Paramètres</span>
           </Link>
           <button
+            type="button"
             className="nav-item"
             onClick={() => {
               setMobile(false);
               setHelp(true);
             }}
           >
-            <HelpCircle size={18} />
-              {apiMode ? "Aide" : "Aide & démonstration"}
+            <HelpCircle size={18} aria-hidden="true" />
+            <span>{apiMode ? "Aide" : "Aide & démonstration"}</span>
           </button>
-          <div className="sidebar-footnote">
-            Projet collaboratif · EMSI 2026
-          </div>
         </div>
       </aside>
+
       <div className="workspace-main" inert={mobile}>
         <header className="topbar" ref={headerRef}>
           <button
@@ -250,20 +252,19 @@ export function AppShell({
             onClick={() => setMobile(true)}
             aria-label="Ouvrir le menu"
           >
-            <Menu size={22} />
+            <Menu size={21} aria-hidden="true" />
           </button>
+
           <form
             className="global-search"
             onSubmit={(event) => {
               event.preventDefault();
               if (!globalQuery.trim()) return;
-              router.push(
-                `/app/recherche?q=${encodeURIComponent(globalQuery.trim())}`,
-              );
+              router.push(`/app/recherche?q=${encodeURIComponent(globalQuery.trim())}`);
               setGlobalQuery("");
             }}
           >
-            <Search size={18} />
+            <Search size={16} aria-hidden="true" />
             <input
               ref={searchRef}
               aria-label="Recherche globale"
@@ -273,50 +274,52 @@ export function AppShell({
             />
             <kbd>Ctrl K</kbd>
           </form>
+
           <div className="topbar-actions">
-            {!apiMode && <span className="demo-pill">
-              <span />
-              Mode démonstration
-            </span>}
-            <div className="popover-anchor">
-              <button
-                className={`icon-button notification-button ${notifications ? "is-active" : ""}`}
-                ref={notificationButtonRef}
-                aria-label="Voir l’activité récente"
-                aria-expanded={notifications}
-                onClick={() => {
-                  setNotifications(!notifications);
-                  setMenu(false);
-                }}
-              >
-                <Bell size={21} />
-                {data.settings.notifications && <i />}
-              </button>
-              {notifications && (
-                <div className="popover notifications">
-                  <h3>Activité récente</h3>
-                  {data.activities
-                    .filter((a) =>
-                      ["profile", "search", "collection"].includes(a.kind),
-                    )
-                    .slice(0, 4)
-                    .map((a) => (
-                      <div key={a.id}>
-                        <span className="activity-dot" />
-                        <p>
-                          <strong>{a.title}</strong>
-                          <small>{a.detail}</small>
-                          <time>{formatDate(a.date)}</time>
-                        </p>
-                      </div>
-                    ))}
-                  <p className="muted small">
-                    Activité de votre démonstration locale.
-                  </p>
-                </div>
-              )}
-            </div>
-            <span className="topbar-divider" />
+            {!apiMode && (
+              <span className="demo-pill">
+                <span />
+                Mode démonstration
+              </span>
+            )}
+
+            {!apiMode && (
+              <div className="popover-anchor">
+                <button
+                  className={`icon-button notification-button ${notifications ? "is-active" : ""}`}
+                  ref={notificationButtonRef}
+                  aria-label="Voir l’activité récente"
+                  aria-expanded={notifications}
+                  onClick={() => {
+                    setNotifications(!notifications);
+                    setMenu(false);
+                  }}
+                >
+                  <Bell size={19} aria-hidden="true" />
+                  {data.settings.notifications && <i />}
+                </button>
+                {notifications && (
+                  <div className="popover notifications">
+                    <h3>Activité récente</h3>
+                    {data.activities
+                      .filter((a) => ["profile", "search", "collection"].includes(a.kind))
+                      .slice(0, 4)
+                      .map((a) => (
+                        <div key={a.id}>
+                          <span className="activity-dot" />
+                          <p>
+                            <strong>{a.title}</strong>
+                            <small>{a.detail}</small>
+                            <time>{formatDate(a.date)}</time>
+                          </p>
+                        </div>
+                      ))}
+                    <p className="muted small">Activité de votre démonstration locale.</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="popover-anchor">
               <button
                 className="account-button"
@@ -331,36 +334,61 @@ export function AppShell({
                 <Avatar name={name} size="sm" />
                 <span>
                   <strong>{name}</strong>
-                  <small>Conseiller</small>
+                  <small>Espace Conseiller</small>
                 </span>
-                <ChevronDown size={15} />
+                <ChevronDown size={15} aria-hidden="true" />
               </button>
               {menu && (
                 <div className="popover account-menu">
-                  <p>{apiMode ? "SESSION CONSEILLER" : "SESSION CONSEILLER · DÉMONSTRATION"}</p>
+                  <p>{apiMode ? "Session active" : "Session démonstration"}</p>
                   <Link href="/app/parametres" onClick={() => setMenu(false)}>
-                    <UserRound size={16} />
+                    <UserRound size={15} aria-hidden="true" />
                     Paramètres de session
                   </Link>
-                  {apiMode ? <Link href="/connexion" onClick={async (event) => {
-                    event.preventDefault();
-                    setMenu(false);
-                    try { await logoutConseiller(); router.replace("/connexion"); router.refresh(); }
-                    catch { window.alert("Déconnexion impossible. Réessayez."); }
-                  }}><LogOut size={16} />Se déconnecter</Link> : <Link href="/" onClick={() => {
-                    setMenu(false); update((s) => ({ ...s, session: null }));
-                  }}><LogOut size={16} />Quitter la démonstration</Link>}
+                  {apiMode ? (
+                    <Link
+                      href="/connexion"
+                      onClick={async (event) => {
+                        event.preventDefault();
+                        setMenu(false);
+                        try {
+                          await logoutConseiller();
+                          router.replace("/connexion");
+                          router.refresh();
+                        } catch {
+                          window.alert("Déconnexion impossible. Réessayez.");
+                        }
+                      }}
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      Se déconnecter
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/"
+                      onClick={() => {
+                        setMenu(false);
+                        update((s) => ({ ...s, session: null }));
+                      }}
+                    >
+                      <LogOut size={15} aria-hidden="true" />
+                      Quitter la démonstration
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
           </div>
         </header>
+
         <main id="main-content" className="main-content">
-          <div className="breadcrumb">
-            <span>Espace Conseiller</span>
-            <ChevronRight size={13} />
-            <strong>{active?.title ?? "Paramètres"}</strong>
-          </div>
+          {!pathname.startsWith("/app/talents/") && (
+            <div className="breadcrumb" aria-label="Position actuelle">
+              <span>Espace Conseiller</span>
+              <ChevronRight size={13} aria-hidden="true" />
+              <strong>{active?.title ?? "Paramètres"}</strong>
+            </div>
+          )}
           {storageError && (
             <div role="alert" className="alert alert-warning">
               {storageError}
@@ -376,43 +404,48 @@ export function AppShell({
           )}
           <footer className="workspace-footer">
             <span>SIRH Intelligent · Talent Search</span>
-            <span>{apiMode ? "Espace Conseiller sécurisé" : "Données fictives · Prototype universitaire"}</span>
+            <span>
+              {apiMode ? "Espace Conseiller" : "Données fictives · Prototype universitaire"}
+            </span>
           </footer>
         </main>
       </div>
+
       {help && (
-        <Modal
-          title="Bienvenue dans Talent Search"
-          onClose={() => setHelp(false)}
-        >
+        <Modal title="Aide · Talent Search" onClose={() => setHelp(false)}>
           <div className="stack">
             <p>
-              {apiMode ? "Consultez les profils, importez un CV et utilisez la recherche intelligente." : <>
-              Explorez la recherche, la base de talents et les collectes. Toutes
-              les données de démonstration sont partagées dans ce navigateur.
-              </>}
+              {apiMode ? (
+                "Importez des CV PDF, parcourez la base de talents et lancez des recherches ancrées sur les preuves du CV."
+              ) : (
+                <>
+                  Explorez la recherche, la base de talents et les collectes. Toutes les données
+                  de démonstration sont partagées dans ce navigateur.
+                </>
+              )}
             </p>
             <ol className="help-steps">
-              {!apiMode && <>
-              <li>Déposez et validez un CV depuis le formulaire public.</li>
-              <li>
-                Recherchez « Frontend React TypeScript, 3 ans, Marrakech » pour
-                le besoin transmis par un recruteur.
-              </li>
-              <li>
-                Consultez les scores et les explications de chaque profil.
-              </li>
-              <li>
-                Lancez une collecte simulée dans « Sources et collectes ».
-              </li>
-              </>}
-              {apiMode && <li>Utilisez la recherche et ouvrez les profils enregistrés pour consulter leurs preuves.</li>}
+              {!apiMode && (
+                <>
+                  <li>Déposez et validez un CV depuis le formulaire public.</li>
+                  <li>
+                    Recherchez « Frontend React TypeScript, 3 ans, Marrakech » pour le besoin
+                    transmis par un recruteur.
+                  </li>
+                  <li>Consultez les scores et les explications de chaque profil.</li>
+                  <li>Lancez une collecte simulée dans « Sources et collectes ».</li>
+                </>
+              )}
+              {apiMode && (
+                <>
+                  <li>Importez un CV PDF depuis « Importer un CV » pour créer une fiche structurée.</li>
+                  <li>
+                    Formulez un besoin en français ou en anglais depuis « Recherche » pour obtenir
+                    des profils vérifiés avec extraits du CV.
+                  </li>
+                </>
+              )}
             </ol>
-            {!apiMode && <div className="alert">
-              L’authentification, l’extraction, la collecte et l’IA sont
-              simulées. Aucun serveur métier ni service externe ne reçoit vos
-              données. Les changements restent dans ce navigateur.
-            </div>}
           </div>
         </Modal>
       )}

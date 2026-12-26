@@ -1,0 +1,583 @@
+{
+  "name": {
+    "text": "Youssef Ghafir",
+    "block_id": 1
+  },
+  "email": {
+    "text": "youssef20contact@gmail.com",
+    "block_id": 3
+  },
+  "phone": {
+    "text": "+212 7 67 18 92 71",
+    "block_id": 3
+  },
+  "residence_city": null,
+  "residence_country": null,
+  "declared_titles": [
+    {
+      "text": "Stage PFE | Développement full stack Java / Spring Boot et React / Next.js",
+      "block_id": 2
+    }
+  ],
+  "identity_block_ids": [
+    1,
+    2,
+    3
+  ],
+  "sections": [
+    {
+      "kind": "summary",
+      "block_ids": [
+        4,
+        5
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [
+        {
+          "text": "Java / Spring Boot, React / Next.js et PostgreSQL",
+          "block_id": 5
+        }
+      ],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "skills",
+      "block_ids": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [
+        {
+          "text": "Langages : Java, TypeScript, JavaScript, SQL, Python",
+          "block_id": 7
+        },
+        {
+          "text": "Backend : Spring Boot, Node.js, Laravel, API REST, WebSocket, gestion des rôles (RBAC), Apache Kafka",
+          "block_id": 8
+        },
+        {
+          "text": "Frontend et mobile : React, Next.js, Vue.js / Nuxt.js, Flutter, HTML5 / CSS3",
+          "block_id": 9
+        },
+        {
+          "text": "Bases de données : PostgreSQL, SQL Server, MongoDB, Redis",
+          "block_id": 10
+        },
+        {
+          "text": "DevOps et qualité : Git, GitHub Actions, Docker, CI/CD (formation), tests fonctionnels et sécurité, Agile/Scrum",
+          "block_id": 11
+        }
+      ],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        12,
+        13,
+        14
+      ],
+      "experience": {
+        "company": {
+          "text": "OneTag",
+          "block_id": 13
+        },
+        "position": {
+          "text": "Stagiaire en développement full stack",
+          "block_id": 13
+        },
+        "employment_type_raw": {
+          "text": "Stagiaire",
+          "block_id": 13
+        },
+        "work_city": null,
+        "start_raw": {
+          "text": "Juil.",
+          "block_id": 13
+        },
+        "end_raw": {
+          "text": "sept. 2026",
+          "block_id": 13
+        },
+        "technologies": [
+          {
+            "text": "Laravel, React et PostgreSQL",
+            "block_id": 14
+          },
+          {
+            "text": "Laravel Reverb",
+            "block_id": 14
+          }
+        ],
+        "responsibilities": [
+          {
+            "text": "Développement en binôme d'un POS de restauration",
+            "block_id": 14
+          },
+          {
+            "text": "accès NFC/QR, droits par rôle et synchronisation des commandes entre salle et cuisine",
+            "block_id": 14
+          }
+        ]
+      },
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        15,
+        16
+      ],
+      "experience": {
+        "company": {
+          "text": "Faculté des Sciences Semlalia",
+          "block_id": 15
+        },
+        "position": {
+          "text": "Stage en développement web et QA",
+          "block_id": 15
+        },
+        "employment_type_raw": {
+          "text": "Stage",
+          "block_id": 15
+        },
+        "work_city": null,
+        "start_raw": {
+          "text": "Juil.",
+          "block_id": 15
+        },
+        "end_raw": {
+          "text": "août 2026",
+          "block_id": 15
+        },
+        "technologies": [],
+        "responsibilities": [
+          {
+            "text": "Tests fonctionnels et de sécurité d'AI-LAB (EduAI Nexus)",
+            "block_id": 16
+          },
+          {
+            "text": "documentation des anomalies et validation des correctifs",
+            "block_id": 16
+          },
+          {
+            "text": "Refonte de la page d'accueil et amélioration de l'ergonomie",
+            "block_id": 16
+          }
+        ]
+      },
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        17,
+        18
+      ],
+      "experience": {
+        "company": {
+          "text": "Safe Apps",
+          "block_id": 17
+        },
+        "position": {
+          "text": "Développeur mobile Flutter freelance",
+          "block_id": 17
+        },
+        "employment_type_raw": {
+          "text": "freelance",
+          "block_id": 17
+        },
+        "work_city": {
+          "text": "Marrakech",
+          "block_id": 17
+        },
+        "start_raw": {
+          "text": "Août",
+          "block_id": 17
+        },
+        "end_raw": {
+          "text": "sept. 2025",
+          "block_id": 17
+        },
+        "technologies": [
+          {
+            "text": "Flutter",
+            "block_id": 18
+          }
+        ],
+        "responsibilities": [
+          {
+            "text": "Intégration d'au moins 5 fonctionnalités Flutter connectées aux API",
+            "block_id": 18
+          },
+          {
+            "text": "réduction de 30 % du temps de rendu",
+            "block_id": 18
+          }
+        ]
+      },
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        19,
+        20
+      ],
+      "experience": {
+        "company": {
+          "text": "Safe Apps",
+          "block_id": 19
+        },
+        "position": {
+          "text": "Stagiaire en génie logiciel",
+          "block_id": 19
+        },
+        "employment_type_raw": {
+          "text": "Stagiaire",
+          "block_id": 19
+        },
+        "work_city": {
+          "text": "Marrakech",
+          "block_id": 19
+        },
+        "start_raw": {
+          "text": "Août",
+          "block_id": 19
+        },
+        "end_raw": {
+          "text": "oct. 2024",
+          "block_id": 19
+        },
+        "technologies": [
+          {
+            "text": "Vue.js / Nuxt.js",
+            "block_id": 20
+          }
+        ],
+        "responsibilities": [
+          {
+            "text": "Mise en production d'un tableau de bord Vue.js / Nuxt.js avec 12 KPI",
+            "block_id": 20
+          },
+          {
+            "text": "intégration de 6 interfaces responsives",
+            "block_id": 20
+          }
+        ]
+      },
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        21,
+        22,
+        23
+      ],
+      "experience": null,
+      "project": {
+        "name": {
+          "text": "Ma7ta, plateforme de gare routière",
+          "block_id": 22
+        },
+        "project_type_raw": {
+          "text": "plateforme de gare routière",
+          "block_id": 22
+        },
+        "start_raw": null,
+        "end_raw": null,
+        "technologies": [
+          {
+            "text": "Java, Spring Boot, PostgreSQL, Next.js",
+            "block_id": 22
+          }
+        ],
+        "activities": [
+          {
+            "text": "Coordination d'une équipe étudiante et conception du backend pour le transport interurbain",
+            "block_id": 23
+          },
+          {
+            "text": "API REST, modélisation des données, traitements asynchrones et notifications en temps réel",
+            "block_id": 23
+          }
+        ]
+      },
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        24,
+        25
+      ],
+      "experience": null,
+      "project": {
+        "name": {
+          "text": "QartaMenu (qartamenu.com)",
+          "block_id": 24
+        },
+        "project_type_raw": {
+          "text": "SaaS de menus QR pour restaurants",
+          "block_id": 25
+        },
+        "start_raw": null,
+        "end_raw": null,
+        "technologies": [
+          {
+            "text": "Next.js, React, TypeScript, PostgreSQL / Supabase",
+            "block_id": 24
+          }
+        ],
+        "activities": [
+          {
+            "text": "Mise en ligne d'un SaaS de menus QR pour restaurants",
+            "block_id": 25
+          },
+          {
+            "text": "authentification, administration des menus et commandes via WhatsApp",
+            "block_id": 25
+          }
+        ]
+      },
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        26,
+        27
+      ],
+      "experience": null,
+      "project": {
+        "name": {
+          "text": "SIRH intelligent, module de recrutement (en cours)",
+          "block_id": 26
+        },
+        "project_type_raw": {
+          "text": "module de recrutement (en cours)",
+          "block_id": 26
+        },
+        "start_raw": null,
+        "end_raw": null,
+        "technologies": [
+          {
+            "text": "Python, Docling, LLM, SQLite",
+            "block_id": 26
+          }
+        ],
+        "activities": [
+          {
+            "text": "Extraction de CV PDF, recherche sémantique et vérification des critères avec extraits justificatifs",
+            "block_id": 27
+          }
+        ]
+      },
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "other",
+      "block_ids": [
+        28
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": []
+    },
+    {
+      "kind": "education",
+      "block_ids": [
+        29,
+        30
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [
+        {
+          "qualification": {
+            "text": "Cycle d'ingénieur en informatique et réseaux",
+            "block_id": 30
+          },
+          "institution": {
+            "text": "EMSI Marrakech",
+            "block_id": 30
+          },
+          "dates_raw": {
+            "text": "2024 - 2027 (5e année)",
+            "block_id": 30
+          }
+        },
+        {
+          "qualification": {
+            "text": "Diplôme de technicien spécialisé en développement digital",
+            "block_id": 30
+          },
+          "institution": {
+            "text": "ISTA Marrakech",
+            "block_id": 30
+          },
+          "dates_raw": {
+            "text": "2022 - 2024",
+            "block_id": 30
+          }
+        }
+      ],
+      "certifications": []
+    },
+    {
+      "kind": "other",
+      "block_ids": [
+        31,
+        32
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [],
+      "education": [],
+      "certifications": [
+        {
+          "name": {
+            "text": "AZ-400 Certification Preparation",
+            "block_id": 32
+          },
+          "issuer": {
+            "text": "LearnKartS / Coursera",
+            "block_id": 32
+          },
+          "date_raw": {
+            "text": "2026",
+            "block_id": 32
+          }
+        },
+        {
+          "name": {
+            "text": "Agile Project Management",
+            "block_id": 32
+          },
+          "issuer": {
+            "text": "Google",
+            "block_id": 32
+          },
+          "date_raw": {
+            "text": "2026",
+            "block_id": 32
+          }
+        },
+        {
+          "name": {
+            "text": "Software Design & Project Management",
+            "block_id": 32
+          },
+          "issuer": {
+            "text": "HKUST",
+            "block_id": 32
+          },
+          "date_raw": {
+            "text": "2025",
+            "block_id": 32
+          }
+        },
+        {
+          "name": {
+            "text": "Introduction to Cloud Computing",
+            "block_id": 32
+          },
+          "issuer": {
+            "text": "IBM",
+            "block_id": 32
+          },
+          "date_raw": {
+            "text": "2025",
+            "block_id": 32
+          }
+        }
+      ]
+    },
+    {
+      "kind": "languages",
+      "block_ids": [
+        32
+      ],
+      "experience": null,
+      "project": null,
+      "declared_skills": [],
+      "languages": [
+        {
+          "name": {
+            "text": "français",
+            "block_id": 32
+          },
+          "level_raw": {
+            "text": "courant",
+            "block_id": 32
+          }
+        },
+        {
+          "name": {
+            "text": "anglais",
+            "block_id": 32
+          },
+          "level_raw": {
+            "text": "professionnel",
+            "block_id": 32
+          }
+        },
+        {
+          "name": {
+            "text": "arabe",
+            "block_id": 32
+          },
+          "level_raw": {
+            "text": "natif",
+            "block_id": 32
+          }
+        }
+      ],
+      "education": [],
+      "certifications": []
+    }
+  ]
+}

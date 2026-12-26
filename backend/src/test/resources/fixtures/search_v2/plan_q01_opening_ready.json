@@ -1,0 +1,289 @@
+{
+  "schema_version": "search_plan.v2",
+  "planner_model": "deepseek/deepseek-v4.1-flash-1214",
+  "prompt_version": "2026-12-25.v1",
+  "normalization_rules_version": "1",
+  "query_language": "fr",
+  "original_query": "Je cherche un développeur backend basé à Marrakech, avec au moins deux ans d'expérience salariée en Java ou en Kotlin. Français B2 minimum. Docker serait un plus.",
+  "status": "ready",
+  "clarification": null,
+  "required_groups": [
+    {
+      "id": "g1",
+      "any_of": [
+        {
+          "all_of": [
+            "r1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g2",
+      "any_of": [
+        {
+          "all_of": [
+            "r2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g3",
+      "any_of": [
+        {
+          "all_of": [
+            "r3"
+          ]
+        },
+        {
+          "all_of": [
+            "r4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "g4",
+      "any_of": [
+        {
+          "all_of": [
+            "r5"
+          ]
+        }
+      ]
+    }
+  ],
+  "preference_groups": [
+    {
+      "id": "p1",
+      "any_of": [
+        {
+          "all_of": [
+            "r6"
+          ]
+        }
+      ]
+    }
+  ],
+  "atoms": [
+    {
+      "id": "r1",
+      "kind": "role",
+      "polarity": "positive",
+      "source_spans": [
+        {
+          "text": "développeur backend",
+          "start": 14,
+          "end": 33
+        }
+      ],
+      "evidence_policy": "practical_activity",
+      "retrieval_mode": "hybrid_structured_and_semantic",
+      "v9_target": "cv_roles",
+      "condition": {
+        "type": "role",
+        "normalized_text": "développeur backend",
+        "role_family": "backend",
+        "match_mode": "practical_capability",
+        "allowed_role_signals": [
+          "backend_compatible"
+        ],
+        "seniority_text": null,
+        "requires_activity_evidence": true
+      }
+    },
+    {
+      "id": "r2",
+      "kind": "residence",
+      "polarity": "positive",
+      "source_spans": [
+        {
+          "text": "basé à Marrakech",
+          "start": 34,
+          "end": 50
+        }
+      ],
+      "evidence_policy": "approved_residence",
+      "retrieval_mode": "structured_only",
+      "v9_target": "cv_residences",
+      "condition": {
+        "type": "residence",
+        "city_key": "marrakech",
+        "city_display": "Marrakech",
+        "country_key": null,
+        "country_display": null
+      }
+    },
+    {
+      "id": "r3",
+      "kind": "experience_duration",
+      "polarity": "positive",
+      "source_spans": [
+        {
+          "text": "au moins deux ans d'expérience salariée",
+          "start": 57,
+          "end": 96
+        },
+        {
+          "text": "Java",
+          "start": 100,
+          "end": 104
+        }
+      ],
+      "evidence_policy": "professional_employment",
+      "retrieval_mode": "structured_with_verification",
+      "v9_target": "cv_activities",
+      "condition": {
+        "type": "experience_duration",
+        "subject_skill_key": "java",
+        "subject_display": "Java",
+        "subject_known_alias": true,
+        "comparison": "gte",
+        "months": 24,
+        "allowed_relationships": [
+          "employment"
+        ],
+        "allowed_project_categories": [],
+        "exclude_ambiguous_unknown": true,
+        "activity_window_note": "associated_activity_window"
+      }
+    },
+    {
+      "id": "r4",
+      "kind": "experience_duration",
+      "polarity": "positive",
+      "source_spans": [
+        {
+          "text": "au moins deux ans d'expérience salariée",
+          "start": 57,
+          "end": 96
+        },
+        {
+          "text": "Kotlin",
+          "start": 111,
+          "end": 117
+        }
+      ],
+      "evidence_policy": "professional_employment",
+      "retrieval_mode": "structured_with_verification",
+      "v9_target": "cv_activities",
+      "condition": {
+        "type": "experience_duration",
+        "subject_skill_key": "raw:kotlin",
+        "subject_display": "Kotlin",
+        "subject_known_alias": false,
+        "comparison": "gte",
+        "months": 24,
+        "allowed_relationships": [
+          "employment"
+        ],
+        "allowed_project_categories": [],
+        "exclude_ambiguous_unknown": true,
+        "activity_window_note": "associated_activity_window"
+      }
+    },
+    {
+      "id": "r5",
+      "kind": "language",
+      "polarity": "positive",
+      "source_spans": [
+        {
+          "text": "Français B2 minimum",
+          "start": 119,
+          "end": 138
+        }
+      ],
+      "evidence_policy": "explicit_language",
+      "retrieval_mode": "structured_only",
+      "v9_target": "cv_languages",
+      "condition": {
+        "type": "language",
+        "language_code": "fr",
+        "display_name": "Français",
+        "known_code": true,
+        "cefr_level": "B2",
+        "cefr_comparison": "gte",
+        "ordered_allowed_cefr": [
+          "B2",
+          "C1",
+          "C2"
+        ],
+        "descriptive_level": null
+      }
+    },
+    {
+      "id": "r6",
+      "kind": "skill",
+      "polarity": "positive",
+      "source_spans": [
+        {
+          "text": "Docker serait un plus",
+          "start": 140,
+          "end": 161
+        }
+      ],
+      "evidence_policy": "declared_skill",
+      "retrieval_mode": "structured_only",
+      "v9_target": "cv_skill_occurrences",
+      "condition": {
+        "type": "skill",
+        "canonical_key": "docker",
+        "display_name": "Docker",
+        "known_alias": true,
+        "allow_declared": true,
+        "allowed_contexts": [
+          "declared_skill",
+          "employment",
+          "internship",
+          "apprenticeship",
+          "freelance",
+          "unknown_experience",
+          "project"
+        ],
+        "version_constraint": null,
+        "seniority_text": null,
+        "requires_verification": false
+      }
+    }
+  ],
+  "shared_activity_constraints": [],
+  "semantic_hints": [
+    {
+      "id": "h1",
+      "text": "développeur backend",
+      "atom_ids": [
+        "r1"
+      ],
+      "group_id": "g1",
+      "branch_index": 0
+    },
+    {
+      "id": "h2",
+      "text": "Java",
+      "atom_ids": [
+        "r3"
+      ],
+      "group_id": "g3",
+      "branch_index": 0
+    },
+    {
+      "id": "h3",
+      "text": "Kotlin",
+      "atom_ids": [
+        "r4"
+      ],
+      "group_id": "g3",
+      "branch_index": 1
+    },
+    {
+      "id": "h4",
+      "text": "Docker",
+      "atom_ids": [
+        "r6"
+      ],
+      "group_id": "p1",
+      "branch_index": 0
+    }
+  ]
+}

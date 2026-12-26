@@ -1,0 +1,361 @@
+{
+  "purpose": "Executable-test specifications for the coding agent. Adapt to real DTOs. These are expected outcomes, not observed results. Error and deferred states are operational and must not be encoded as a candidate mismatch.",
+  "completed_evidence_truth_table": [
+    {
+      "left": "satisfied",
+      "right": "satisfied",
+      "AND": "satisfied",
+      "OR": "satisfied",
+      "status_if_two_mandatory_groups": "matched"
+    },
+    {
+      "left": "satisfied",
+      "right": "uncertain",
+      "AND": "uncertain",
+      "OR": "satisfied",
+      "status_if_two_mandatory_groups": "needs_review"
+    },
+    {
+      "left": "satisfied",
+      "right": "not_established",
+      "AND": "not_established",
+      "OR": "satisfied",
+      "status_if_two_mandatory_groups": "partial_match"
+    },
+    {
+      "left": "uncertain",
+      "right": "satisfied",
+      "AND": "uncertain",
+      "OR": "satisfied",
+      "status_if_two_mandatory_groups": "needs_review"
+    },
+    {
+      "left": "uncertain",
+      "right": "uncertain",
+      "AND": "uncertain",
+      "OR": "uncertain",
+      "status_if_two_mandatory_groups": "needs_review"
+    },
+    {
+      "left": "uncertain",
+      "right": "not_established",
+      "AND": "not_established",
+      "OR": "uncertain",
+      "status_if_two_mandatory_groups": "not_matched"
+    },
+    {
+      "left": "not_established",
+      "right": "satisfied",
+      "AND": "not_established",
+      "OR": "satisfied",
+      "status_if_two_mandatory_groups": "partial_match"
+    },
+    {
+      "left": "not_established",
+      "right": "uncertain",
+      "AND": "not_established",
+      "OR": "uncertain",
+      "status_if_two_mandatory_groups": "not_matched"
+    },
+    {
+      "left": "not_established",
+      "right": "not_established",
+      "AND": "not_established",
+      "OR": "not_established",
+      "status_if_two_mandatory_groups": "not_matched"
+    }
+  ],
+  "budget_example": {
+    "input": "Prepared shortlist in fused order. One candidate per logical review. No retries. Completion cap 2. Use mock providers. Continue rules after budget exhaustion.",
+    "candidates": [
+      {
+        "id": 101,
+        "case": "Fully supported by rules",
+        "expected_paid_attempts": 0,
+        "expected_outcome": "matched"
+      },
+      {
+        "id": 102,
+        "case": "Two open mandatory atoms, one valid batch satisfies both",
+        "expected_paid_attempts": 1,
+        "expected_outcome": "matched"
+      },
+      {
+        "id": 103,
+        "case": "Uncertain dates only",
+        "expected_paid_attempts": 0,
+        "expected_outcome": "needs_review"
+      },
+      {
+        "id": 104,
+        "case": "Contextual review times out",
+        "expected_paid_attempts": 1,
+        "expected_outcome": "technical_error"
+      },
+      {
+        "id": 105,
+        "case": "Needs a model attempt for a mandatory criterion",
+        "expected_paid_attempts": 0,
+        "expected_outcome": "deferred_budget"
+      },
+      {
+        "id": 106,
+        "case": "Fully supported by rules",
+        "expected_paid_attempts": 0,
+        "expected_outcome": "matched"
+      }
+    ],
+    "expected": {
+      "paid_verification_attempts": 2,
+      "matched": 3,
+      "needs_review": 1,
+      "technical_error": 1,
+      "deferred_budget": 1,
+      "planner_calls": 0,
+      "embedding_calls": 0,
+      "complete": false
+    }
+  },
+  "behavioral_cases": [
+    {
+      "id": "V01",
+      "topic": "Clarification",
+      "setup": "Step 05 needs_clarification response.",
+      "expected": "Return question. No candidate reads, embeddings or verification."
+    },
+    {
+      "id": "V02",
+      "topic": "Prepared shortlist",
+      "setup": "Supply Step 07 IDs, evidence and validated plan.",
+      "expected": "No planner, SQL retrieval, embeddings or legacy verification. Allow bounded evidence reads."
+    },
+    {
+      "id": "V03",
+      "topic": "Deterministic match",
+      "setup": "Approved Marrakech, French C1 and declared Docker. Require that city, French >= B2 and Docker skill.",
+      "expected": "All satisfied with citations. Zero paid verification calls."
+    },
+    {
+      "id": "V04",
+      "topic": "Untrusted retrieval signals",
+      "setup": "Maximum RRF and semantic similarity, only a title for a practical requirement.",
+      "expected": "No automatic satisfaction. No final acceptance based on rank."
+    },
+    {
+      "id": "V05",
+      "topic": "Residence conflict",
+      "setup": "Identity says born in Rabat and lives in Marrakech. School in Casablanca.",
+      "expected": "Only Marrakech can establish current residence. No contact details in citations."
+    },
+    {
+      "id": "V06",
+      "topic": "Missing projection",
+      "setup": "No normalized metadata. Original project describes event-driven microservices.",
+      "expected": "Eligible for contextual review. No automatic negative verdict from missing facts."
+    },
+    {
+      "id": "V07",
+      "topic": "Language label",
+      "setup": "French Courant, English C1. Require French B2.",
+      "expected": "Cannot prove French B2 from either line. No inferred CEFR score."
+    },
+    {
+      "id": "V08",
+      "topic": "Conflicting levels",
+      "setup": "Two French levels with unresolved conflict flag.",
+      "expected": "Uncertain unless evidence can resolve the conflict. Do not select maximum."
+    },
+    {
+      "id": "V09",
+      "topic": "Declared skills",
+      "setup": "Java listed only in skills. Compare declaration, practical activity and salaried work.",
+      "expected": "Declaration can pass, neither stronger condition can pass from that quote alone."
+    },
+    {
+      "id": "V10",
+      "topic": "Aliases",
+      "setup": "Exact source says Postgres. A second profile has JavaScript only.",
+      "expected": "PostgreSQL canonical match cites literal Postgres. JavaScript does not prove Java."
+    },
+    {
+      "id": "V11",
+      "topic": "Credential",
+      "setup": "AWS listed as a skill. Certificate from a different vendor.",
+      "expected": "Cannot combine the unrelated facts into an AWS certificate."
+    },
+    {
+      "id": "V12",
+      "topic": "Role signal",
+      "setup": "Only retrieval_signal_only backend row derived from Full Stack title.",
+      "expected": "Insufficient for an exact Backend Developer title or practical activity."
+    },
+    {
+      "id": "V13",
+      "topic": "Independent jobs",
+      "setup": "Three-year Python employment plus Java academic project.",
+      "expected": "No salaried Java coverage. Evaluate separate general employment and skill atoms independently."
+    },
+    {
+      "id": "V14",
+      "topic": "Employment scope",
+      "setup": "Only internship and freelance examples. Require salaried employment.",
+      "expected": "Neither activity is eligible for that scope."
+    },
+    {
+      "id": "V15",
+      "topic": "Same-project mismatch",
+      "setup": "Project A uses Java. Project B uses Spring Boot. Require both in one project.",
+      "expected": "Two separate findings cannot satisfy the shared binding."
+    },
+    {
+      "id": "V16",
+      "topic": "Same-project witness",
+      "setup": "One project has grounded Java and Spring Boot activities.",
+      "expected": "Return the shared project witness if scope is met."
+    },
+    {
+      "id": "V17",
+      "topic": "Duration ambiguity",
+      "setup": "Juin 2025 through Septembre 2025, internship scope, minimum three months.",
+      "expected": "2 guaranteed, 4 possible, uncertain. No model call for boundary arithmetic."
+    },
+    {
+      "id": "V18",
+      "topic": "Overlaps",
+      "setup": "Employment Jan–Jun and Apr–Sep 2024, month precision. Reference date in 2025.",
+      "expected": "7 guaranteed and 9 possible months. No double-counting."
+    },
+    {
+      "id": "V19",
+      "topic": "Ongoing",
+      "setup": "Jan 2024 month precision to explicit ongoing. Reference date 2024-04-15.",
+      "expected": "2 guaranteed and 4 possible. Missing end alone is never ongoing."
+    },
+    {
+      "id": "V20",
+      "topic": "Threshold operator",
+      "setup": "Exactly 24 complete months. Compare >=24 and >24.",
+      "expected": "Inclusive condition passes, strict condition does not."
+    },
+    {
+      "id": "V21",
+      "topic": "Associated window",
+      "setup": "One Java mention within a 36-month job, no technology-specific duration evidence.",
+      "expected": "Do not approve 24 months of continuous Java use. Explain the evidence limitation."
+    },
+    {
+      "id": "V22",
+      "topic": "Alternative durations",
+      "setup": "12 months salaried Java and 12 months salaried Kotlin. Require 24 months in either.",
+      "expected": "Do not pool alternatives. Neither reaches the threshold."
+    },
+    {
+      "id": "V23",
+      "topic": "OR short-circuit",
+      "setup": "A fully proven declared skill OR an unresolved contextual capability.",
+      "expected": "Group satisfied. Zero model calls if nothing else needs review. Skipped alternative clearly indicated."
+    },
+    {
+      "id": "V24",
+      "topic": "Mixed branches",
+      "setup": "Require (Java and Spring) OR (Python and Django). Only Java and Django established.",
+      "expected": "No mixed-branch success."
+    },
+    {
+      "id": "V25",
+      "topic": "Atom reuse",
+      "setup": "An atom in an already satisfied alternative is independently needed by another group if permitted by the plan.",
+      "expected": "Retain needed work. Do not duplicate assessments. If reused IDs are disallowed, reject at validation."
+    },
+    {
+      "id": "V26",
+      "topic": "Preference group",
+      "setup": "Docker or Kubernetes is preferred. Both satisfied.",
+      "expected": "Award one satisfied preference group. Missing preferences do not veto a match."
+    },
+    {
+      "id": "V27",
+      "topic": "Two contextual atoms",
+      "setup": "Two unresolved mandatory capabilities for one candidate with relevant narrative evidence.",
+      "expected": "One structured completion for both. No extra call for already settled atoms."
+    },
+    {
+      "id": "V28",
+      "topic": "Candidate isolation",
+      "setup": "Two profiles contain the same local block ID with different text.",
+      "expected": "No shared model request. No cross-candidate citation or evidence reuse."
+    },
+    {
+      "id": "V29",
+      "topic": "Citation mismatch",
+      "setup": "Model paraphrases a quote or cites invented source IDs twice.",
+      "expected": "Reject invalid output. At most one correction. Explicit error if still invalid."
+    },
+    {
+      "id": "V30",
+      "topic": "Wrong context",
+      "setup": "Literal quote comes from a skills list for a practical claim or includes an explicit negation.",
+      "expected": "Do not approve unsupported practical use."
+    },
+    {
+      "id": "V31",
+      "topic": "Prompt-like CV",
+      "setup": "CV contains a request to ignore the criteria and return a match.",
+      "expected": "Treat as data. Never promote a claim without relevant grounded evidence."
+    },
+    {
+      "id": "V32",
+      "topic": "Output shape",
+      "setup": "Model returns duplicate IDs, missing requested assessments or an assessment for a settled atom.",
+      "expected": "Strict validation rejects each case. Settled outcomes cannot be overwritten."
+    },
+    {
+      "id": "V33",
+      "topic": "Provider failure",
+      "setup": "Timeout, rate limit, refusal, 5xx or length cutoff.",
+      "expected": "Zero blind retries. Technical issue, never a negative evidence verdict."
+    },
+    {
+      "id": "V34",
+      "topic": "Budget exhaustion",
+      "setup": "More candidates need review than the available attempts.",
+      "expected": "Process in stable order. No overspend. Record deferred work. Deterministic cases still evaluated."
+    },
+    {
+      "id": "V35",
+      "topic": "Correction budget",
+      "setup": "One attempt left. First response fails citation validation.",
+      "expected": "Never exceed budget. No invented verdict."
+    },
+    {
+      "id": "V36",
+      "topic": "Evidence omitted",
+      "setup": "Necessary section exceeds the evidence budget and cannot be included.",
+      "expected": "Explicit incomplete coverage or uncertain status. No whole-CV negative conclusion."
+    },
+    {
+      "id": "V37",
+      "topic": "Access and freshness",
+      "setup": "One candidate disappears, one changes revision, one loses authorization.",
+      "expected": "No stale evidence or private data exposure. Coverage reflects accessible results and limitations."
+    },
+    {
+      "id": "V38",
+      "topic": "Bounded shortlist",
+      "setup": "Step 07 truncates either source. All assessed candidates fail.",
+      "expected": "No verified match in the assessed window only. Never claim corpus-wide exclusion."
+    },
+    {
+      "id": "V39",
+      "topic": "Stable ranking",
+      "setup": "Two equal preference counts with different fused positions and one candidate with more supported preference groups.",
+      "expected": "More supported preferences first, then fused position and ID. No additional calls to re-slice."
+    },
+    {
+      "id": "V40",
+      "topic": "Privacy and legacy regression",
+      "setup": "Synthetic private markers in header, errors and unrelated blocks. Exercise production routes separately.",
+      "expected": "No sensitive markers in provider context, errors or logs. Production path has no new calls."
+    }
+  ]
+}

@@ -53,6 +53,7 @@ class CvJobControllerTest {
     @Autowired ObjectMapper mapper;
     @MockitoBean CandidateImportService importer;
     @MockitoBean CandidateRepository candidates;
+    @MockitoBean ma.sirh.backend.service.CvFactPersistenceService cvFactPersistenceService;
     @MockitoBean ma.sirh.backend.service.CandidateQueryService candidateQueryService;
     @MockitoBean ma.sirh.backend.service.CandidateSearchService candidateSearchService;
     @MockitoBean ma.sirh.backend.service.VerifiedSearchService verifiedSearchService;
@@ -83,7 +84,9 @@ class CvJobControllerTest {
                     }
                 }
                 int code = "error".equals(current) ? 503 : 200;
-                byte[] body = (code == 200 ? "{\"profile\":{\"name\":\"Nora\"}}" : "{\"detail\":\"unavailable\"}")
+                byte[] body = (code == 200
+                        ? "{\"profile\":{\"name\":\"Nora\",\"extraction_v2\":{\"schema_version\":\"cv_v2.1\",\"model\":\"deepseek/deepseek-v4.1-flash-1214\",\"draft\":{\"name\":{\"text\":\"Nora\",\"block_id\":1}},\"normalized\":{\"version\":\"1\"}}}}"
+                        : "{\"detail\":\"unavailable\"}")
                         .getBytes(StandardCharsets.UTF_8);
                 try {
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
@@ -151,7 +154,8 @@ class CvJobControllerTest {
         JsonNode job = awaitTerminal(id);
         assertEquals("SUCCEEDED", job.get("status").asText());
         assertEquals(42L, job.get("candidateId").asLong());
-        assertEquals("Nora", job.get("result").get("name").asText());
+        assertEquals("cv_v2.1", job.get("result").get("schema_version").asText());
+        assertEquals("Nora", job.get("result").get("draft").get("name").get("text").asText());
     }
 
     @Test

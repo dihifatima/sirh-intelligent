@@ -1,0 +1,201 @@
+[
+  {
+    "section": "experience",
+    "text": "EXPÉRIENCE PROFESSIONNELLE\nHPS - Casablanca | Juin - août 2026 | Département Product\nStagiaire en développement logiciel et intelligence artificielle - Agentic AI Assistant for HPS Sandbox Connect'API\nConception en équipe d'un assistant IA agentique facilitant la découverte et l'exploitation des API HPS Sandbox Connect'API.\nDéveloppement d'un pipeline Python traitant 52 fichiers OpenAPI/YAML (49 opérations), avec extraction et structuration des données dans SQLite.\nImplémentation d'une recherche hybride BM25 + embeddings et intégration d'un service REST/MCP exposant 14 outils.\nIntégration d'un agent LLM avec RAG et tool calling (Mistral AI, Groq) ; 41 tests validés sur la couche agentique (Layer 3).",
+    "page_refs": [
+      {
+        "block_id": 7,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/6"
+      },
+      {
+        "block_id": 8,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/7"
+      },
+      {
+        "block_id": 9,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/8"
+      },
+      {
+        "block_id": 10,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/9"
+      },
+      {
+        "block_id": 11,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/10"
+      },
+      {
+        "block_id": 12,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/11"
+      },
+      {
+        "block_id": 13,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/12"
+      }
+    ]
+  },
+  {
+    "section": "project",
+    "text": "PROJETS ACADÉMIQUES\nApplication de pointage par reconnaissance faciale\nConception d'une application de pointage fondée sur la reconnaissance faciale.\nDétection et identification des employés via encodage facial avec Python.\nStockage des données et gestion des présences dans MySQL.\nTechnologies : Django · Python · face_recognition · MySQL",
+    "page_refs": [
+      {
+        "block_id": 20,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/19"
+      },
+      {
+        "block_id": 21,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/20"
+      },
+      {
+        "block_id": 22,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/21"
+      },
+      {
+        "block_id": 23,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/22"
+      },
+      {
+        "block_id": 24,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/23"
+      },
+      {
+        "block_id": 25,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/24"
+      }
+    ]
+  },
+  {
+    "section": "project",
+    "text": "Ma7ta.ma - Plateforme de gestion des gares routières\nDéveloppement d'une plateforme de gestion des voyages et réservations.\nModule voyageur : recherche de trajets, sièges, réservation et paiement.\nModule chauffeur : manifeste, QR code et suivi du trajet.\nAPI REST sécurisées par authentification JWT et gestion des rôles.\nTechnologies : Spring Boot · Next.js · TypeScript · PostgreSQL · Docker · GitHub · Postman",
+    "page_refs": [
+      {
+        "block_id": 26,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/25"
+      },
+      {
+        "block_id": 27,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/26"
+      },
+      {
+        "block_id": 28,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/27"
+      },
+      {
+        "block_id": 29,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/28"
+      },
+      {
+        "block_id": 30,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/29"
+      },
+      {
+        "block_id": 31,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/30"
+      }
+    ]
+  },
+  {
+    "section": "skills",
+    "text": "COMPÉTENCES TECHNIQUES\nDéveloppement : Python, Java, JavaScript, TypeScript, PHP, HTML, CSS, SQL, PL/SQL.\nWeb & frameworks : Spring Boot, React.js, Next.js, Django, JEE, JSP/Servlets, Spring Security, Spring Data JPA, Hibernate, Bootstrap, Tailwind CSS.\nIntelligence artificielle : LLM, RAG, agents IA, MCP, embeddings, BM25, recherche hybride, tool calling, face_recognition.\nAPI & bases de données : REST API, OpenAPI, YAML, JSON Schema ; SQLite, MySQL, PostgreSQL, Oracle SQL.\nOutils : Git, GitHub, Docker Desktop, Postman, Maven, VS Code, Eclipse, IntelliJ IDEA, pgAdmin, SonarQube.",
+    "page_refs": [
+      {
+        "block_id": 33,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/32"
+      },
+      {
+        "block_id": 34,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/33"
+      },
+      {
+        "block_id": 35,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/34"
+      },
+      {
+        "block_id": 36,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/35"
+      },
+      {
+        "block_id": 37,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/36"
+      },
+      {
+        "block_id": 38,
+        "pages": [
+          1
+        ],
+        "docling_ref": "#/texts/37"
+      }
+    ]
+  }
+]

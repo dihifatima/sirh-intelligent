@@ -21,9 +21,10 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--text);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-poppins), "Poppins", "Segoe UI", Arial, sans-serif;
   font-size: 14px;
   line-height: 1.55;
+  caret-color: var(--blue);
   -webkit-font-smoothing: antialiased;
 }
 button,

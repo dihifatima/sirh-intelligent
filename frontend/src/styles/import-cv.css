@@ -735,3 +735,400 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.api-import-page, .cv-import) .import-upload { transition: none; }
 }
+
+/* Importer un CV (/app/importer-cv in API mode) — Clean Editorial Flow */
+.v2-import-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 6px 0 48px;
+  display: grid;
+  gap: 20px;
+}
+.v2-import-header h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+}
+.v2-import-header p {
+  margin: 6px 0 0;
+  max-width: 64ch;
+  color: #4f6780;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.v2-import-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.v2-import-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid #e1e9f2;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #5b738b;
+  font-size: 13px;
+  font-weight: 500;
+}
+.v2-import-steps li span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eef3f8;
+  color: #46607a;
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.v2-import-steps li[aria-current="step"] {
+  border-color: #aac9e9;
+  background: #f4f9fe;
+  color: #164b84;
+  font-weight: 600;
+}
+.v2-import-steps li[aria-current="step"] span {
+  background: var(--blue);
+  color: #ffffff;
+}
+.v2-import-steps li.is-done {
+  color: #294158;
+}
+.v2-import-steps li.is-done span {
+  background: #e6f5ee;
+  color: #146b63;
+}
+
+.v2-import-card {
+  padding: 26px 28px;
+  border: 1px solid #dde6f0;
+  border-radius: 14px;
+  background: #ffffff;
+  display: grid;
+  gap: 18px;
+}
+
+.v2-import-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border: 1px solid #ecc6c6;
+  border-radius: 10px;
+  background: #fff7f7;
+  color: #8f2424;
+  font-size: 13.5px;
+}
+.v2-import-error p {
+  margin: 0;
+}
+
+.v2-dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 36px 24px;
+  border: 1.5px dashed #bfd0e2;
+  border-radius: 12px;
+  background: #fafcff;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.v2-dropzone:hover,
+.v2-dropzone.is-dragging,
+.v2-dropzone:focus-within {
+  border-color: var(--blue);
+  background: #f2f8ff;
+}
+.v2-dropzone.has-file {
+  border-style: solid;
+  border-color: #b7d2ed;
+  background: #f7fbff;
+}
+.v2-dropzone-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border: 1px solid #d6e6f7;
+  border-radius: 12px;
+  background: #edf5fd;
+  color: #1d5794;
+}
+.v2-dropzone h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 17px;
+  font-weight: 650;
+}
+.v2-dropzone p {
+  margin: 0;
+  max-width: 48ch;
+  color: #52687f;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.v2-file-pill {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 1px solid #d4e3f2;
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 13px;
+}
+.v2-file-pill span {
+  color: #5b738b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2-pdf-preview {
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid #dde6f0;
+  border-radius: 12px;
+  background: #f8fafd;
+}
+.v2-pdf-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  color: #46607a;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.v2-pdf-frame {
+  display: block;
+  width: 100%;
+  height: 420px;
+  border: 0;
+  border-top: 1px solid #dde6f0;
+  background: #f3f6fa;
+}
+
+.v2-import-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #edf2f7;
+}
+
+/* Processing skeleton state */
+.v2-import-processing {
+  display: grid;
+  gap: 18px;
+}
+.v2-import-processing-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid #d2e3f4;
+  border-radius: 11px;
+  background: #f5f9fe;
+}
+.v2-import-processing-head .v2-status-dot {
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.v2-import-processing-head strong {
+  display: block;
+  color: var(--navy);
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.v2-import-processing-head p {
+  margin: 3px 0 0;
+  color: #46607a;
+  font-size: 13px;
+}
+.v2-import-skeleton-preview {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #edf2f7;
+  border-radius: 12px;
+  background: #fafcff;
+}
+.v2-import-skel-title { width: 220px; max-width: 65%; height: 22px; }
+.v2-import-skel-sub { width: 300px; max-width: 80%; height: 14px; }
+.v2-import-skel-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.v2-import-skel-chip { width: 82px; height: 26px; border-radius: 7px; }
+.v2-import-skel-chip-lg { width: 116px; }
+
+/* Post-extraction clean summary card */
+.v2-import-summary {
+  padding: 26px 28px;
+  border: 1px solid #dde6f0;
+  border-radius: 14px;
+  background: #ffffff;
+  display: grid;
+  gap: 18px;
+}
+.v2-import-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e9f7ee;
+  color: #146b63;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.v2-import-summary-head h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.v2-import-summary-subtitle {
+  margin: 5px 0 0;
+  color: #35506b;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.v2-import-summary-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: #52687f;
+  font-size: 13px;
+}
+.v2-import-summary-counts {
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid #edf2f7;
+  border-bottom: 1px solid #edf2f7;
+  color: #36506b;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.v2-import-summary-skills h3 {
+  margin: 0 0 10px;
+  color: #52687f;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.v2-import-skill-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.v2-import-skill-tags li {
+  padding: 5px 10px;
+  border: 1px solid #e2e9f1;
+  border-radius: 8px;
+  background: #f6f8fb;
+  color: #294158;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.v2-import-skill-tags li.is-more {
+  background: #eef3f8;
+  color: #52687f;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2-import-issues {
+  padding: 12px 16px;
+  border: 1px solid #ebdcb9;
+  border-radius: 10px;
+  background: #fffcf5;
+}
+.v2-import-issues summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+  color: #7a520c;
+  font-size: 13px;
+  font-weight: 600;
+}
+.v2-import-issues summary::-webkit-details-marker {
+  display: none;
+}
+.v2-import-chevron {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+}
+.v2-import-issues[open] .v2-import-chevron {
+  transform: rotate(180deg);
+}
+.v2-import-issues ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  color: #5a4620;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.v2-import-summary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+  border-top: 1px solid #edf2f7;
+}
+
+@media (max-width: 640px) {
+  .v2-import-steps {
+    grid-template-columns: 1fr;
+  }
+  .v2-import-card,
+  .v2-import-summary {
+    padding: 18px;
+  }
+  .v2-pdf-frame {
+    height: 320px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-dropzone,
+  .v2-import-chevron {
+    transition: none;
+  }
+}

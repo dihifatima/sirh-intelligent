@@ -27,7 +27,7 @@ function unseal(value: string): Session | null {
     return typeof s.token === "string" && typeof s.csrf === "string" && typeof s.expiresAt === "number" ? s as Session : null;
   } catch { return null; }
 }
-const DEFAULT_ALLOWED_HOSTS = "127.0.0.1:3100,localhost:3100,127.0.0.1,localhost";
+const DEFAULT_ALLOWED_HOSTS = "127.0.0.1:3000,localhost:3000,127.0.0.1:3100,localhost:3100,127.0.0.1,localhost";
 
 function cookieValue(request: Request, name: string): string | undefined {
   return request.headers.get("cookie")?.split(";").map((part) => part.trim())

@@ -16,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class HealthControllerTest {
     @MockitoBean CandidateImportService importer;
+    @MockitoBean ma.sirh.backend.repository.CandidateRepository candidates;
+    @MockitoBean ma.sirh.backend.service.CvFactPersistenceService cvFactPersistenceService;
     @MockitoBean ma.sirh.backend.service.CandidateQueryService candidateQueryService;
     @MockitoBean ma.sirh.backend.service.CandidateSearchService candidateSearchService;
     @MockitoBean ma.sirh.backend.service.VerifiedSearchService verifiedSearchService;

@@ -1,0 +1,258 @@
+[
+  {
+    "id": 1,
+    "text": "Youssef Ghafir",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/0"
+  },
+  {
+    "id": 2,
+    "text": "Stage PFE | Développement full stack Java / Spring Boot et React / Next.js",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/1"
+  },
+  {
+    "id": 3,
+    "text": "Disponibilité : 6 mois à partir de février 2027 | Mobilité nationale : Casablanca, Rabat, Tanger, Marrakech +212 7 67 18 92 71 | youssef20contact@gmail.com github.com/Youssef-Ghafir | yg-20.netlify.app",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/2"
+  },
+  {
+    "id": 4,
+    "text": "PROFIL",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/3"
+  },
+  {
+    "id": 5,
+    "text": "Élève ingénieur en 5e année à l'EMSI Marrakech, je recherche un stage PFE de pré-embauche en développement full stack. Mes expériences web et mobile et mes projets en Java / Spring Boot, React / Next.js et PostgreSQL m'ont permis de travailler de la conception à la mise en ligne.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/4"
+  },
+  {
+    "id": 6,
+    "text": "COMPÉTENCES TECHNIQUES",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/5"
+  },
+  {
+    "id": 7,
+    "text": "Langages : Java, TypeScript, JavaScript, SQL, Python",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/6"
+  },
+  {
+    "id": 8,
+    "text": "Backend : Spring Boot, Node.js, Laravel, API REST, WebSocket, gestion des rôles (RBAC), Apache Kafka",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/7"
+  },
+  {
+    "id": 9,
+    "text": "Frontend et mobile : React, Next.js, Vue.js / Nuxt.js, Flutter, HTML5 / CSS3",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/8"
+  },
+  {
+    "id": 10,
+    "text": "Bases de données : PostgreSQL, SQL Server, MongoDB, Redis",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/9"
+  },
+  {
+    "id": 11,
+    "text": "DevOps et qualité : Git, GitHub Actions, Docker, CI/CD (formation), tests fonctionnels et sécurité, Agile/Scrum",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/10"
+  },
+  {
+    "id": 12,
+    "text": "EXPÉRIENCES PROFESSIONNELLES",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/11"
+  },
+  {
+    "id": 13,
+    "text": "Stagiaire en développement full stack | OneTag | Juil. - sept. 2026, à distance",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/12"
+  },
+  {
+    "id": 14,
+    "text": "Développement en binôme d'un POS de restauration avec Laravel, React et PostgreSQL : accès NFC/QR, droits par rôle et synchronisation des commandes entre salle et cuisine via Laravel Reverb.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/13"
+  },
+  {
+    "id": 15,
+    "text": "Stage en développement web et QA | Faculté des Sciences Semlalia | Juil. - août 2026",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/14"
+  },
+  {
+    "id": 16,
+    "text": "Tests fonctionnels et de sécurité d'AI-LAB (EduAI Nexus), documentation des anomalies et validation des correctifs. Refonte de la page d'accueil et amélioration de l'ergonomie.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/15"
+  },
+  {
+    "id": 17,
+    "text": "Développeur mobile Flutter freelance | Safe Apps | Août - sept. 2025, Marrakech",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/16"
+  },
+  {
+    "id": 18,
+    "text": "Intégration d'au moins 5 fonctionnalités Flutter connectées aux API et réduction de 30 % du temps de rendu.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/17"
+  },
+  {
+    "id": 19,
+    "text": "Stagiaire en génie logiciel | Safe Apps | Août - oct. 2024, Marrakech",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/18"
+  },
+  {
+    "id": 20,
+    "text": "Mise en production d'un tableau de bord Vue.js / Nuxt.js avec 12 KPI et intégration de 6 interfaces responsives.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/19"
+  },
+  {
+    "id": 21,
+    "text": "PROJETS SÉLECTIONNÉS",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/20"
+  },
+  {
+    "id": 22,
+    "text": "Ma7ta, plateforme de gare routière | Java, Spring Boot, PostgreSQL, Next.js",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/21"
+  },
+  {
+    "id": 23,
+    "text": "Coordination d'une équipe étudiante et conception du backend pour le transport interurbain. API REST, modélisation des données, traitements asynchrones et notifications en temps réel.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/22"
+  },
+  {
+    "id": 24,
+    "text": "QartaMenu (qartamenu.com) | Next.js, React, TypeScript, PostgreSQL / Supabase",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/23"
+  },
+  {
+    "id": 25,
+    "text": "Mise en ligne d'un SaaS de menus QR pour restaurants : authentification, administration des menus et commandes via WhatsApp.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/24"
+  },
+  {
+    "id": 26,
+    "text": "SIRH intelligent, module de recrutement (en cours) | Python, Docling, LLM, SQLite",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/25"
+  },
+  {
+    "id": 27,
+    "text": "Extraction de CV PDF, recherche sémantique et vérification des critères avec extraits justificatifs.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/26"
+  },
+  {
+    "id": 28,
+    "text": "Autres réalisations : EMSI Seat Locator, EmsiTrack et Licence Maroc.",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/27"
+  },
+  {
+    "id": 29,
+    "text": "FORMATION",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/28"
+  },
+  {
+    "id": 30,
+    "text": "Cycle d'ingénieur en informatique et réseaux | EMSI Marrakech | 2024 - 2027 (5e année) Diplôme de technicien spécialisé en développement digital | ISTA Marrakech | 2022 - 2024",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/29"
+  },
+  {
+    "id": 31,
+    "text": "CERTIFICATS ET LANGUES",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/30"
+  },
+  {
+    "id": 32,
+    "text": "AZ-400 Certification Preparation | LearnKartS / Coursera, 2026 · Agile Project Management | Google, 2026 Software Design & Project Management | HKUST, 2025 · Introduction to Cloud Computing | IBM, 2025 Langues : français courant, anglais professionnel, arabe natif",
+    "pages": [
+      1
+    ],
+    "docling_ref": "#/texts/31"
+  }
+]

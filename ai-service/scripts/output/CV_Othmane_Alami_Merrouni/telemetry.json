@@ -1,0 +1,18 @@
+{
+  "pdf_parser": "docling",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "schema_version": "cv_v2.1",
+  "prompt_version": "2026-12-25.v1",
+  "attempts": 1,
+  "latency_ms": 10703,
+  "usage": {
+    "prompt_tokens": 3918,
+    "completion_tokens": 3634,
+    "total_tokens": 7552
+  },
+  "block_count": 47,
+  "section_count": 8,
+  "unassigned_block_ids": [],
+  "passage_count": 4,
+  "embeddings": null
+}

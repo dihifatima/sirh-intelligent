@@ -17,10 +17,15 @@ public class CandidateImportService {
     public static final int DIMENSIONS = 4096;
     private final CandidateRepository repository;
     private final JdbcTemplate jdbc;
+    private final CvFactPersistenceService factPersistence;
 
-    public CandidateImportService(CandidateRepository repository, JdbcTemplate jdbc) {
+    public CandidateImportService(
+            CandidateRepository repository,
+            JdbcTemplate jdbc,
+            CvFactPersistenceService factPersistence) {
         this.repository = repository;
         this.jdbc = jdbc;
+        this.factPersistence = factPersistence;
     }
 
     @Transactional
@@ -79,6 +84,7 @@ public class CandidateImportService {
                     + "VALUES (?,?,?,?,CAST(? AS jsonb),CAST(? AS vector))",
                     candidateId, ordinal++, section, content, refs.toString(), vector);
         }
+        factPersistence.persistIfV2(candidateId, profile, blockIds);
         return candidateId;
     }
 

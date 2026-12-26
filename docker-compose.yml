@@ -23,6 +23,10 @@ services:
       - docling_models:/root/.cache/docling/models
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY requis}
+      CV_EXTRACTION_VERSION: ${CV_EXTRACTION_VERSION:-v2}
+      CV_V2_MODEL: ${CV_V2_MODEL:-deepseek/deepseek-v4.1-flash-1214}
+      CV_V2_MAX_TOKENS: ${CV_V2_MAX_TOKENS:-16384}
+      SEARCH_V2_MODEL: ${SEARCH_V2_MODEL:-deepseek/deepseek-v4.1-flash-1214}
   
   
 

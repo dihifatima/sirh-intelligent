@@ -106,8 +106,10 @@ public class CvJobService {
                 throw new IllegalStateException("Réponse JSON FastAPI invalide");
             }
             job.candidateId = importer.save(job.id, job.pdfSha256, result);
-            // The API job response should not echo thousands of vector values.
-            job.result = result.path("profile");
+            // Return the clean V2 extraction payload (draft + normalized) by default without echoing vectors.
+            JsonNode profile = result.path("profile");
+            JsonNode extractionV2 = profile.path("extraction_v2");
+            job.result = extractionV2.isObject() ? extractionV2 : profile;
             job.status = "SUCCEEDED";
         } catch (Exception exception) {
             Throwable cause = exception;

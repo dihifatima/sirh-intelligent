@@ -1,0 +1,161 @@
+{
+  "name": "Youssef Ghafir",
+  "email": "youssef20contact@gmail.com",
+  "phone": "+212 7 67 18 92 71",
+  "identity_block_ids": [
+    1,
+    2,
+    3
+  ],
+  "sections": [
+    {
+      "kind": "summary",
+      "block_ids": [
+        4,
+        5
+      ],
+      "text": "PROFIL\nÉlève ingénieur en 5e année à l'EMSI Marrakech, je recherche un stage PFE de pré-embauche en développement full stack. Mes expériences web et mobile et mes projets en Java / Spring Boot, React / Next.js et PostgreSQL m'ont permis de travailler de la conception à la mise en ligne.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "skills",
+      "block_ids": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "text": "COMPÉTENCES TECHNIQUES\nLangages : Java, TypeScript, JavaScript, SQL, Python\nBackend : Spring Boot, Node.js, Laravel, API REST, WebSocket, gestion des rôles (RBAC), Apache Kafka\nFrontend et mobile : React, Next.js, Vue.js / Nuxt.js, Flutter, HTML5 / CSS3\nBases de données : PostgreSQL, SQL Server, MongoDB, Redis\nDevOps et qualité : Git, GitHub Actions, Docker, CI/CD (formation), tests fonctionnels et sécurité, Agile/Scrum",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        12,
+        13,
+        14
+      ],
+      "text": "EXPÉRIENCES PROFESSIONNELLES\nStagiaire en développement full stack | OneTag | Juil. - sept. 2026, à distance\nDéveloppement en binôme d'un POS de restauration avec Laravel, React et PostgreSQL : accès NFC/QR, droits par rôle et synchronisation des commandes entre salle et cuisine via Laravel Reverb.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        15,
+        16
+      ],
+      "text": "Stage en développement web et QA | Faculté des Sciences Semlalia | Juil. - août 2026\nTests fonctionnels et de sécurité d'AI-LAB (EduAI Nexus), documentation des anomalies et validation des correctifs. Refonte de la page d'accueil et amélioration de l'ergonomie.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        17,
+        18
+      ],
+      "text": "Développeur mobile Flutter freelance | Safe Apps | Août - sept. 2025, Marrakech\nIntégration d'au moins 5 fonctionnalités Flutter connectées aux API et réduction de 30 % du temps de rendu.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "experience",
+      "block_ids": [
+        19,
+        20
+      ],
+      "text": "Stagiaire en génie logiciel | Safe Apps | Août - oct. 2024, Marrakech\nMise en production d'un tableau de bord Vue.js / Nuxt.js avec 12 KPI et intégration de 6 interfaces responsives.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        21,
+        22,
+        23
+      ],
+      "text": "PROJETS SÉLECTIONNÉS\nMa7ta, plateforme de gare routière | Java, Spring Boot, PostgreSQL, Next.js\nCoordination d'une équipe étudiante et conception du backend pour le transport interurbain. API REST, modélisation des données, traitements asynchrones et notifications en temps réel.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        24,
+        25
+      ],
+      "text": "QartaMenu (qartamenu.com) | Next.js, React, TypeScript, PostgreSQL / Supabase\nMise en ligne d'un SaaS de menus QR pour restaurants : authentification, administration des menus et commandes via WhatsApp.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "project",
+      "block_ids": [
+        26,
+        27
+      ],
+      "text": "SIRH intelligent, module de recrutement (en cours) | Python, Docling, LLM, SQLite\nExtraction de CV PDF, recherche sémantique et vérification des critères avec extraits justificatifs.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "other",
+      "block_ids": [
+        28
+      ],
+      "text": "Autres réalisations : EMSI Seat Locator, EmsiTrack et Licence Maroc.",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "education",
+      "block_ids": [
+        29,
+        30
+      ],
+      "text": "FORMATION\nCycle d'ingénieur en informatique et réseaux | EMSI Marrakech | 2024 - 2027 (5e année) Diplôme de technicien spécialisé en développement digital | ISTA Marrakech | 2022 - 2024",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "other",
+      "block_ids": [
+        31,
+        32
+      ],
+      "text": "CERTIFICATS ET LANGUES\nAZ-400 Certification Preparation | LearnKartS / Coursera, 2026 · Agile Project Management | Google, 2026 Software Design & Project Management | HKUST, 2025 · Introduction to Cloud Computing | IBM, 2025 Langues : français courant, anglais professionnel, arabe natif",
+      "pages": [
+        1
+      ]
+    },
+    {
+      "kind": "languages",
+      "block_ids": [
+        32
+      ],
+      "text": "AZ-400 Certification Preparation | LearnKartS / Coursera, 2026 · Agile Project Management | Google, 2026 Software Design & Project Management | HKUST, 2025 · Introduction to Cloud Computing | IBM, 2025 Langues : français courant, anglais professionnel, arabe natif",
+      "pages": [
+        1
+      ]
+    }
+  ],
+  "warnings": [],
+  "location": null
+}
