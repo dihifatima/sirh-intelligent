@@ -1,68 +1,118 @@
+# CI du service IA : Lint -> Tests -> SonarQube -> Image Docker -> GHCR
 name: CI - AI Service
 
 on:
-  workflow_call:
+  workflow_call:          # appelé par pipeline.yml
+
+permissions:
+  contents: read
+  packages: write         # nécessaire pour publier sur GHCR
 
 defaults:
   run:
     working-directory: ai-service
 
 env:
-  # Pas d'Ollama en CI : les tests doivent mocker l'appel
-  OLLAMA_URL: http://localhost:11434
-  OLLAMA_TIMEOUT_SECONDS: "5"
+  PYTHON_VERSION: '3.13'  # même version que le Dockerfile
 
 jobs:
-  # ETAPE 1 : ANALYSE
-  analyse:
-    name: 1. Analyse
+  # ---------- 1. LINT : erreurs graves dans le code ----------
+  lint:
+    name: 1. Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-          cache: pip
-          cache-dependency-path: ai-service/requirements.txt
-      - name: Analyse (lint)
-        run: pip install -r requirements.txt ruff && ruff check . --select E9,F63,F7,F82
-  # ETAPE 2 : TESTING
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: pip install ruff==0.17.8
+      - run: ruff check . --select E9,F63,F7,F82
+
+  # ---------- 2. TESTS : tous les tests, avec couverture ----------
   test:
-    name: 2. Testing
-    needs: analyse
+    name: 2. Tests
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: ai-service/requirements.txt
-      - name: Tests unitaires
-        run: pip install -r requirements.txt pytest && pytest -k "not existing_pdfs_validate and not salma_source_recovers and not reference_diploma_recovery and not saved_results_gain and not salma_event_sources and not pdf_header_name and not pdf_project_date_title and not extract_pdf_pipeline_with_simulated"
-  # ETAPE 2b : DOCKER BUILD
-  docker-build:
-    name: 2b. Docker build
+      # Docling (bibliothèque lourde) n'est pas nécessaire aux tests
+      - name: Installer les dépendances
+        run: |
+          grep -v '^docling' requirements.txt > /tmp/requirements-test.txt
+          pip install -r /tmp/requirements-test.txt pytest pytest-cov
+      - name: Lancer les tests
+        run: pytest --cov=app --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: ai-service/coverage.xml
+
+  # ---------- 3. SONARQUBE : qualité du code ----------
+  sonarqube:
+    name: 3. SonarQube
     needs: test
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: ai-service
+      - uses: SonarSource/sonarqube-scan-action@v6
+        if: env.SONAR_TOKEN != ''      # ignoré tant que le token n'existe pas
+        with:
+          projectBaseDir: ai-service
+          args: >
+            -Dsonar.host.url=https://sonarcloud.io
+            -Dsonar.organization=dihifatima
+            -Dsonar.projectKey=dihifatima_sirh-ai-service
+            -Dsonar.sources=app
+            -Dsonar.tests=tests
+            -Dsonar.python.coverage.reportPaths=coverage.xml
+
+  # ---------- 4. DOCKER : construire, vérifier, publier ----------
+  docker:
+    name: 4. Image Docker vers GHCR
+    needs: sonarqube
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build de l'image ai-service
+
+      - name: Construire l'image
         uses: docker/build-push-action@v6
         with:
           context: ./ai-service
-          push: false
+          load: true                   # garde l'image localement pour la tester
+          tags: ai-service:ci
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=ai-service
           cache-to: type=gha,mode=max,scope=ai-service
 
-  # ETAPE 3 : SONARQUBE
-  sonarqube:
-    name: 3. Quality (SonarQube)
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Analyse SonarQube
-        # TODO : necessite les secrets SONAR_TOKEN et SONAR_HOST_URL
-        run: echo "TODO analyse SonarQube de ai-service"
+      - name: Vérifier que l'image fonctionne
+        run: |
+          docker run --rm ai-service:ci python -c "from docling.document_converter import DocumentConverter"
+          docker run -d --name ai -p 8000:8000 ai-service:ci
+          curl -fs --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health || { docker logs ai; exit 1; }
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publier l'image (tag = commit)
+        run: |
+          IMAGE=$(echo "ghcr.io/$GITHUB_REPOSITORY_OWNER/sirh-ai-service" | tr '[:upper:]' '[:lower:]')
+          docker tag ai-service:ci "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"

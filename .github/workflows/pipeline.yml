@@ -1,12 +1,17 @@
+# Orchestrateur : les 3 CI en parallèle, puis le CD si tous réussissent
 name: Pipeline
 
 on:
   push:
-    branches: [feature/othmane-sirh]
+    branches: [develop]
 
 permissions:
   contents: read
   packages: write
+
+concurrency:                      # évite deux déploiements en même temps
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   backend:
@@ -14,8 +19,11 @@ jobs:
     secrets: inherit
   frontend:
     uses: ./.github/workflows/ci-frontend.yml
+    secrets: inherit
   ai-service:
     uses: ./.github/workflows/ci-ai-service.yml
+    secrets: inherit
   cd:
     needs: [backend, frontend, ai-service]
     uses: ./.github/workflows/cd-deployment.yml
+    secrets: inherit

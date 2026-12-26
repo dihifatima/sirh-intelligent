@@ -1,12 +1,18 @@
+# CI du back-end : Compilation -> Tests + SonarCloud -> Image Docker -> GHCR
 name: CI - Backend
 
 on:
-  workflow_call:
+  workflow_call:            # appelé par pipeline.yml
+
+permissions:
+  contents: read
+  packages: write           # nécessaire pour publier sur GHCR
+
 defaults:
   run:
     working-directory: backend
 
-env:
+env:                        # valeurs de test uniquement, jamais de production
   POSTGRES_DB: sirh_candidates_test
   POSTGRES_USER: sirh
   POSTGRES_PASSWORD: ci-test-password-2026
@@ -17,9 +23,9 @@ env:
   CONSEILLER_PASSWORD: ci-test-conseiller-pass-2026
 
 jobs:
-  # ETAPE 1 : ANALYSE
-  analyse:
-    name: 1. Analyse
+  # ---------- 1. COMPILATION : le code et les tests compilent ----------
+  build:
+    name: 1. Compilation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,60 +35,12 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Analyse (compilation main + tests)
-        run: mvn -B test-compile
+      - run: mvn -B test-compile
 
-  # ETAPE 2 : TESTING
+  # ---------- 2. TESTS + QUALITE : les tests ne tournent qu'une fois ----------
   test:
-    name: 2. Testing
-    needs: analyse
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: pgvector/pgvector:0.8.7-pg16-trixie
-        env:
-          POSTGRES_DB: sirh_candidates_test
-          POSTGRES_USER: sirh
-          POSTGRES_PASSWORD: ci-test-password-2026
-        ports:
-          - 5434:5432
-        options: >-
-          --health-cmd "pg_isready -U sirh -d sirh_candidates_test"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-          cache-dependency-path: backend/pom.xml
-      - name: Tests unitaires et d'intégration
-        run: mvn -B test
-
-  # ETAPE 2b : DOCKER BUILD
-  docker-build:
-    name: 2b. Docker build
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - name: Build de l'image backend
-        uses: docker/build-push-action@v6
-        with:
-          context: ./backend
-          push: false
-          cache-from: type=gha,scope=backend
-          cache-to: type=gha,mode=max,scope=backend
-
-  # ETAPE 3 : SONARQUBE
-  sonarqube:
-    name: 3. Quality (SonarQube)
-    needs: test
-    continue-on-error: true
+    name: 2. Tests et SonarCloud
+    needs: build
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -108,11 +66,72 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Analyse SonarQube
+      - name: Tests unitaires et d'intégration, avec couverture
+        run: >
+          mvn -B
+          org.jacoco:jacoco-maven-plugin:0.8.13:prepare-agent
+          verify
+          org.jacoco:jacoco-maven-plugin:0.8.13:report
+      - name: Analyse SonarCloud
+        continue-on-error: true     # une panne Sonar ne bloque pas le pipeline
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
-          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=dihifatima
           -Dsonar.projectKey=dihifatima_sirh-intelligent
+
+  # ---------- 3. DOCKER : construire, vérifier, publier ----------
+  docker:
+    name: 3. Image Docker vers GHCR
+    needs: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:                     # base vide : vérifie aussi les migrations Flyway
+        image: pgvector/pgvector:0.8.7-pg16-trixie
+        env:
+          POSTGRES_DB: sirh_candidates_test
+          POSTGRES_USER: sirh
+          POSTGRES_PASSWORD: ci-test-password-2026
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U sirh -d sirh_candidates_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construire l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          load: true
+          tags: backend:ci
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Vérifier que l'application démarre
+        run: |
+          docker run -d --name backend --network host \
+            -e POSTGRES_DB -e POSTGRES_USER -e POSTGRES_PASSWORD -e POSTGRES_PORT \
+            -e JWT_SECRET -e CONSEILLER_USERNAME -e CONSEILLER_PASSWORD \
+            backend:ci
+          curl -fs --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:18080/api/health || { docker logs backend; exit 1; }
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publier l'image (tag = commit)
+        run: |
+          IMAGE=$(echo "ghcr.io/$GITHUB_REPOSITORY_OWNER/sirh-backend" | tr '[:upper:]' '[:lower:]')
+          docker tag backend:ci "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"

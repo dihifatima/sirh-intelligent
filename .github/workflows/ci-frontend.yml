@@ -1,15 +1,21 @@
+# CI du front-end : Lint + Build -> Tests -> SonarCloud -> Image Docker -> GHCR
 name: CI - Frontend
 
 on:
-  workflow_call:
+  workflow_call:            # appelé par pipeline.yml
+
+permissions:
+  contents: read
+  packages: write
+
 defaults:
   run:
     working-directory: frontend
 
 jobs:
-  # ETAPE 1 : ANALYSE
-  analyse:
-    name: 1. Analyse
+  # ---------- 1. LINT + BUILD (le build vérifie aussi les types) ----------
+  build:
+    name: 1. Lint et build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,19 +24,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Installation
-        run: npm ci
-      - name: Lint
-        run: npm run lint -- --rule "react-hooks/set-state-in-effect:off"
-      - name: Build
-        run: npm run build
+      - run: npm ci
+      - run: npm run lint -- --rule "react-hooks/set-state-in-effect:off"
+      - run: npm run build
         env:
           NEXT_PUBLIC_CANDIDATES_MODE: api
 
-  # ETAPE 2 : TESTING
+  # ---------- 2. TESTS ----------
   test:
-    name: 2. Testing
-    needs: analyse
+    name: 2. Tests
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,33 +42,72 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # ATTENTION : filtre repris de l'ancien CI, ces tests ne sont PAS exécutés.
+      # A supprimer dès qu'ils seront corrigés.
       - name: Tests unitaires
-        run: npm ci && npx tsx --test --test-skip-pattern="fiche API Salma" --test-skip-pattern="profil fictif Salma" --test-skip-pattern="PDF de démonstration réel" --test-skip-pattern="Import réel . schéma sans saisie" --test-skip-pattern="CV moderne . courbe automatique" tests/*.test.ts tests/*.test.tsx
+        run: >
+          npx tsx --test
+          --test-skip-pattern="fiche API Salma"
+          --test-skip-pattern="profil fictif Salma"
+          --test-skip-pattern="PDF de démonstration réel"
+          --test-skip-pattern="Import réel . schéma sans saisie"
+          --test-skip-pattern="CV moderne . courbe automatique"
+          tests/*.test.ts tests/*.test.tsx
 
-  # ETAPE 2b : DOCKER BUILD
-  docker-build:
-    name: 2b. Docker build
+  # ---------- 3. SONARCLOUD ----------
+  sonarqube:
+    name: 3. SonarCloud
     needs: test
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: SonarSource/sonarqube-scan-action@v6
+        if: env.SONAR_TOKEN != ''
+        continue-on-error: true
+        with:
+          projectBaseDir: frontend
+          args: >
+            -Dsonar.host.url=https://sonarcloud.io
+            -Dsonar.organization=dihifatima
+            -Dsonar.projectKey=dihifatima_sirh-frontend
+            -Dsonar.sources=src
+            -Dsonar.tests=tests
+
+  # ---------- 4. DOCKER ----------
+  docker:
+    name: 4. Image Docker vers GHCR
+    needs: sonarqube
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build de l'image frontend
+      - name: Construire l'image
         uses: docker/build-push-action@v6
         with:
           context: ./frontend
-          push: false
+          load: true
+          tags: frontend:ci
           build-args: NEXT_PUBLIC_CANDIDATES_MODE=api
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
-
-  # ETAPE 3 : SONARQUBE
-  sonarqube:
-    name: 3. Quality (SonarQube)
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Analyse SonarQube
-        # TODO : necessite les secrets SONAR_TOKEN et SONAR_HOST_URL
-        run: echo "TODO analyse SonarQube de frontend"
+      - name: Vérifier que l'application répond
+        run: |
+          docker run -d --name web -p 3000:3000 -e SESSION_SECRET=ci-dummy-session-secret-32-characters frontend:ci
+          curl -fs -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:3000/ || { docker logs web; exit 1; }
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publier l'image (tag = commit)
+        run: |
+          IMAGE=$(echo "ghcr.io/$GITHUB_REPOSITORY_OWNER/sirh-frontend" | tr '[:upper:]' '[:lower:]')
+          docker tag frontend:ci "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"
