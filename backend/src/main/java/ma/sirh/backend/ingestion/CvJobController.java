@@ -30,18 +30,20 @@ public class CvJobController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> submit(@RequestParam("file") MultipartFile file) throws IOException {
         if (file.getSize() > MAX_PDF_BYTES) {
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("error", "PDF supérieur à 10 Mo"));
+            return tooLarge();
         }
         if (!MediaType.APPLICATION_PDF_VALUE.equals(file.getContentType())) {
-            return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(Map.of("error", "Fichier PDF requis"));
+            return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                    .body(Map.of("error", "Fichier PDF requis", "errorCode", "PDF_REQUIRED"));
         }
         byte[] bytes = file.getBytes();
         if (bytes.length > MAX_PDF_BYTES) {
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("error", "PDF supérieur à 10 Mo"));
+            return tooLarge();
         }
         if (bytes.length < 5 || bytes[0] != '%' || bytes[1] != 'P' || bytes[2] != 'D'
                 || bytes[3] != 'F' || bytes[4] != '-') {
-            return ResponseEntity.badRequest().body(Map.of("error", "Signature PDF invalide"));
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Signature PDF invalide", "errorCode", "PDF_INVALID"));
         }
         try {
             CvJobService.Submission submission = service.submit(bytes);
@@ -63,6 +65,7 @@ public class CvJobController {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<?> tooLarge() {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("error", "PDF supérieur à 10 Mo"));
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(Map.of("error", "PDF supérieur à 10 Mo", "errorCode", "PDF_TOO_LARGE"));
     }
 }

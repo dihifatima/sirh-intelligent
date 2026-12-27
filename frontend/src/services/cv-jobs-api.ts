@@ -8,6 +8,7 @@ export interface CvJob {
   candidateId: number | null;
   error: string | null;
   result: ExtractionV2 | null;
+  alreadyImported?: boolean;
 }
 export type CvSubmission =
   | { kind: "job"; jobId: string; alreadyProcessing: boolean }
@@ -85,5 +86,6 @@ export async function getCvJob(
     candidateId: typeof body.candidateId === "number" ? body.candidateId : null,
     error: typeof body.error === "string" ? body.error : null,
     result: isExtractionV2(body.result) ? body.result : null,
+    ...(body.alreadyImported === true ? { alreadyImported: true } : {}),
   };
 }

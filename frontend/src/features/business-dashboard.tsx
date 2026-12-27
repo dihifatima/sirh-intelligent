@@ -55,8 +55,6 @@ function ApiBusinessDashboard() {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     getCandidates(0, 5)
       .then((value) => {
         if (active) setData(value);
@@ -180,7 +178,11 @@ function ApiBusinessDashboard() {
         {!loading && error && (
           <div className="v2-dash-error" role="alert">
             <p>{error}</p>
-            <Button variant="secondary" onClick={() => setRetryCount((n) => n + 1)}>
+            <Button variant="secondary" onClick={() => {
+              setLoading(true);
+              setError("");
+              setRetryCount((n) => n + 1);
+            }}>
               Réessayer
             </Button>
           </div>

@@ -261,6 +261,7 @@ export interface ExtractionV2 {
   model: string;
   draft: ProfileDraftV2;
   normalized: NormalizedProfileV1;
+  block_pages?: Record<string, number[]>;
 }
 
 export function isExtractionV2(value: unknown): value is ExtractionV2 {

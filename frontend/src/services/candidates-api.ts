@@ -1,5 +1,6 @@
 import type { CareerEvent, CareerEventKind } from "@/lib/types";
 import { notifySessionExpired } from "./conseiller-auth-api";
+import { readPeriod } from "./cv-dates";
 import {
   isExtractionV2,
   resolveDraftFact,
@@ -185,21 +186,24 @@ export function toCareerEvents(profile: CandidateProfile): CareerEvent[] {
       const qualFact = resolveDraftFact(draft, edu.qualification_ref?.json_pointer);
       const instFact = resolveDraftFact(draft, edu.institution_ref?.json_pointer);
       const datesFact = resolveDraftFact(draft, edu.dates_ref?.json_pointer);
+      const evidenceFact = qualFact ?? instFact ?? datesFact;
       const title = qualFact?.text || edu.qualification_label || instFact?.text || "Formation";
+      const period = readPeriod(datesFact?.text ?? "");
+      const hasPeriod = period.onlyDate && !period.invalid && !period.ambiguous;
       events.push({
         id: `candidate-${profile.id}-${edu.id}`,
         kind: "education",
         title,
-        organization: instFact?.text ?? "",
-        start: "",
-        end: "",
-        ongoing: false,
+        organization: instFact?.text === title ? "" : instFact?.text ?? "",
+        start: hasPeriod ? period.start : "",
+        end: hasPeriod ? period.end : "",
+        ongoing: hasPeriod && period.ongoing,
         description: datesFact?.text ?? "",
         skills: [],
         evidence: {
-          page: 1,
-          block: qualFact?.block_id ?? instFact?.block_id ?? edu.section_index + 1,
-          text: qualFact?.text ?? instFact?.text ?? title,
+          page: profile.analysis.block_pages?.[String(evidenceFact?.block_id)]?.[0] ?? 1,
+          block: evidenceFact?.block_id ?? edu.section_index + 1,
+          text: evidenceFact?.text ?? title,
         },
       });
     }

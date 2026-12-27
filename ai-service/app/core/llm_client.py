@@ -11,7 +11,7 @@ import httpx
 from pydantic import BaseModel
 
 from .config import OPENROUTER_URL, openrouter_api_key
-from .errors import PipelineError
+from .errors import PipelineError, ProviderTransportError
 
 REAL_HTTPX_CLIENT = httpx.Client
 _SHARED_HTTP_LOCK = threading.Lock()
@@ -94,11 +94,11 @@ def openrouter_completion(
                     json=payload,
                 )
     except httpx.TimeoutException:
-        raise PipelineError(
+        raise ProviderTransportError(
             "OpenRouter timed out. No automatic network retry was made; try again later."
         ) from None
     except httpx.RequestError:
-        raise PipelineError(
+        raise ProviderTransportError(
             "Cannot connect to OpenRouter. Check your internet connection and retry."
         ) from None
 
@@ -116,7 +116,7 @@ def openrouter_completion(
             response.status_code,
             "The service could not complete the request; retry later.",
         )
-        raise PipelineError(f"OpenRouter HTTP {response.status_code}. {hint}")
+        raise ProviderTransportError(f"OpenRouter HTTP {response.status_code}. {hint}")
 
     try:
         body = response.json()
@@ -138,7 +138,7 @@ def openrouter_completion(
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         if isinstance(error, PipelineError):
             raise
-        raise PipelineError(
+        raise ProviderTransportError(
             "OpenRouter returned an invalid response or no extraction text."
         ) from None
     return raw, finish

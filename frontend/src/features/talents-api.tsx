@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { TalentDetail } from "@/features/talents";
-import { ActionLink, Avatar, Badge, Button, Card, Empty, PageHeader } from "@/components/ui";
+import { ActionLink, Avatar, Badge, Button, Empty, PageHeader } from "@/components/ui";
 import {
   getCandidate,
   getCandidates,
@@ -877,22 +877,25 @@ function V2CandidateDetailView({
 
               <div className="v2-entry-list">
                 {normalized.education.map((edu) => {
-                  const qual =
-                    resolveDraftFact(draft, edu.qualification_ref?.json_pointer)?.text ??
-                    edu.qualification_label ??
-                    "Formation";
-                  const inst = resolveDraftFact(draft, edu.institution_ref?.json_pointer)?.text;
-                  const dates = resolveDraftFact(draft, edu.dates_ref?.json_pointer)?.text;
+                  const qualification = resolveDraftFact(draft, edu.qualification_ref?.json_pointer);
+                  const institution = resolveDraftFact(draft, edu.institution_ref?.json_pointer);
+                  const period = resolveDraftFact(draft, edu.dates_ref?.json_pointer);
+                  const title = qualification?.text || edu.qualification_label || institution?.text || "Formation";
+                  const source = qualification ?? institution ?? period;
+                  const page = source && extraction.block_pages?.[String(source.block_id)]?.[0];
                   return (
                     <article key={edu.id} className="v2-entry v2-entry-compact">
                       <div className="v2-entry-head">
                         <div className="v2-entry-title-group">
-                          <h3>{qual}</h3>
-                          {inst && <p className="v2-entry-meta">{inst}</p>}
+                          <h3>{title}</h3>
+                          {institution && institution.text !== title && <p className="v2-entry-meta">{institution.text}</p>}
+                          {showSources && source && (
+                            <span className="v2-source-tag">{page ? `p. ${page} · ` : ""}bloc #{source.block_id}</span>
+                          )}
                         </div>
-                        {dates && (
+                        {period && (
                           <div className="v2-entry-date">
-                            <time>{dates}</time>
+                            <time>{period.text}</time>
                           </div>
                         )}
                       </div>
@@ -1155,44 +1158,42 @@ function CandidateProfileSkeleton() {
 }
 
 export function ApiTalentPage({ id, role }: { id: string; role: Role }) {
-  const [profile, setProfile] = useState<CandidateProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [notFound, setNotFound] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [result, setResult] = useState<{
+    id: string;
+    attempt: number;
+    profile: CandidateProfile | null;
+    error: string;
+    notFound: boolean;
+  } | null>(null);
+  const parsed = Number(id);
+  const valid = Number.isSafeInteger(parsed) && parsed > 0;
 
   useEffect(() => {
+    if (!valid) return;
     let active = true;
-    const parsed = Number(id);
-    if (!Number.isSafeInteger(parsed) || parsed < 1) {
-      setError("Profil introuvable.");
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError("");
-    setNotFound(false);
     getCandidate(parsed)
       .then((value) => {
-        if (active) setProfile(value);
+        if (active) setResult({ id, attempt: retryCount, profile: value, error: "", notFound: false });
       })
       .catch((reason) => {
         if (active) {
-          const is404 = reason?.status === 404;
-          setNotFound(is404);
-          setError(is404 ? "Profil introuvable." : "Impossible de charger ce profil pour le moment.");
+          const notFound = reason?.status === 404;
+          setResult({
+            id, attempt: retryCount, profile: null, notFound,
+            error: notFound ? "Profil introuvable." : "Impossible de charger ce profil pour le moment.",
+          });
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [id, retryCount]);
+  }, [id, parsed, valid, retryCount]);
 
-  if (loading) return <CandidateProfileSkeleton />;
+  if (valid && (result?.id !== id || result.attempt !== retryCount)) return <CandidateProfileSkeleton />;
+  const profile = valid ? result?.profile : null;
+  const error = valid ? result?.error : "Profil introuvable.";
+  const notFound = !valid || result?.notFound === true;
   if (error || !profile) {
     return (
       <div className="candidate-detail-page cv-v2-detail-page">

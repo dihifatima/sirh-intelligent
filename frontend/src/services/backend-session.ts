@@ -67,7 +67,7 @@ export function sessionById(id: string | undefined): Session | null {
   if (!session || session.expiresAt <= Date.now()) return null;
   return session;
 }
-export function clearSession(request: Request): string[] {
+export function clearSession(): string[] {
   return [cookie(SESSION_COOKIE, "", 0, true), cookie(CSRF_COOKIE, "", 0, false)];
 }
 export function sameOrigin(request: Request): boolean {

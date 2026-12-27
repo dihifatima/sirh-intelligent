@@ -7,6 +7,10 @@ from app.core.errors import PipelineError
 SEARCH_SECTIONS = {"experience", "project", "skills"}
 
 
+class NoIndexablePassagesError(PipelineError):
+    """The extracted CV contains no supported passages."""
+
+
 def split_text(text: str, limit: int) -> list[str]:
     pieces: list[str] = []
     remaining = text.strip()
@@ -29,6 +33,7 @@ def build_passages(profile: dict, blocks: list[dict], limit: int = 1600) -> list
             continue
         parts: list[str] = []
         refs: list[dict] = []
+        shared_spans = section.get("shared_block_spans", {})
 
         def flush() -> None:
             if parts:
@@ -48,7 +53,8 @@ def build_passages(profile: dict, blocks: list[dict], limit: int = 1600) -> list
                 "pages": b["pages"],
                 "docling_ref": b["docling_ref"],
             }
-            for piece in split_text(b["text"], limit):
+            text = "\n".join(shared_spans[str(block_id)]) if str(block_id) in shared_spans else b["text"]
+            for piece in split_text(text, limit):
                 if parts and len("\n".join(parts)) + 1 + len(piece) > limit:
                     flush()
                     parts, refs = [], []
@@ -56,7 +62,7 @@ def build_passages(profile: dict, blocks: list[dict], limit: int = 1600) -> list
                 refs.append(ref)
         flush()
     if not passages:
-        raise PipelineError(
+        raise NoIndexablePassagesError(
             "No experience, project or skills passages identified. Inspect profile.json and blocks.json."
         )
     return passages

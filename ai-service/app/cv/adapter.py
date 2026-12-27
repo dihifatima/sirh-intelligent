@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -150,6 +152,18 @@ def resolve_current_residence_city(
     return draft.residence_city.text
 
 
+def _evidence_spans(value: Any) -> Iterator[tuple[int, str]]:
+    if isinstance(value, dict):
+        if "block_id" in value and "text" in value:
+            yield value["block_id"], value["text"]
+        else:
+            for child in value.values():
+                yield from _evidence_spans(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _evidence_spans(child)
+
+
 def adapt_v2_to_legacy_profile(
     extraction: V2ExtractionResult,
     blocks: list[dict[str, Any]],
@@ -175,14 +189,27 @@ def adapt_v2_to_legacy_profile(
         "identity_block_ids": sorted(set(draft.identity_block_ids)),
         "sections": [],
     }
+    owners = Counter(block_id for section in draft.sections for block_id in section.block_ids)
     for section in draft.sections:
         source = [lookup[block_id] for block_id in sorted(section.block_ids)]
+        shared_spans = {str(block["id"]): [] for block in source if owners[block["id"]] > 1}
+        if shared_spans:
+            for block_id, quote in _evidence_spans(section.model_dump()):
+                if str(block_id) in shared_spans and quote not in shared_spans[str(block_id)]:
+                    shared_spans[str(block_id)].append(quote)
+            for block_id, spans in shared_spans.items():
+                spans.sort(key=lookup[int(block_id)]["text"].index)
         profile["sections"].append(
             {
                 "kind": section.kind,
                 "block_ids": [block["id"] for block in source],
-                "text": "\n".join(block["text"] for block in source),
+                "text": "\n".join(
+                    part
+                    for block in source
+                    for part in shared_spans.get(str(block["id"]), [block["text"]])
+                ),
                 "pages": sorted({page for block in source for page in block.get("pages", [])}),
+                **({"shared_block_spans": shared_spans} if shared_spans else {}),
             }
         )
     if unassigned:

@@ -14,6 +14,7 @@ import {
   Upload,
 } from "lucide-react";
 import { ActionLink, Badge, Button, Field } from "@/components/ui";
+import { useDemoToast } from "@/components/demo-provider";
 import { getCvJob, submitCvJob, type CvJobStatus } from "@/services/cv-jobs-api";
 import type { ExtractionV2 } from "@/services/extraction-v2-types";
 
@@ -23,6 +24,7 @@ const statusMessages: Record<CvJobStatus, string> = {
   SUCCEEDED: "Profil analysé et enregistré dans votre base de talents.",
   FAILED: "L’importation du CV a échoué.",
 };
+const alreadyImportedMessage = "Ce PDF est déjà associé à un profil. Aucun doublon n’a été ajouté.";
 
 const issueCodeLabelsFr: Record<string, string> = {
   ambiguous_numeric_date: "Date numérique ambiguë (format jour/mois à confirmer)",
@@ -457,6 +459,7 @@ function V2ExtractionSummaryCard({
 
 export function ApiImportCVPage() {
   const router = useRouter();
+  const toast = useDemoToast();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -495,6 +498,7 @@ export function ApiImportCVPage() {
             throw new Error("Profil enregistré, mais son identifiant est absent.");
           setCompletedCandidateId(job.candidateId);
           setExtractionResult(job.result);
+          if (job.alreadyImported) toast?.(alreadyImportedMessage);
           if (!job.result) {
             router.push(`/app/talents/${job.candidateId}`);
           }
@@ -519,7 +523,7 @@ export function ApiImportCVPage() {
       controller.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [jobId, router, retry]);
+  }, [jobId, router, retry, toast]);
 
   useEffect(
     () => () => {
@@ -573,6 +577,7 @@ export function ApiImportCVPage() {
       if (!controller.signal.aborted) {
         if (submission.kind === "existing") {
           setStatus("SUCCEEDED");
+          toast?.(alreadyImportedMessage);
           router.push(`/app/talents/${submission.candidateId}`);
         } else {
           setAlreadyProcessing(submission.alreadyProcessing);

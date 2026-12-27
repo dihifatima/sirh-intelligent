@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-CV_V2_PROMPT_VERSION = "2026-12-25.v1"
+CV_V2_PROMPT_VERSION = "2026-12-27.v2"
 CV_V2_SCHEMA_NAME = "sirh_cv_profile_v2"
 CV_V2_SCHEMA_VERSION = "cv_v2.1"
 
@@ -31,7 +31,9 @@ CV_V2_SYSTEM_PROMPT = (
     "owner can reuse a block. Prefer one distinct experience or project per "
     "section, retaining related titles, dates and activity blocks together. Keep "
     "the original reading order. Preserve ambiguous material in other or leave it "
-    "for reconstruction. Do not guess which job a technology belongs to.\n\n"
+    "for reconstruction. Keep a standalone Highlights heading and its bullets in other "
+    "unless the document explicitly associates them with a specific role or project. "
+    "Do not guess which job a technology belongs to.\n\n"
     "Use only summary, experience, project, skills, education, languages and other. "
     "Populate only the fields allowed by the section kind: experience->experience; "
     "project->project; skills->declared_skills; languages->languages; "
@@ -47,7 +49,9 @@ CV_V2_SYSTEM_PROMPT = (
     "activities). Use concise literal activity spans rather than duplicating whole "
     "paragraphs. Do not infer duration, seniority, ongoing employment from a "
     "missing end date, normalized dates, skill scores or profile categories.\n\n"
-    "Cite name, email and phone only from identity_block_ids. Cite declared_titles, "
+    "Cite name, email and phone only from identity_block_ids. "
+    "Capture legible contact details from the candidate's header, including a separate "
+    "contact column, when the text identifies them as the candidate's own. Cite declared_titles, "
     "residence_city and residence_country only from identity_block_ids or summary "
     "blocks. Extract residence_city or residence_country only when the text "
     "supports current residence. A school, employer, birthplace, origin, "
@@ -60,6 +64,8 @@ CV_V2_SYSTEM_PROMPT = (
     "name and level_raw entries. Do not infer language ability from the CV "
     "language or convert 'Courant' to C1. Keep education (qualification, "
     "institution, dates_raw) and certifications (name, issuer, date_raw) distinct. "
+    "Keep each diploma or standalone school entry separate. Associate dates and institutions "
+    "only when their belonging to that entry is clear from the source. "
     "A product name alone does not prove certification."
 )
 

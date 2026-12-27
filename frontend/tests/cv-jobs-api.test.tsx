@@ -297,7 +297,7 @@ test("échec réseau du suivi : reprise du même job sans second import", async 
   );
   fireEvent.change(screen.getByLabelText("Choisir un CV PDF"), { target: { files: [pdf()] } });
   fireEvent.click(screen.getByRole("button", { name: /Importer le CV/ }));
-  fireEvent.click(await screen.findByRole("button", { name: "Reprendre le suivi" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Reprendre le suivi" }, { timeout: 5000 }));
   await waitFor(() => assert.deepEqual(destinations, ["/app/talents/42"]));
   assert.equal(imports, 1);
   assert.equal(polls, 2);

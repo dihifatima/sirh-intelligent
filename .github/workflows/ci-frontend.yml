@@ -25,7 +25,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run lint -- --rule "react-hooks/set-state-in-effect:off"
+      - run: npm run lint
       - run: npm run build
         env:
           NEXT_PUBLIC_CANDIDATES_MODE: api
@@ -43,18 +43,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      # ATTENTION : filtre repris de l'ancien CI, ces tests ne sont PAS exécutés.
-      # A supprimer dès qu'ils seront corrigés.
+      # Deux cas nécessitent des fixtures historiques absentes du dépôt.
       - name: Tests unitaires
         run: >
           npx tsx --test
-          --test-skip-pattern="fiche API Salma"
           --test-skip-pattern="profil fictif Salma"
           --test-skip-pattern="PDF de démonstration réel"
-          --test-skip-pattern="Import réel . schéma sans saisie"
-          --test-skip-pattern="CV moderne . courbe automatique"
-          --test-skip-pattern="dashboard API : comptes réels"
-          --test-skip-pattern="adaptateur projette extraction_v2 avec dates"
           tests/*.test.ts tests/*.test.tsx
 
   # ---------- 3. SONARCLOUD ----------

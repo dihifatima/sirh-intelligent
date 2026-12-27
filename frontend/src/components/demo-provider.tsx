@@ -171,3 +171,7 @@ export function useDemo() {
   if (!context) throw new Error("DemoProvider manquant");
   return context;
 }
+
+export function useDemoToast() {
+  return useContext(DemoContext)?.toast;
+}

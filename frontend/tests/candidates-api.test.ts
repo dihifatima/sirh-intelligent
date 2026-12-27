@@ -178,4 +178,28 @@ test("adaptateur projette extraction_v2 avec dates en cours, technologies et pre
   assert.equal(adapted[0].ongoing, true);
   assert.deepEqual(adapted[0].skills, ["Spring Boot"]);
   assert.equal(adapted[0].evidence?.text, "Développeur Backend");
+
+  v2.block_pages = { "20": [2], "21": [3] };
+  v2.draft.sections.push({
+    kind: "education", block_ids: [20, 21], experience: null, project: null,
+    declared_skills: [], languages: [], certifications: [],
+    education: [
+      { qualification: null, institution: { text: "Institut QA", block_id: 20 },
+        dates_raw: { text: "2020 - 2022", block_id: 20 } },
+      { qualification: { text: "Master QA", block_id: 21 }, institution: null, dates_raw: null },
+    ],
+  });
+  v2.normalized.education.push(
+    { id: "edu_s1_0", section_index: 1, qualification_label: null, qualification_ref: null,
+      institution_ref: { json_pointer: "/sections/1/education/0/institution", block_id: 20 },
+      dates_ref: { json_pointer: "/sections/1/education/0/dates_raw", block_id: 20 } },
+    { id: "edu_s1_1", section_index: 1, qualification_label: "Master QA",
+      qualification_ref: { json_pointer: "/sections/1/education/1/qualification", block_id: 21 },
+      institution_ref: null, dates_ref: null },
+  );
+  const education = toCareerEvents(profile).filter(event => event.kind === "education");
+  assert.deepEqual(education.map(({ title, start, end, evidence }) => [title, start, end, evidence?.page]), [
+    ["Institut QA", "2020", "2022", 2],
+    ["Master QA", "", "", 3],
+  ]);
 });

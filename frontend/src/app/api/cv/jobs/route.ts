@@ -5,8 +5,8 @@ export const runtime = "nodejs";
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = 11 * 1024 * 1024;
 
-function error(message: string, status: number): Response {
-  return noStore(Response.json({ error: message }, { status }));
+function error(message: string, status: number, errorCode?: string): Response {
+  return noStore(Response.json({ error: message, errorCode }, { status }));
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -51,9 +51,9 @@ export async function POST(request: Request): Promise<Response> {
     const file = files.length === 1 ? files[0] : null;
     if (!file || typeof file === "string" || !file.name.toLowerCase().endsWith(".pdf") || file.type !== "application/pdf")
       return error("Fichier PDF requis.", 415);
-    if (file.size > MAX_PDF_BYTES) return error("Le PDF dépasse 10 Mo.", 413);
+    if (file.size > MAX_PDF_BYTES) return error("Le PDF dépasse 10 Mo.", 413, "PDF_TOO_LARGE");
     if (new TextDecoder().decode(await file.slice(0, 5).arrayBuffer()) !== "%PDF-")
-      return error("Signature PDF invalide.", 400);
+      return error("Signature PDF invalide.", 400, "PDF_INVALID");
     const upstreamForm = new FormData();
     upstreamForm.append("file", file);
     return proxyBackend(request, "/api/cv/jobs", { method: "POST", body: upstreamForm }, true);

@@ -3,9 +3,12 @@ package ma.sirh.backend.candidate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +52,7 @@ public class CandidateQueryService {
     public CandidateProfile get(long id) {
         var candidate = repository.findById(id).orElse(null);
         if (candidate == null) return null;
+        var stored = loadAnalysis(candidate.id);
 
         return new CandidateProfile(
                 candidate.id,
@@ -59,22 +63,53 @@ public class CandidateQueryService {
                 candidate.source,
                 candidate.sourceUrl,
                 candidate.contactStatus,
-                loadIdentityProofs(candidate.id),
+                loadIdentityProofs(candidate, stored),
                 loadSkills(candidate.id),
-                loadEvents(candidate.id),
-                loadAnalysis(candidate.id));
+                loadEvents(candidate.id, stored),
+                stored.analysis());
     }
-    private List<CandidateProfile.IdentityProof> loadIdentityProofs(long candidateId) {
-        return jdbc.query(
+
+    private List<CandidateProfile.IdentityProof> loadIdentityProofs(Candidate candidate, StoredAnalysis stored) {
+        List<CandidateProfile.IdentityProof> proofs = new ArrayList<>();
+        if (stored.analysis() != null) {
+            JsonNode draft = stored.analysis().path("draft");
+            addIdentityProof(proofs, CandidateProfile.FieldName.FULL_NAME, candidate.fullName, draft.path("name"), stored);
+            addIdentityProof(proofs, CandidateProfile.FieldName.EMAIL, candidate.email, draft.path("email"), stored);
+            addIdentityProof(proofs, CandidateProfile.FieldName.PHONE, candidate.phone, draft.path("phone"), stored);
+            addIdentityProof(proofs, CandidateProfile.FieldName.CITY, candidate.city, draft.path("residence_city"), stored);
+        }
+        if (proofs.stream().anyMatch(proof -> proof.fieldName() == CandidateProfile.FieldName.CITY)) return proofs;
+        proofs.addAll(jdbc.query(
                 """
                 SELECT city_display, city_block_id FROM cv_residences WHERE candidate_id = ?
                 """,
                 (rs, rowNum) -> new CandidateProfile.IdentityProof(
                         CandidateProfile.FieldName.CITY,
                         rs.getString("city_display"),
-                        1,
+                        sourcePage(stored.blocks().get(rs.getInt("city_block_id")), 1),
                         rs.getInt("city_block_id")),
-                candidateId);
+                candidate.id));
+        return proofs;
+    }
+
+    private static void addIdentityProof(List<CandidateProfile.IdentityProof> proofs,
+            CandidateProfile.FieldName field, String value, JsonNode fact, StoredAnalysis stored) {
+        if (value == null || value.isBlank() || !value.equals(fact.path("text").asText())) return;
+        int id = fact.path("block_id").asInt(-1);
+        JsonNode block = stored.blocks().get(id);
+        int page = sourcePage(block, 0);
+        if (page > 0 && block.path("text").asText().contains(value)) {
+            proofs.add(new CandidateProfile.IdentityProof(field, value, page, id));
+        }
+    }
+
+    private static int sourcePage(JsonNode block, int fallback) {
+        if (block != null) {
+            for (JsonNode page : block.path("pages")) {
+                if (page.isInt() && page.intValue() > 0) return page.intValue();
+            }
+        }
+        return fallback;
     }
 
     private List<CandidateProfile.Skill> loadSkills(long candidateId) {
@@ -97,7 +132,7 @@ public class CandidateQueryService {
                 candidateId);
     }
 
-    private List<CandidateProfile.Event> loadEvents(long candidateId) {
+    private List<CandidateProfile.Event> loadEvents(long candidateId, StoredAnalysis stored) {
         List<CandidateProfile.Event> events = new ArrayList<>();
         events.addAll(jdbc.query(
                 """
@@ -134,7 +169,10 @@ public class CandidateQueryService {
 
         events.addAll(jdbc.query(
                 """
-                SELECT qualification_label, institution_text, dates_raw, section_index
+                SELECT qualification_label, institution_text, dates_raw, section_index,
+                       COALESCE(evidence_refs->'qualification_ref'->>'block_id',
+                                evidence_refs->'institution_ref'->>'block_id',
+                                evidence_refs->'dates_ref'->>'block_id')::integer AS source_block
                 FROM cv_education
                 WHERE candidate_id = ?
                 ORDER BY section_index, record_id
@@ -143,6 +181,7 @@ public class CandidateQueryService {
                     String label = rs.getString("qualification_label");
                     String inst = rs.getString("institution_text");
                     String title = label != null ? label : (inst != null ? inst : "Formation");
+                    Integer sourceBlock = rs.getObject("source_block", Integer.class);
                     return new CandidateProfile.Event(
                             CandidateProfile.EventType.EDUCATION,
                             title,
@@ -151,8 +190,8 @@ public class CandidateQueryService {
                             null,
                             rs.getString("dates_raw"),
                             title,
-                            1,
-                            rs.getInt("section_index"));
+                            sourceBlock == null ? 1 : sourcePage(stored.blocks().get(sourceBlock), 1),
+                            sourceBlock == null ? rs.getInt("section_index") : sourceBlock);
                 },
                 candidateId));
 
@@ -181,21 +220,29 @@ public class CandidateQueryService {
         return events;
     }
 
-    private JsonNode loadAnalysis(long candidateId) {
-        var analyses = jdbc.queryForList(
-                "SELECT profile::text FROM cv_analyses WHERE candidate_id = ?",
-                String.class,
-                candidateId);
-        JsonNode analysis = null;
-        if (!analyses.isEmpty()) {
-            try {
-                JsonNode storedProfile = mapper.readTree(analyses.getFirst());
-                JsonNode extractionV2 = storedProfile.path("extraction_v2");
-                analysis = extractionV2.isObject() ? extractionV2 : storedProfile;
-            } catch (JsonProcessingException error) {
-                throw new IllegalStateException("Profil CV enregistré invalide", error);
-            }
-        }
-        return analysis;
+    private record StoredAnalysis(JsonNode analysis, Map<Integer, JsonNode> blocks) {}
+
+    private StoredAnalysis loadAnalysis(long candidateId) {
+        var analyses = jdbc.query(
+                "SELECT profile::text AS profile, blocks::text AS blocks FROM cv_analyses WHERE candidate_id = ?",
+                (row, index) -> {
+                    try {
+                        JsonNode storedProfile = mapper.readTree(row.getString("profile"));
+                        JsonNode extraction = storedProfile.path("extraction_v2");
+                        Map<Integer, JsonNode> blocks = new HashMap<>();
+                        ObjectNode pages = mapper.createObjectNode();
+                        for (JsonNode block : mapper.readTree(row.getString("blocks"))) {
+                            int id = block.path("id").asInt(-1);
+                            if (id < 1) continue;
+                            blocks.put(id, block);
+                            if (block.path("pages").isArray()) pages.set(Integer.toString(id), block.path("pages"));
+                        }
+                        if (extraction instanceof ObjectNode v2) v2.set("block_pages", pages);
+                        return new StoredAnalysis(extraction.isObject() ? extraction : storedProfile, blocks);
+                    } catch (JsonProcessingException error) {
+                        throw new IllegalStateException("Profil CV enregistré invalide", error);
+                    }
+                }, candidateId);
+        return analyses.isEmpty() ? new StoredAnalysis(null, Map.of()) : analyses.getFirst();
     }
 }

@@ -304,11 +304,34 @@ class ComparableAdapterAndConsumerTests(unittest.TestCase):
         self.assertEqual(profile["sections"][1]["block_ids"], [3])
         self.assertEqual(profile["sections"][2]["block_ids"], [3])
         self.assertEqual(profile["sections"][3]["block_ids"], [4])
+        self.assertNotIn("français", profile["sections"][1]["text"])
+        self.assertNotIn("Agile Project Management", profile["sections"][2]["text"])
         self.assertEqual(len(profile["extraction_v2"]["draft"]["sections"][1]["certifications"]), 1)
         self.assertEqual(len(profile["extraction_v2"]["draft"]["sections"][2]["languages"]), 2)
         passages = build_passages(profile, blocks)
         self.assertEqual(len(passages), 1)
         self.assertEqual(passages[0]["section"], "skills")
+
+    def test_shared_block_keeps_highlights_out_of_experience_passages(self):
+        original = "Emploi : Développement Java\nHighlights : PowerShell personnel"
+        blocks = [{"id": 1, "text": original, "pages": [2], "docling_ref": "#/texts/0"}]
+        experience = {
+            "company": None, "position": {"text": "Développement Java", "block_id": 1},
+            "employment_type_raw": None, "work_city": None, "start_raw": None, "end_raw": None,
+            "technologies": [{"text": "Java", "block_id": 1}], "responsibilities": [],
+        }
+        draft = _minimal_draft(identity_block_ids=[], residence_city=None)
+        sections = [
+            {"kind": kind, "block_ids": [1], "experience": activity, "project": None,
+             "declared_skills": [], "languages": [], "education": [], "certifications": []}
+            for kind, activity in (("experience", experience), ("other", None))
+        ]
+        profile = adapt_v2_to_legacy_profile(_make_extraction({**draft.model_dump(), "sections": sections}, []), blocks)
+        passage, = build_passages(profile, blocks)
+        self.assertIn("Développement Java", passage["text"])
+        self.assertNotIn("PowerShell", passage["text"])
+        self.assertEqual(passage["page_refs"][0]["pages"], [2])
+        self.assertEqual(blocks[0]["text"], original)
 
     def test_spring_boot_import_contract_compatibility(self):
         """Verify adapted payload satisfies every structural check in CandidateImportService.java."""

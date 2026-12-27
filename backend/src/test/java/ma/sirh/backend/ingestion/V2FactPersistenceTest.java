@@ -1,5 +1,6 @@
 package ma.sirh.backend.ingestion;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -72,6 +73,11 @@ class V2FactPersistenceTest {
     @Transactional
     void importsSalmaStep03FixtureAtomicallyAndVerifiesAllNormalizedTablesAndEndpoints() throws Exception {
         ObjectNode payload = loadFixture("fixture_salma_v2.json");
+        for (JsonNode block : payload.path("blocks")) {
+            if (block.path("id").asInt() == 3 || block.path("id").asInt() == 11) {
+                ((ObjectNode) block).putArray("pages").add(2);
+            }
+        }
         UUID jobId = UUID.randomUUID();
         String hash = uniqueHash('1');
 
@@ -144,6 +150,10 @@ class V2FactPersistenceTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Salma Exemple"))
                 .andExpect(jsonPath("$.city").value("Marrakech"))
+                .andExpect(jsonPath("$.identitySources[?(@.fieldName == 'FULL_NAME')].sourceBlock").value(1))
+                .andExpect(jsonPath("$.identitySources[?(@.fieldName == 'EMAIL')].sourcePage").value(2))
+                .andExpect(jsonPath("$.identitySources[?(@.fieldName == 'PHONE')]").isEmpty())
+                .andExpect(jsonPath("$.analysis.block_pages['11'][0]").value(2))
                 .andExpect(jsonPath("$.analysis.draft.sections[4].block_ids[0]").value(11))
                 .andExpect(jsonPath("$.analysis.normalized.version").value("1"));
     }

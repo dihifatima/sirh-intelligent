@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,11 +17,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import ma.sirh.backend.candidate.Candidate;
 import ma.sirh.backend.candidate.CandidateRepository;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -30,6 +33,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -81,11 +86,16 @@ class CvJobControllerTest {
                         Thread.currentThread().interrupt();
                     }
                 }
-                int code = "error".equals(current) ? 503 : 200;
-                byte[] body = (code == 200
-                        ? "{\"profile\":{\"name\":\"Nora\",\"extraction_v2\":{\"schema_version\":\"cv_v2.1\",\"model\":\"deepseek/deepseek-v4.1-flash-1214\",\"draft\":{\"name\":{\"text\":\"Nora\",\"block_id\":1}},\"normalized\":{\"version\":\"1\"}}}}"
-                        : "{\"detail\":\"unavailable\"}")
-                        .getBytes(StandardCharsets.UTF_8);
+                int code = switch (current) {
+                    case "error" -> 503;
+                    case "too_many_pages" -> 413;
+                    default -> 200;
+                };
+                byte[] body = switch (code) {
+                    case 200 -> "{\"profile\":{\"name\":\"Nora\",\"extraction_v2\":{\"schema_version\":\"cv_v2.1\",\"model\":\"deepseek/deepseek-v4.1-flash-1214\",\"draft\":{\"name\":{\"text\":\"Nora\",\"block_id\":1}},\"normalized\":{\"version\":\"1\"}}}}".getBytes(StandardCharsets.UTF_8);
+                    case 413 -> "{\"detail\":{\"code\":\"PDF_TOO_MANY_PAGES\",\"message\":\"private PDF data\"}}".getBytes(StandardCharsets.UTF_8);
+                    default -> "{\"detail\":\"unavailable\"}".getBytes(StandardCharsets.UTF_8);
+                };
                 try {
                     exchange.getResponseHeaders().set("Content-Type", "application/json");
                     exchange.sendResponseHeaders(code, body.length);
@@ -160,7 +170,36 @@ class CvJobControllerTest {
     void failedPersistenceReportsFailedJob() throws Exception {
         mode.set("up");
         when(importer.save(any(), any(), any())).thenThrow(new IllegalStateException("persist failed"));
-        assertEquals("FAILED", awaitTerminal(submit()).get("status").asText());
+        JsonNode job = awaitTerminal(submit());
+        assertEquals("FAILED", job.path("status").asText());
+        assertEquals("CV_PERSISTENCE_FAILED", job.path("errorCode").asText());
+        assertEquals("Échec de l’enregistrement du profil extrait.", job.path("error").asText());
+    }
+
+    @Test
+    void exposesSafePdfLimitWithoutSavingCandidate() throws Exception {
+        mode.set("too_many_pages");
+        JsonNode job = awaitTerminal(submit());
+        assertEquals("FAILED", job.path("status").asText());
+        assertEquals("PDF_TOO_MANY_PAGES", job.path("errorCode").asText());
+        assertEquals("Le PDF dépasse 10 pages.", job.path("error").asText());
+        verify(importer, never()).save(any(), any(), any());
+    }
+
+    @Test
+    void reusesCandidateWhenAnotherWorkerCommitsTheSamePdfFirst() throws Exception {
+        mode.set("up");
+        var existing = new Candidate();
+        existing.id = 77L;
+        when(candidates.findByPdfSha256(any())).thenReturn(Optional.empty()).thenReturn(Optional.of(existing));
+        when(importer.save(any(), any(), any())).thenThrow(new DataIntegrityViolationException(
+                "duplicate PDF", new ConstraintViolationException("duplicate", new SQLException("duplicate", "23505"),
+                "uq_candidates_pdf_sha256")));
+
+        JsonNode job = awaitTerminal(submit());
+        assertEquals("SUCCEEDED", job.path("status").asText());
+        assertEquals(77L, job.path("candidateId").asLong());
+        assertTrue(job.path("alreadyImported").asBoolean());
     }
 
     @Test

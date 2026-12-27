@@ -21,6 +21,7 @@ from app.core.config import (
     OPENROUTER_URL,
 )
 from app.core.errors import PipelineError
+from app.core.pdf_reader import PdfInputError
 from app.cv import DEFAULT_CV_V2_MAX_TOKENS, DEFAULT_CV_V2_MODEL, profile_draft_v2_json_schema
 from app.cv.prompts import CV_V2_SCHEMA_NAME, CV_V2_SYSTEM_PROMPT
 
@@ -167,7 +168,7 @@ class CvV2RouteIntegrationTests(unittest.TestCase):
         ), patch("app.api.cv_routes.read_pdf", side_effect=AssertionError("Docling should not run")):
             response = self.client.post("/analyze-pdf", files=PDF_FILES)
         self.assertEqual(response.status_code, 500)
-        self.assertEqual(response.json()["detail"], "Invalid CV extraction configuration")
+        self.assertEqual(response.json()["detail"]["code"], "CV_CONFIGURATION_FAILED")
 
     def test_v2_routing_outbound_payload_and_fixture_end_to_end(self):
         response, recorder = self._run_analyze(
@@ -303,19 +304,21 @@ class CvV2RouteIntegrationTests(unittest.TestCase):
         # 1. No text extracted by Docling.
         resp_empty, rec_empty = self._run_analyze(
             env={"CV_EXTRACTION_VERSION": "v2"},
-            blocks=PipelineError("No text found."),
+            blocks=PdfInputError("PDF_NO_TEXT", 422, "No text found."),
             chat_responses=[],
         )
-        self.assertEqual(resp_empty.status_code, 502)
+        self.assertEqual(resp_empty.status_code, 422)
+        self.assertEqual(resp_empty.json()["detail"]["code"], "PDF_NO_TEXT")
         self.assertEqual(len(rec_empty.chat_requests), 0)
 
         # 2. Over-limit (>24,000 chars) rejected by read_pdf before OpenRouter.
         resp_over, rec_over = self._run_analyze(
             env={"CV_EXTRACTION_VERSION": "v2"},
-            blocks=PipelineError("CV exceeds the MVP limit of 24,000 extracted characters."),
+            blocks=PdfInputError("PDF_TOO_MUCH_TEXT", 413, "CV exceeds 24,000 extracted characters."),
             chat_responses=[],
         )
-        self.assertEqual(resp_over.status_code, 502)
+        self.assertEqual(resp_over.status_code, 413)
+        self.assertEqual(resp_over.json()["detail"]["code"], "PDF_TOO_MUCH_TEXT")
         self.assertEqual(len(rec_over.chat_requests), 0)
 
         # 3. No searchable passages (education only) -> fails cleanly with 0 embeddings.
@@ -352,7 +355,8 @@ class CvV2RouteIntegrationTests(unittest.TestCase):
             blocks=edu_only_blocks,
             chat_responses=[_chat_response(json.dumps(edu_only_draft))],
         )
-        self.assertEqual(resp_nopass.status_code, 502)
+        self.assertEqual(resp_nopass.status_code, 422)
+        self.assertEqual(resp_nopass.json()["detail"]["code"], "CV_NO_INDEXABLE_CONTENT")
         self.assertEqual(len(rec_nopass.chat_requests), 1)
         self.assertEqual(len(rec_nopass.embed_requests), 0)
 
