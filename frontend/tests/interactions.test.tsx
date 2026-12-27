@@ -61,9 +61,7 @@ function stored(): DemoState {
 test("Recherche : chargement, filtres, fiche, explications et recherche sauvegardée", async () => {
   const user = userEvent.setup();
   const app = renderApp(<SearchPage role="recruteur" />);
-  await user.click(
-    screen.getByRole("button", { name: "Rechercher des talents" }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: "Rechercher des talents" }));
   assert.ok(screen.getByRole("status").textContent?.includes("analysons"));
   await waitFor(
     () =>

@@ -24,7 +24,7 @@ class EnrichmentRunRepositoryTest {
         repo.markRunning(1);
         repo.recordApifyRunId(1, "a");
         repo.recordDataset(1, 2, BigDecimal.ONE);
-        repo.complete(1, "SUCCEEDED", 1, 1, 0, 0, BigDecimal.ONE, null);
+        repo.complete(1, "SUCCEEDED", 1, 1, 0, 0, BigDecimal.ONE, null, 1, 0, 0, 0, 0);
         repo.markFailed(1, "ko");
         assertThat(mockingDetails(jdbc).getInvocations().stream()
                 .filter(i -> i.getMethod().getName().equals("update"))).hasSize(5);

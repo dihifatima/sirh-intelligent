@@ -16,6 +16,7 @@ from app.normalization.aliases import is_skill_label
 from app.normalization.models import NORMALIZATION_RULES_VERSION
 
 from .durations import (
+    DurationComparator,
     detect_comparator,
     find_duration_range,
     find_query_duration_mentions,

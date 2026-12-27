@@ -146,7 +146,8 @@ test("Import réel : PDF valide, glisser-déposer, aperçu, remplacement et reje
 test("Import réel : schéma sans saisie, stockage, dashboard, base, fiche et PDF", async () => {
   const app = mount(),
     original = structuredClone(stored().candidates);
-  await upload(await pdfFile());
+  const file = await pdfFile();
+  await upload(file);
   await analyze();
   assert.ok(screen.getByRole("heading", { name: "Alice Martin" }));
   assert.equal(screen.queryByRole("textbox"), null);
@@ -167,6 +168,11 @@ test("Import réel : schéma sans saisie, stockage, dashboard, base, fiche et PD
   assert.equal(candidate.cvValidated, false);
   assert.deepEqual(stored().candidates.slice(0, -1), original);
   assert.equal((await readCV(candidate.id))?.name, "alice-fictive.pdf");
+  const savedFile = await readCV(candidate.id);
+  assert.ok(savedFile instanceof File);
+  assert.equal(savedFile.type, file.type);
+  assert.equal(savedFile.lastModified, file.lastModified);
+  assert.deepEqual(await savedFile.arrayBuffer(), await file.arrayBuffer());
   const restored = restoreState(localStorage.getItem(STORAGE_KEY));
   assert.equal(restored.error, null);
   load(restored.data);

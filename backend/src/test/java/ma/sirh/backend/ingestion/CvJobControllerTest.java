@@ -46,7 +46,7 @@ class CvJobControllerTest {
     @Test void lecture() {
         UUID id = UUID.randomUUID();
         assertThat(controller.get(id).getStatusCode().value()).isEqualTo(404);
-        when(service.get(id)).thenReturn(new CvJobResponse(id, "PENDING", null, null, null));
+        when(service.get(id)).thenReturn(new CvJobResponse(id, "PENDING", null, null, null, null, false));
         assertThat(controller.get(id).getStatusCode().value()).isEqualTo(200);
     }
 }

@@ -83,15 +83,15 @@ class EnrichmentServiceTest {
                 LinkedInProfileIngestor.Outcome.DUPLICATE, LinkedInProfileIngestor.Outcome.SKIPPED,
                 LinkedInProfileIngestor.Outcome.MISSING_EMAIL).thenThrow(new IllegalArgumentException("x"));
         service.execute(1, "q", "l", "t", 5);
-        verify(runs).complete(1, "SUCCEEDED", 5, 1, 1, 3, BigDecimal.valueOf(0.5), null);
+        verify(runs).complete(1, "SUCCEEDED", 5, 1, 1, 3, BigDecimal.valueOf(0.5), null, 1, 1, 1, 0, 0);
     }
 
     @Test void aucunEmail() {
         when(apify.fetchRunDataset("r")).thenReturn(items(1));
         when(ingestor.ingest(any())).thenReturn(LinkedInProfileIngestor.Outcome.MISSING_EMAIL);
-        service.executeReplay(1, "r");
+        service.executeReplay(1, "r", 1);
         verify(runs).complete(eq(1L), eq("SUCCEEDED"), eq(1), eq(0), eq(0), eq(1), eq(BigDecimal.ZERO),
-                contains("e-mail"));
+                contains("e-mail"), eq(0), eq(1), eq(0), eq(0), eq(0));
     }
 
     @Test void arretApresCinqEchecs() {
@@ -99,9 +99,9 @@ class EnrichmentServiceTest {
             reset(runs, ingestor);
             when(apify.fetchRunDataset("r")).thenReturn(items(8));
             when(ingestor.ingest(any())).thenThrow(error);
-            service.executeReplay(1, "r");
+            service.executeReplay(1, "r", 8);
             verify(ingestor, times(5)).ingest(any());
-            verify(runs).complete(eq(1L), eq("FAILED"), eq(8), eq(0), eq(0), eq(0), any(), contains("Arrêt"));
+            verify(runs).complete(eq(1L), eq("FAILED"), eq(8), eq(0), eq(0), eq(0), any(), contains("Arrêt"), eq(0), eq(0), eq(0), eq(5), eq(3));
         }
     }
 
@@ -110,8 +110,8 @@ class EnrichmentServiceTest {
             reset(runs, ingestor);
             when(apify.fetchRunDataset("r")).thenReturn(items(1));
             when(ingestor.ingest(any())).thenThrow(error);
-            service.executeReplay(1, "r");
-            verify(runs).complete(eq(1L), eq("FAILED"), eq(1), eq(0), eq(0), eq(0), any(), contains("en erreur"));
+            service.executeReplay(1, "r", 1);
+            verify(runs).complete(eq(1L), eq("FAILED"), eq(1), eq(0), eq(0), eq(0), any(), contains("en erreur"), eq(0), eq(0), eq(0), eq(1), eq(0));
         }
     }
 
@@ -122,8 +122,8 @@ class EnrichmentServiceTest {
         verify(runs).markFailed(1, "a");
         verify(runs).markFailed(2, "Import interrompu");
         when(apify.fetchRunDataset(any())).thenThrow(new EnrichmentException("b"), new RuntimeException());
-        service.executeReplay(3, "r");
-        service.executeReplay(4, "r");
+        service.executeReplay(3, "r", 1);
+        service.executeReplay(4, "r", 1);
         verify(runs).markFailed(3, "b");
         verify(runs).markFailed(4, "Reprise interrompue");
     }

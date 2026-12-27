@@ -1,6 +1,11 @@
 import { JSDOM } from "jsdom";
 import "fake-indexeddb/auto";
 
+// Node's structuredClone turns a top-level File into a Blob; browsers preserve it.
+const nativeStructuredClone = globalThis.structuredClone;
+globalThis.structuredClone = <T>(value: T, options?: StructuredSerializeOptions): T =>
+  value instanceof File ? (new File([value], value.name, { type: value.type, lastModified: value.lastModified }) as T) : nativeStructuredClone(value, options);
+
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost:3000",
   pretendToBeVisual: true,
