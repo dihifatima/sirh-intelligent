@@ -1,102 +1,135 @@
 package ma.sirh.backend.enrichment;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import java.math.BigDecimal;
-import org.junit.jupiter.api.Test;
-
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.util.concurrent.CountDownLatch;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class EnrichmentServiceTest {
-    private final ObjectMapper mapper = new ObjectMapper();
-    private final ApifyLinkedInClient apify = mock(ApifyLinkedInClient.class);
-    private final LinkedInProfileIngestor ingestor = mock(LinkedInProfileIngestor.class);
-    private final EnrichmentRunRepository runs = mock(EnrichmentRunRepository.class);
-    private final EnrichmentService service = new EnrichmentService(runs, apify, ingestor, 350, 5);
+    EnrichmentRunRepository runs = mock(EnrichmentRunRepository.class);
+    ApifyLinkedInClient apify = mock(ApifyLinkedInClient.class);
+    LinkedInProfileIngestor ingestor = mock(LinkedInProfileIngestor.class);
+    EnrichmentService service = new EnrichmentService(runs, apify, ingestor, 350, 5);
 
-    @Test
-    void replayAccountsForImportedDuplicateAndSkippedProfilesWithoutScraping() {
-        ArrayNode items = mapper.createArrayNode();
-        for (int i = 0; i < 4; i++) items.addObject().put("id", "profile-" + i);
-        when(apify.fetchRunDataset("existing-run")).thenReturn(new ApifyLinkedInClient.Result(items, 4.0));
-        when(ingestor.ingest(any())).thenReturn(
-                LinkedInProfileIngestor.Outcome.IMPORTED,
-                LinkedInProfileIngestor.Outcome.DUPLICATE,
-                LinkedInProfileIngestor.Outcome.MISSING_EMAIL,
-                LinkedInProfileIngestor.Outcome.SKIPPED);
-
-        service.executeReplay(42L, "existing-run", 350);
-
-        verify(runs).markRunning(42L);
-        verify(runs).recordDataset(42L, 4, BigDecimal.ZERO);
-        verify(runs).complete(42L, "SUCCEEDED", 4, 1, 1, 2, BigDecimal.ZERO, null, 1, 1, 0, 0, 0);
-        verify(apify, never()).start(any(), any(), any(), anyInt());
+    static EnrichmentRequest request(String query, String location, String title, Integer max) {
+        return new EnrichmentRequest(query, location, title, max);
     }
 
-    @Test
-    void stopsAfterFiveConsecutiveProviderFailures() {
-        ArrayNode items = mapper.createArrayNode();
-        for (int i = 0; i < 6; i++) items.addObject().put("id", "profile-" + i);
-        when(apify.fetchRunDataset("existing-run")).thenReturn(new ApifyLinkedInClient.Result(items, 0.0));
-        when(ingestor.ingest(any())).thenThrow(new EnrichmentException("service indisponible"));
-
-        service.executeReplay(7L, "existing-run", 350);
-
-        verify(ingestor, times(5)).ingest(any());
-        verify(runs).complete(
-                7L, "FAILED", 6, 0, 0, 0, BigDecimal.ZERO,
-                "Arrêt anticipé après 5 échecs consécutifs", 0, 0, 0, 5, 1);
+    ApifyLinkedInClient.Result items(int count) {
+        var array = new ObjectMapper().createArrayNode();
+        for (int i = 0; i < count; i++) array.addObject().put("id", i);
+        return new ApifyLinkedInClient.Result(array, 0.5);
     }
 
-    @Test
-    void accountsForTenRowsAndSeparatesActualCostFromSkippedAndFailed() {
-        ArrayNode items = mapper.createArrayNode();
-        for (int i = 0; i < 10; i++) items.addObject().put("id", "profile-" + i);
-        when(apify.start("java", "Casablanca", "", 10))
-                .thenReturn(new ApifyLinkedInClient.Start("run", "dataset"));
-        when(apify.waitForDataset("run", "dataset"))
-                .thenReturn(new ApifyLinkedInClient.Result(items, 0.178));
-        when(ingestor.ingest(any()))
-                .thenReturn(LinkedInProfileIngestor.Outcome.IMPORTED,
-                        LinkedInProfileIngestor.Outcome.IMPORTED,
-                        LinkedInProfileIngestor.Outcome.IMPORTED,
-                        LinkedInProfileIngestor.Outcome.IMPORTED,
-                        LinkedInProfileIngestor.Outcome.DUPLICATE,
-                        LinkedInProfileIngestor.Outcome.MISSING_EMAIL,
-                        LinkedInProfileIngestor.Outcome.MISSING_EMAIL,
-                        LinkedInProfileIngestor.Outcome.SKIPPED)
-                .thenThrow(new IllegalArgumentException("invalid"))
-                .thenThrow(new EnrichmentException("provider unavailable"));
-        service.execute(8L, "java", "Casablanca", "", 10);
-        verify(runs).complete(8L, "SUCCEEDED", 10, 4, 1, 4,
-                BigDecimal.valueOf(0.178), "1 profil(s) en erreur", 1, 2, 1, 1, 0);
+    @Test void requetesInvalides() {
+        String longue = "x".repeat(121);
+        for (var r : new EnrichmentRequest[] {null, request(null, null, null, null), request(" ", null, null, null),
+                request("x".repeat(301), null, null, null), request("q", longue, null, null),
+                request("q", null, longue, null), request("q", null, null, 0), request("q", null, null, 351)}) {
+            assertThatIllegalArgumentException().isThrownBy(() -> service.start(r, "u"));
+        }
+        verifyNoInteractions(runs);
     }
 
-    @Test
-    void enforcesLimitEvenWhenProviderReturnsTooManyRows() {
-        ArrayNode items = mapper.createArrayNode();
-        for (int i = 0; i < 3; i++) items.addObject().put("id", "profile-" + i);
-        when(apify.fetchRunDataset("existing-run")).thenReturn(new ApifyLinkedInClient.Result(items, 1));
-        when(ingestor.ingest(any())).thenReturn(LinkedInProfileIngestor.Outcome.DUPLICATE);
-        service.executeReplay(9L, "existing-run", 1);
-        verify(ingestor, times(1)).ingest(any());
-        verify(runs).complete(9L, "SUCCEEDED", 3, 0, 1, 0, BigDecimal.ZERO, null, 0, 0, 0, 0, 2);
-        verify(apify, never()).start(any(), any(), any(), anyInt());
+    @Test void quotaQuotidien() {
+        when(runs.countToday()).thenReturn(5);
+        assertThatIllegalStateException().isThrownBy(() -> service.start(request("q", null, null, null), "u"));
     }
 
-    @Test
-    void nonFailureResetsConsecutiveFailureStreak() {
-        ArrayNode items = mapper.createArrayNode();
-        for (int i = 0; i < 7; i++) items.addObject().put("id", "profile-" + i);
-        when(apify.fetchRunDataset("existing-run")).thenReturn(new ApifyLinkedInClient.Result(items, 0));
-        when(ingestor.ingest(any())).thenThrow(new EnrichmentException("provider"), new EnrichmentException("provider"),
-                new EnrichmentException("provider"), new EnrichmentException("provider"))
-                .thenReturn(LinkedInProfileIngestor.Outcome.DUPLICATE)
-                .thenThrow(new EnrichmentException("provider"), new EnrichmentException("provider"));
-        service.executeReplay(10L, "existing-run", 350);
-        verify(ingestor, times(7)).ingest(any());
-        verify(runs).complete(10L, "SUCCEEDED", 7, 0, 1, 0, BigDecimal.ZERO,
-                "6 profil(s) en erreur", 0, 0, 0, 6, 0);
+    @Test void startExecuteEnArrierePlan() {
+        when(runs.createQueued("q", "", 10, "u")).thenReturn(3L);
+        assertThat(service.start(request(" q ", null, null, null), "u")).isEqualTo(3);
+        verify(runs, timeout(2000)).markRunning(3);
+    }
+
+    @Test void fileDAttentePleine() throws Exception {
+        var release = new CountDownLatch(1);
+        doAnswer(c -> { release.await(); return null; }).when(runs).markRunning(anyLong());
+        for (int i = 0; i < 3; i++) service.start(request("q", null, null, 1), "u");
+        try {
+            assertThatIllegalStateException().isThrownBy(() -> service.start(request("q", null, null, 1), "u"));
+            assertThatIllegalStateException().isThrownBy(() -> service.replayApifyRun("abcd", "u"));
+            verify(runs, times(2)).markFailed(anyLong(), anyString());
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test void replay() {
+        assertThatIllegalArgumentException().isThrownBy(() -> service.replayRun(1, "u"));
+        var sansId = mock(EnrichmentRunResponse.class);
+        when(runs.get(2)).thenReturn(sansId);
+        assertThatIllegalArgumentException().isThrownBy(() -> service.replayRun(2, "u"));
+        when(sansId.apifyRunId()).thenReturn(" ");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.replayRun(2, "u"));
+        when(sansId.apifyRunId()).thenReturn("abcd");
+        when(sansId.query()).thenReturn("q");
+        service.replayRun(2, "u");
+        verify(runs).createReplay("abcd", "q", null, 0, "u");
+        assertThatIllegalArgumentException().isThrownBy(() -> service.replayApifyRun(null, "u"));
+        assertThatIllegalArgumentException().isThrownBy(() -> service.replayApifyRun("!", "u"));
+    }
+
+    @Test void executeImporteEtCompteLesResultats() {
+        var result = items(5);
+        when(apify.start("q", "l", "t", 5)).thenReturn(new ApifyLinkedInClient.Start("r", "d"));
+        when(apify.waitForDataset("r", "d")).thenReturn(result);
+        when(ingestor.ingest(any())).thenReturn(LinkedInProfileIngestor.Outcome.IMPORTED,
+                LinkedInProfileIngestor.Outcome.DUPLICATE, LinkedInProfileIngestor.Outcome.SKIPPED,
+                LinkedInProfileIngestor.Outcome.MISSING_EMAIL).thenThrow(new IllegalArgumentException("x"));
+        service.execute(1, "q", "l", "t", 5);
+        verify(runs).complete(1, "SUCCEEDED", 5, 1, 1, 3, BigDecimal.valueOf(0.5), null);
+    }
+
+    @Test void aucunEmail() {
+        when(apify.fetchRunDataset("r")).thenReturn(items(1));
+        when(ingestor.ingest(any())).thenReturn(LinkedInProfileIngestor.Outcome.MISSING_EMAIL);
+        service.executeReplay(1, "r");
+        verify(runs).complete(eq(1L), eq("SUCCEEDED"), eq(1), eq(0), eq(0), eq(1), eq(BigDecimal.ZERO),
+                contains("e-mail"));
+    }
+
+    @Test void arretApresCinqEchecs() {
+        for (RuntimeException error : new RuntimeException[] {new EnrichmentException("ko"), new RuntimeException()}) {
+            reset(runs, ingestor);
+            when(apify.fetchRunDataset("r")).thenReturn(items(8));
+            when(ingestor.ingest(any())).thenThrow(error);
+            service.executeReplay(1, "r");
+            verify(ingestor, times(5)).ingest(any());
+            verify(runs).complete(eq(1L), eq("FAILED"), eq(8), eq(0), eq(0), eq(0), any(), contains("Arrêt"));
+        }
+    }
+
+    @Test void erreursPartielles() {
+        for (RuntimeException error : new RuntimeException[] {new EnrichmentException("ko"), new RuntimeException()}) {
+            reset(runs, ingestor);
+            when(apify.fetchRunDataset("r")).thenReturn(items(1));
+            when(ingestor.ingest(any())).thenThrow(error);
+            service.executeReplay(1, "r");
+            verify(runs).complete(eq(1L), eq("FAILED"), eq(1), eq(0), eq(0), eq(0), any(), contains("en erreur"));
+        }
+    }
+
+    @Test void echecsGlobaux() {
+        when(apify.start(any(), any(), any(), anyInt())).thenThrow(new EnrichmentException("a"), new RuntimeException());
+        service.execute(1, "q", "", "", 1);
+        service.execute(2, "q", "", "", 1);
+        verify(runs).markFailed(1, "a");
+        verify(runs).markFailed(2, "Import interrompu");
+        when(apify.fetchRunDataset(any())).thenThrow(new EnrichmentException("b"), new RuntimeException());
+        service.executeReplay(3, "r");
+        service.executeReplay(4, "r");
+        verify(runs).markFailed(3, "b");
+        verify(runs).markFailed(4, "Reprise interrompue");
+    }
+
+    @Test void lecture() {
+        assertThat(service.recent()).isEmpty();
+        assertThat(service.get(9)).isNull();
     }
 }

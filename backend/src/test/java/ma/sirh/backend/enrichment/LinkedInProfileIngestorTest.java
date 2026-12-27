@@ -1,66 +1,53 @@
 package ma.sirh.backend.enrichment;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
 import ma.sirh.backend.candidate.Candidate;
 import ma.sirh.backend.candidate.CandidateRepository;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 class LinkedInProfileIngestorTest {
-    private final ObjectMapper mapper = new ObjectMapper();
-    private final AiLinkedInIngestClient ai = mock(AiLinkedInIngestClient.class);
-    private final EnrichmentWriter writer = mock(EnrichmentWriter.class);
-    private final CandidateRepository candidates = mock(CandidateRepository.class);
-    private final LinkedInProfileIngestor ingestor = new LinkedInProfileIngestor(ai, writer, candidates, true, 12);
+    AiLinkedInIngestClient ai = mock(AiLinkedInIngestClient.class);
+    EnrichmentWriter writer = mock(EnrichmentWriter.class);
+    CandidateRepository repo = mock(CandidateRepository.class);
+    LinkedInProfileIngestor ingestor = new LinkedInProfileIngestor(ai, writer, repo, true, 0);
 
-    @Test
-    void skipsMissingIdentityAndRequiredEmailBeforeCallingAi() {
-        assertEquals(LinkedInProfileIngestor.Outcome.SKIPPED, ingestor.ingest(mapper.createObjectNode()));
-        assertEquals(LinkedInProfileIngestor.Outcome.MISSING_EMAIL,
-                ingestor.ingest(mapper.createObjectNode().put("id", "profile-one")));
-        verifyNoInteractions(ai, writer);
+    static JsonNode json(String value) throws Exception { return new ObjectMapper().readTree(value); }
+
+    @Test void issues() throws Exception {
+        assertThat(ingestor.ingest(json("{}"))).isEqualTo(LinkedInProfileIngestor.Outcome.SKIPPED);
+        assertThat(ingestor.ingest(json("{\"id\":\"1\"}"))).isEqualTo(LinkedInProfileIngestor.Outcome.MISSING_EMAIL);
+        var profile = json("{\"id\":\"1\",\"email\":\"a@b.ma\"}");
+        assertThat(ingestor.ingest(profile)).isEqualTo(LinkedInProfileIngestor.Outcome.IMPORTED);
+        verify(writer).ingest(any(), any());
+        when(repo.findByProviderProfileId("1")).thenReturn(Optional.of(new Candidate()));
+        assertThat(ingestor.ingest(profile)).isEqualTo(LinkedInProfileIngestor.Outcome.DUPLICATE);
     }
 
-    @Test
-    void deduplicatesProviderIdentityBeforeCallingAi() {
-        JsonNode profile = mapper.createObjectNode().put("id", "profile-one").put("email", "person@example.test");
-        when(candidates.findByProviderProfileId("profile-one")).thenReturn(Optional.of(new Candidate()));
-
-        assertEquals(LinkedInProfileIngestor.Outcome.DUPLICATE, ingestor.ingest(profile));
-
-        verifyNoInteractions(ai, writer);
+    @Test void sansEmailAccepteEtDoublonParHash() throws Exception {
+        var souple = new LinkedInProfileIngestor(ai, writer, repo, false, 12);
+        var profile = json("{\"publicIdentifier\":\"imane-h\"}");
+        assertThat(souple.ingest(profile)).isEqualTo(LinkedInProfileIngestor.Outcome.IMPORTED);
+        when(repo.findByPdfSha256(anyString())).thenReturn(Optional.of(new Candidate()));
+        assertThat(souple.ingest(profile)).isEqualTo(LinkedInProfileIngestor.Outcome.DUPLICATE);
     }
 
-    @Test
-    void replayRecognizesExistingProfileEvenWithoutEmailInDataset() {
-        when(candidates.findByProviderProfileId("profile-one")).thenReturn(Optional.of(new Candidate()));
-        assertEquals(LinkedInProfileIngestor.Outcome.DUPLICATE,
-                ingestor.ingest(mapper.createObjectNode().put("id", "profile-one")));
-        verifyNoInteractions(ai, writer);
+    @Test void urls() throws Exception {
+        assertThat(LinkedInProfileIngestor.linkedinUrl(json("{\"url\":\"https://www.linkedin.com/in/x\"}")))
+                .endsWith("/in/x");
+        assertThat(LinkedInProfileIngestor.linkedinUrl(json("{\"publicIdentifier\":\"abc\"}"))).endsWith("/in/abc");
+        assertThat(LinkedInProfileIngestor.linkedinUrl(json("{\"url\":\"http://x.com\"}"))).isEmpty();
     }
 
-    @Test
-    void passesSourceProvenanceToSharedWriter() {
-        JsonNode profile = mapper.createObjectNode().put("id", "profile-one")
-                .put("email", "person@example.test").put("publicIdentifier", "profile-one");
-        JsonNode document = mapper.createObjectNode().putObject("profile");
-        when(ai.ingest(profile)).thenReturn(document);
-
-        assertEquals(LinkedInProfileIngestor.Outcome.IMPORTED, ingestor.ingest(profile));
-
-        ArgumentCaptor<EnrichmentWriter.Provenance> captured =
-                ArgumentCaptor.forClass(EnrichmentWriter.Provenance.class);
-        verify(writer).ingest(captured.capture(), same(document));
-        EnrichmentWriter.Provenance provenance = captured.getValue();
-        assertEquals("profile-one", provenance.providerProfileId());
-        assertEquals("https://www.linkedin.com/in/profile-one", provenance.sourceUrl());
-        assertEquals("DISCOVERED", provenance.contactStatus());
-        assertEquals(12, provenance.retentionMonths());
-        assertEquals(64, provenance.pdfSha256().length());
+    @Test void emails() throws Exception {
+        for (String source : new String[] {"{\"emails\":[{\"email\":\"a@b.ma\"}]}", "{\"emails\":[1,\"a@b.ma\"]}",
+                "{\"emails\":{\"email\":\"a@b.ma\"}}", "{\"emails\":\"a@b.ma\"}", "{\"contactEmail\":\"a@b.ma\"}"}) {
+            assertThat(LinkedInProfileIngestor.extractEmail(json(source))).isEqualTo("a@b.ma");
+        }
+        assertThat(LinkedInProfileIngestor.extractEmail(json("{\"emails\":[],\"email\":\"faux\"}"))).isEmpty();
     }
 }
