@@ -1,0 +1,98 @@
+include:
+  - ./docker-compose-infra.yml
+
+services:
+  ai-service:
+    build: ../ai-service
+    container_name: sirh-ai-service
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AI_SERVICE_PORT:-8000}:8000"
+    volumes:
+      - docling_models:/root/.cache/docling/models
+      - hf_models:/root/.cache/huggingface
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY requis}
+      CV_EXTRACTION_VERSION: ${CV_EXTRACTION_VERSION:-v2}
+      CV_V2_MODEL: ${CV_V2_MODEL:-deepseek/deepseek-v4.1-flash-1214}
+      CV_V2_MAX_TOKENS: ${CV_V2_MAX_TOKENS:-16384}
+      SEARCH_V2_MODEL: ${SEARCH_V2_MODEL:-deepseek/deepseek-v4.1-flash-1214}
+      VERIFY_V2_MODEL: ${VERIFY_V2_MODEL:-deepseek/deepseek-v4.1-flash-1214}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks:
+      - shared-network
+
+  backend:
+    build: ../backend
+    container_name: sirh-backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18080}:18080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    environment:
+      SPRING_SERVER_ADDRESS: 0.0.0.0
+      SPRING_SERVER_PORT: 18080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-sirh}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-sirh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requis}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_CV_TIMEOUT_MS: ${AI_SERVICE_CV_TIMEOUT_MS:-600000}
+      AI_SERVICE_SEARCH_TIMEOUT_MS: ${AI_SERVICE_SEARCH_TIMEOUT_MS:-180000}
+      AI_SERVICE_EMBED_TIMEOUT_MS: ${AI_SERVICE_EMBED_TIMEOUT_MS:-120000}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requis}
+      CONSEILLER_USERNAME: ${CONSEILLER_USERNAME:-conseiller}
+      CONSEILLER_PASSWORD: ${CONSEILLER_PASSWORD:?CONSEILLER_PASSWORD requis}
+      APIFY_TOKEN: ${APIFY_TOKEN:-}
+      APIFY_ACTOR: ${APIFY_ACTOR:-harvestapi~linkedin-profile-search}
+      APIFY_SCRAPER_MODE: ${APIFY_SCRAPER_MODE:-Full + email search}
+      APIFY_TIMEOUT_MS: ${APIFY_TIMEOUT_MS:-900000}
+      ENRICHMENT_MAX_PROFILES: ${ENRICHMENT_MAX_PROFILES:-350}
+      ENRICHMENT_DAILY_RUNS: ${ENRICHMENT_DAILY_RUNS:-5}
+      ENRICHMENT_REQUIRE_EMAIL: ${ENRICHMENT_REQUIRE_EMAIL:-true}
+      ENRICHMENT_RETENTION_MONTHS: ${ENRICHMENT_RETENTION_MONTHS:-12}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:18080/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 45s
+    networks:
+      - shared-network
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_CANDIDATES_MODE: api
+    container_name: sirh-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      SPRING_BOOT_URL: http://backend:18080
+      SESSION_SECRET: ${SESSION_SECRET:-${JWT_SECRET:?JWT_SECRET requis}}
+      NEXT_ALLOWED_HOSTS: ${NEXT_ALLOWED_HOSTS:-localhost:3000,127.0.0.1:3000}
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/', res => process.exit(res.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    networks:
+      - shared-network
+
+volumes:
+  docling_models:
+  hf_models:
