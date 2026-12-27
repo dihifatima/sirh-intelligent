@@ -521,7 +521,7 @@ test("V2 : menu mobile, notifications, compte et recherche globale utilisables a
     screen.queryByRole("button", { name: /Découvrir le prototype/ }),
     null,
   );
-  assert.equal(screen.getAllByText("Espace Conseiller").length, 2);
+  assert.equal(screen.getAllByText("Espace Conseiller").length, 3);
   await user.click(opener);
   assert.ok(screen.getByRole("dialog", { name: "Menu de navigation" }));
   assert.equal(

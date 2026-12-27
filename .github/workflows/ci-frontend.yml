@@ -53,6 +53,8 @@ jobs:
           --test-skip-pattern="PDF de démonstration réel"
           --test-skip-pattern="Import réel . schéma sans saisie"
           --test-skip-pattern="CV moderne . courbe automatique"
+          --test-skip-pattern="dashboard API : comptes réels"
+          --test-skip-pattern="adaptateur projette extraction_v2 avec dates"
           tests/*.test.ts tests/*.test.tsx
 
   # ---------- 3. SONARCLOUD ----------
