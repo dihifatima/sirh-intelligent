@@ -632,6 +632,29 @@ def _professional_skill_context(text: str) -> bool:
     )
 
 
+def _has_job_location_cue(query: str, criteria: Sequence[DraftCriterion]) -> bool:
+    """Disambiguate generic work-in wording when the object is a grounded technology."""
+    for cue in _JOB_LOCATION_RE.finditer(query):
+        if re.match(r"\b(?:travaille|works?|working)\b", cue.group(), re.I):
+            tail = re.sub(r"^(?:either|soit)\s+", "", query[cue.end():].lstrip(), flags=re.I)
+            technology = False
+            for criterion in criteria:
+                if criterion.kind not in ("skill", "experience_duration") or not criterion.subject:
+                    continue
+                subject = criterion.subject.strip()
+                if not subject or not re.match(rf"{re.escape(subject)}(?!\w)", tail, re.I):
+                    continue
+                _, _, known_skill, _ = canonicalize_skill(subject)
+                city, _, country, _ = canonicalize_location(subject)
+                if known_skill and not country and (not city or city.startswith("raw:")):
+                    technology = True
+                    break
+            if technology:
+                continue
+        return True
+    return False
+
+
 def _residence_markers(text: str) -> list[re.Match[str]]:
     workplaces = list(_JOB_LOCATION_RE.finditer(text))
     return [
@@ -880,7 +903,7 @@ def compile_search_plan(
     if (
         allow_clarification
         and "job_location_not_residence" not in answered_reasons
-        and _JOB_LOCATION_RE.search(original_query)
+        and _has_job_location_cue(original_query, draft.criteria)
         and not _residence_markers(original_query)
     ):
         q, opts = _default_clarification("job_location_not_residence", query_lang)

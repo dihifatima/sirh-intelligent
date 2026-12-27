@@ -1084,3 +1084,24 @@ class AcceptanceSuite40CasesTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_work_in_technology_does_not_imply_a_job_location() -> None:
+    draft = build_draft_for_case("Q11")
+    query = "At least 1.5 years of freelance work in React"
+    plan = compile_search_plan(query, draft, planner_model=DEFAULT_SEARCH_V2_MODEL)
+    assert plan.status == "ready"
+    condition = plan.atoms[0].condition
+    assert isinstance(condition, ExperienceDurationConditionV2)
+    assert (condition.subject_skill_key, condition.months, condition.allowed_relationships) == (
+        "react", 18, ["freelance"],
+    )
+
+    # An actual workplace cue must still ask for clarification, even after a technology.
+    for workplace in ("work in Rabat", "work in an unfamiliar city", "job in Rabat"):
+        plan = compile_search_plan(
+            f"{query}; {workplace}", draft, planner_model=DEFAULT_SEARCH_V2_MODEL,
+        )
+        assert plan.status == "needs_clarification"
+        assert plan.clarification is not None
+        assert plan.clarification.reason_code == "job_location_not_residence"
