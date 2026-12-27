@@ -17,7 +17,9 @@ final class DurationSqlCompiler {
         List<String> scopeClauses = new ArrayList<>();
         if (dur.allowedRelationships() != null && !dur.allowedRelationships().isEmpty()) {
             String pRels = params.addStringList(dur.allowedRelationships());
-            scopeClauses.add("(a.activity_kind = 'experience' AND a.relationship IN (" + pRels + "))");
+            String unknownScope = Boolean.FALSE.equals(dur.excludeAmbiguousUnknown())
+                    ? " OR a.relationship = 'unknown'" : "";
+            scopeClauses.add("(a.activity_kind = 'experience' AND (a.relationship IN (" + pRels + ")" + unknownScope + "))");
         }
         if (dur.allowedProjectCategories() != null && !dur.allowedProjectCategories().isEmpty()) {
             String pCats = params.addStringList(dur.allowedProjectCategories());

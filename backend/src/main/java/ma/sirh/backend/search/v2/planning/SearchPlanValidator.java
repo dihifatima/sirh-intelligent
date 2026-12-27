@@ -44,7 +44,7 @@ final class SearchPlanValidator {
     private static final Set<String> VALID_LANGUAGES = Set.of("fr", "en");
     private static final Set<String> VALID_STATUSES = Set.of("ready", "needs_clarification");
     private static final Set<String> VALID_POLARITIES = Set.of("positive", "exclude");
-    private static final Set<String> VALID_COMPARATORS = Set.of("gte", "gt", "lte", "lt");
+    private static final Set<String> VALID_COMPARATORS = Set.of("eq", "gte", "gt", "lte", "lt");
     private static final Set<String> VALID_LANG_COMPARATORS = Set.of("gte", "eq");
     private static final Set<String> VALID_CEFR = Set.of("A1", "A2", "B1", "B2", "C1", "C2");
     private static final Set<String> VALID_RELATIONSHIPS = Set.of(
@@ -228,8 +228,8 @@ final class SearchPlanValidator {
             if (e.comparison() == null || !VALID_COMPARATORS.contains(e.comparison())) {
                 throw new IllegalArgumentException("Invalid duration comparison operator");
             }
-            if (e.months() == null || e.months() < 1) {
-                throw new IllegalArgumentException("Experience duration months must be >= 1");
+            if (e.months() == null || e.months() < 0) {
+                throw new IllegalArgumentException("Experience duration months must be >= 0");
             }
             boolean hasRel = e.allowedRelationships() != null && !e.allowedRelationships().isEmpty();
             boolean hasProj = e.allowedProjectCategories() != null && !e.allowedProjectCategories().isEmpty();

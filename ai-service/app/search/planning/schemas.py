@@ -42,7 +42,7 @@ CriterionKind = Literal[
     "semantic_capability",
 ]
 AtomPolarity = Literal["positive", "exclude"]
-DurationComparison = Literal["gte", "gt", "lte", "lt"]
+DurationComparison = Literal["eq", "gte", "gt", "lte", "lt"]
 LanguageComparison = Literal["gte", "eq"]
 DraftActivityScope = Literal[
     "employment",
@@ -296,7 +296,7 @@ class ExperienceDurationConditionV2(_PlanBase):
     subject_display: str | None = None
     subject_known_alias: bool | None = None
     comparison: DurationComparison
-    months: int = Field(ge=1)
+    months: int = Field(ge=0)
     allowed_relationships: list[
         Literal["employment", "internship", "apprenticeship", "freelance"]
     ] = Field(default_factory=list)

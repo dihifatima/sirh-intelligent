@@ -12,16 +12,15 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Sequence
 
+from app.normalization.aliases import is_skill_label
 from app.normalization.models import NORMALIZATION_RULES_VERSION
 
 from .durations import (
-    DurationComparator,
     detect_comparator,
+    find_duration_range,
     find_query_duration_mentions,
     has_conflicting_duration_bounds,
     has_no_experience_required_phrase,
-    has_strict_gt_wording,
-    has_strict_lt_wording,
     parse_duration_phrase,
 )
 from .schemas import (
@@ -96,6 +95,10 @@ _FREELANCE_QUERY_RE = re.compile(
     r"\b(?:freelances?|freelancers?|ind[ée]pendant(?:e)?s?|auto[- ]entrepreneur)\b", re.I
 )
 _PROJECT_QUERY_RE = re.compile(r"\b(?:projets?|projects?)\b", re.I)
+_PROFESSIONAL_EXPERIENCE_RE = re.compile(
+    r"\b(?:exp[ée]riences?\s+professionnell(?:e|es)|professional\s+(?:work\s+)?experience)\b",
+    re.I,
+)
 
 _EXPLICIT_RESIDENCE_RE = re.compile(
     r"\b(?:bas[ée]e?\s+[àa]|r[ée]side\s+[àa]|r[ée]sidant\s+[àa]|habitant\s+[àa]|"
@@ -108,7 +111,8 @@ _EXPLICIT_ORIGIN_RE = re.compile(
     re.I,
 )
 _JOB_LOCATION_RE = re.compile(
-    r"\b(?:poste|offre|mission|job|position)\s+(?:bas[ée]e?\s+)?(?:[àa]|en|in|at)\b",
+    r"\b(?:(?:poste|offre|mission|job|position|bureau|office)\s+(?:(?:bas[ée]e?|based|located)\s+)?(?:[àa]|en|in|at)"
+    r"|(?:lieu de travail|work location)\s*:|(?:travaille|works?|working)\s+(?:[àa]|en|in|at))",
     re.I,
 )
 _AMBIGUOUS_FROM_RE = re.compile(r"\bfrom\s+[A-Za-zÀ-ÿ]", re.I)
@@ -117,9 +121,14 @@ _EXACT_TITLE_RE = re.compile(
     re.I,
 )
 _SAME_ACTIVITY_RE = re.compile(
-    r"\b(?:m[êe]me\s+(?:projet|poste|exp[ée]rience|mission)|"
-    r"same\s+(?:project|job|role|experience)|"
+    r"\b(?:(?:m[êe]me\s+(?:(?P<fr_project>projet)|(?P<fr_job>poste|exp[ée]rience|mission)))|"
+    r"same\s+(?:(?P<en_project>project)|(?P<en_job>job|role|experience))|"
     r"utilis[ée]s?\s+ensemble\s+sur|used\s+together\s+(?:in|on))\b",
+    re.I,
+)
+_OPTIONAL_ACTIVITY_LINK_RE = re.compile(
+    r"(?:\bpas\s+(?:nécessairement|obligatoirement|forcément)(?:\s+(?:dans|sur))?(?:\s+(?:le|la|un|une))?"
+    r"|\bnot\s+necessarily(?:\s+(?:in|on))?(?:\s+(?:the|a))?)\s*$",
     re.I,
 )
 _EXCLUSION_PHRASE_RE = re.compile(
@@ -552,7 +561,11 @@ def _subject_is_grounded(original_query: str, spans: list[SourceSpanV2], subject
 def _extract_skill_contexts_from_scopes(
     criterion: DraftCriterion,
     override_scopes: Sequence[str] | None = None,
+    *,
+    professional: bool = False,
 ) -> tuple[bool, list[str], EvidencePolicy, RetrievalMode]:
+    if professional:
+        return False, ["employment"], "professional_employment", "hybrid_structured_and_semantic"
     allow_declared = criterion.skill_evidence != "practical_only"
     scopes_source = (
         list(override_scopes)
@@ -609,6 +622,62 @@ def _check_explicit_scope_support(original_query: str, scopes: list[str]) -> boo
         if scope.startswith("project_") and not _PROJECT_QUERY_RE.search(original_query):
             return False
     return True
+
+
+def _professional_skill_context(text: str) -> bool:
+    return bool(_PROFESSIONAL_EXPERIENCE_RE.search(text)) and not any(
+        pattern.search(text) for pattern in (
+            _PROJECT_QUERY_RE, _INTERNSHIP_QUERY_RE, _APPRENTICESHIP_QUERY_RE, _FREELANCE_QUERY_RE,
+        )
+    )
+
+
+def _residence_markers(text: str) -> list[re.Match[str]]:
+    workplaces = list(_JOB_LOCATION_RE.finditer(text))
+    return [
+        marker for marker in _EXPLICIT_RESIDENCE_RE.finditer(text)
+        if not any(work.start() <= marker.start() < work.end() for work in workplaces)
+    ]
+
+
+def _location_context(query: str, subject: str) -> str | None:
+    places = list(re.finditer(rf"(?<!\w){re.escape(subject)}(?!\w)", query, re.I))
+    if len(places) != 1:
+        return None
+    prefix = re.split(r"[;,\n.]", query[:places[0].start()])[-1]
+    cues = [(item.start(), "current_residence") for item in _residence_markers(prefix)]
+    cues.extend((item.start(), "workplace") for item in _JOB_LOCATION_RE.finditer(prefix))
+    cues.extend((item.start(), "origin") for item in _EXPLICIT_ORIGIN_RE.finditer(prefix))
+    return max(cues)[1] if cues else None
+
+
+def _validate_simple_coordination(
+    query: str, criteria: list[DraftCriterion], required: list[PlanGroupV2],
+    preferences: list[PlanGroupV2], atom_ids: dict[str, str],
+) -> None:
+    # Only constrain an unambiguous pair of grounded subjects. Mixed/nested clauses
+    # retain the draft's branch structure rather than guessing precedence here.
+    if len(criteria) != 2 or preferences:
+        return
+    left, right = criteria
+    if left.kind != right.kind or left.kind not in ("residence", "skill") or left.negated or right.negated:
+        return
+    if not left.subject or not right.subject:
+        return
+    first, second = (rf"(?<!\w){re.escape(item.subject)}(?!\w)" for item in (left, right))
+    pair = re.search(
+        rf"(?:{first}\s+(?P<forward>et|and|ou|or)\s+{second}"
+        rf"|{second}\s+(?P<reverse>et|and|ou|or)\s+{first})",
+        query, re.I,
+    )
+    if not pair:
+        return
+    expected = (pair["forward"] or pair["reverse"]).casefold() in ("ou", "or")
+    for criterion in criteria:
+        singleton = {atom_ids[criterion.temp_id.strip()]}
+        accepted = all(any(set(branch.all_of) <= singleton for branch in group.any_of) for group in required)
+        if accepted != expected:
+            raise SearchPlanValidationError("Draft group logic disagrees with the explicit AND/OR connector.")
 
 
 def _build_semantic_hints(
@@ -797,7 +866,7 @@ def compile_search_plan(
         allow_clarification
         and "unsupported_origin_criterion" not in answered_reasons
         and _EXPLICIT_ORIGIN_RE.search(original_query)
-        and not _EXPLICIT_RESIDENCE_RE.search(original_query)
+        and not _residence_markers(original_query)
     ):
         q, opts = _default_clarification("unsupported_origin_criterion", query_lang)
         return _build_clarification_plan(
@@ -812,7 +881,7 @@ def compile_search_plan(
         allow_clarification
         and "job_location_not_residence" not in answered_reasons
         and _JOB_LOCATION_RE.search(original_query)
-        and not _EXPLICIT_RESIDENCE_RE.search(original_query)
+        and not _residence_markers(original_query)
     ):
         q, opts = _default_clarification("job_location_not_residence", query_lang)
         return _build_clarification_plan(
@@ -831,6 +900,9 @@ def compile_search_plan(
 
     seen_temp_ids: set[str] = set()
     no_exp_required = has_no_experience_required_phrase(original_query)
+    duration_mentions = find_query_duration_mentions(original_query)
+    duration_range = find_duration_range(original_query)
+    range_atom_ids: list[str] = []
 
     for index, criterion in enumerate(draft.criteria, start=1):
         tid = criterion.temp_id.strip()
@@ -846,6 +918,16 @@ def compile_search_plan(
         polarity = "exclude" if criterion.negated else "positive"
 
         if criterion.kind == "residence":
+            location_context = _location_context(original_query, criterion.subject or "")
+            origin = (criterion.location_relation == "origin" or location_context == "origin"
+                      or (location_context is None and _EXPLICIT_ORIGIN_RE.search(combined_span_text)))
+            workplace = (criterion.location_relation in ("job_location", "workplace")
+                         or location_context == "workplace"
+                         or (location_context is None and _JOB_LOCATION_RE.search(combined_span_text)))
+            ambiguous_from = criterion.location_relation == "ambiguous_from" or (
+                location_context is None and _AMBIGUOUS_FROM_RE.search(combined_span_text)
+                and not _residence_markers(combined_span_text)
+            )
             if resolved_residence_policy == "ignore":
                 raise SearchPlanValidationError(
                     "Recruiter explicitly chose not to filter on residence; omit the residence criterion."
@@ -853,7 +935,7 @@ def compile_search_plan(
             if (
                 allow_clarification
                 and "unsupported_origin_criterion" not in answered_reasons
-                and (criterion.location_relation == "origin" or _EXPLICIT_ORIGIN_RE.search(combined_span_text))
+                and origin
             ):
                 q, opts = _default_clarification("unsupported_origin_criterion", query_lang)
                 return _build_clarification_plan(
@@ -867,10 +949,7 @@ def compile_search_plan(
             if (
                 allow_clarification
                 and "job_location_not_residence" not in answered_reasons
-                and (
-                    criterion.location_relation in ("job_location", "workplace")
-                    or _JOB_LOCATION_RE.search(combined_span_text)
-                )
+                and workplace
             ):
                 q, opts = _default_clarification("job_location_not_residence", query_lang)
                 return _build_clarification_plan(
@@ -884,13 +963,7 @@ def compile_search_plan(
             if (
                 allow_clarification
                 and "ambiguous_location_origin_vs_residence" not in answered_reasons
-                and (
-                    criterion.location_relation == "ambiguous_from"
-                    or (
-                        _AMBIGUOUS_FROM_RE.search(combined_span_text)
-                        and not _EXPLICIT_RESIDENCE_RE.search(combined_span_text)
-                    )
-                )
+                and ambiguous_from
             ):
                 place_detail = (criterion.subject or "").strip()
                 q, opts = _default_clarification(
@@ -904,6 +977,9 @@ def compile_search_plan(
                     question=q,
                     options=opts,
                 )
+
+            if (origin or workplace or ambiguous_from) and resolved_residence_policy != "require":
+                raise SearchPlanValidationError("An origin, workplace or ambiguous place cannot be a residence without confirmation.")
 
             if not criterion.subject or not _subject_is_grounded(
                 original_query, spans, criterion.subject, "residence"
@@ -957,7 +1033,7 @@ def compile_search_plan(
                 retrieval_mode = "hybrid_structured_and_semantic"
 
         elif criterion.kind == "skill":
-            if not criterion.subject or not _subject_is_grounded(
+            if not criterion.subject or not is_skill_label(criterion.subject) or not _subject_is_grounded(
                 original_query, spans, criterion.subject, "skill"
             ):
                 raise SearchPlanValidationError("Skill criterion requires a grounded subject.")
@@ -984,7 +1060,11 @@ def compile_search_plan(
                 else None
             )
             allow_declared, contexts, evidence_policy, retrieval_mode = (
-                _extract_skill_contexts_from_scopes(criterion, override_scopes=skill_scope_override)
+                _extract_skill_contexts_from_scopes(
+                    criterion, override_scopes=skill_scope_override,
+                    professional=_professional_skill_context(combined_span_text)
+                    or _professional_skill_context(original_query),
+                )
             )
             requires_verification = bool(version or criterion.seniority_text)
             if requires_verification and retrieval_mode == "structured_only":
@@ -1012,6 +1092,17 @@ def compile_search_plan(
                 duration_source,
                 default_comparison=criterion.duration_comparison or "gte",
             )
+            range_bound = None
+            if duration_range and criterion.duration_comparison in ("gte", "lte"):
+                bound = duration_range[0 if criterion.duration_comparison == "gte" else 1]
+                if criterion.duration_months == bound and (
+                    (parsed is not None and parsed.months == bound)
+                    or find_duration_range(duration_source) == duration_range
+                    or re.search(rf"\b{bound}\b", duration_source)
+                ):
+                    range_bound = bound
+                    range_atom_ids.append(atom_id)
+                    parsed = parse_duration_phrase(f"{bound} months", default_comparison=criterion.duration_comparison)
             if parsed is None:
                 # Undated practical-experience request on a grounded skill (e.g.
                 # "Next.js avec expérience pratique" after answering experience_scope):
@@ -1042,7 +1133,9 @@ def compile_search_plan(
                         elif scope.startswith("project_"):
                             if "project" not in contexts:
                                 contexts.append("project")
-                    if not contexts:
+                    if _professional_skill_context(combined_span_text) or _professional_skill_context(original_query):
+                        contexts = ["employment"]
+                    elif not contexts:
                         contexts = list(ALL_PRACTICAL_SKILL_CONTEXTS)
                     evidence_policy = (
                         "professional_employment"
@@ -1098,23 +1191,14 @@ def compile_search_plan(
                     "Draft duration_months disagrees with deterministic duration parsing."
                 )
 
-            # Enforce strict vs inclusive comparator fidelity (never weaken '>' to '>=').
-            if has_strict_gt_wording(duration_source) or has_strict_gt_wording(combined_span_text):
-                if criterion.duration_comparison is not None and criterion.duration_comparison != "gt":
-                    raise SearchPlanValidationError(
-                        "Strict greater-than comparator cannot be weakened to an inclusive bound."
-                    )
-                resolved_comp: DurationComparator = "gt"
-            elif has_strict_lt_wording(duration_source) or has_strict_lt_wording(combined_span_text):
-                if criterion.duration_comparison is not None and criterion.duration_comparison != "lt":
-                    raise SearchPlanValidationError(
-                        "Strict less-than comparator cannot be weakened to an inclusive bound."
-                    )
-                resolved_comp = "lt"
-            else:
-                resolved_comp = criterion.duration_comparison or detect_comparator(
-                    duration_source, default=parsed.comparison
-                )
+            explicit_comp = None if range_bound is not None else (
+                detect_comparator(duration_source, default=None)
+                or detect_comparator(combined_span_text, default=None)
+                or (detect_comparator(original_query, default=None) if len(duration_mentions) == 1 else None)
+            )
+            if explicit_comp and criterion.duration_comparison not in (None, explicit_comp):
+                raise SearchPlanValidationError("Draft duration comparator disagrees with the source wording.")
+            resolved_comp = explicit_comp or parsed.comparison
 
             # Verify explicit activity scope (ambiguity like "2 ans de Java" must clarify unless answered/forced!).
             scopes = list(criterion.activity_scopes)
@@ -1297,8 +1381,7 @@ def compile_search_plan(
             )
 
     # 7. Check that no explicit query duration was silently dropped.
-    query_durations = find_query_duration_mentions(original_query)
-    if query_durations and not any(atom.kind == "experience_duration" for atom in compiled_atoms):
+    if duration_mentions and not any(atom.kind == "experience_duration" for atom in compiled_atoms):
         raise SearchPlanValidationError(
             "Query states an explicit experience duration that is missing from compiled criteria."
         )
@@ -1335,6 +1418,7 @@ def compile_search_plan(
 
     req_groups = _compile_groups(draft.required_groups, "g")
     pref_groups = _compile_groups(draft.preference_groups, "p")
+    _validate_simple_coordination(original_query, draft.criteria, req_groups, pref_groups, temp_to_atom_id)
 
     # 10. Check all compiled atoms are reachable and detect contradictory durations (e.g. Q35).
     atoms_by_id = {atom.id: atom for atom in compiled_atoms}
@@ -1367,6 +1451,28 @@ def compile_search_plan(
 
     if referenced != set(atoms_by_id):
         raise SearchPlanValidationError("Draft contains unreachable criteria not referenced by any group.")
+
+    if duration_range:
+        range_ids = set(range_atom_ids)
+        mandatory = {aid for group in req_groups for aid in set.intersection(
+            *(set(branch.all_of) for branch in group.any_of)
+        )}
+        branches_with_bounds = [
+            set(branch.all_of) for group in (*req_groups, *pref_groups) for branch in group.any_of
+            if range_ids.intersection(branch.all_of)
+        ]
+        bound_together = range_ids <= mandatory or (
+            branches_with_bounds and all(range_ids <= branch for branch in branches_with_bounds)
+        )
+        ranged = [atoms_by_id[aid].condition for aid in range_ids] if bound_together else []
+        if len(ranged) != 2 or not all(isinstance(c, ExperienceDurationConditionV2) for c in ranged):
+            raise SearchPlanValidationError("An explicit duration range requires both bounds together.")
+        lower, upper = sorted(ranged, key=lambda item: item.comparison)
+        if (lower.comparison != "gte" or upper.comparison != "lte"
+                or lower.subject_skill_key != upper.subject_skill_key
+                or lower.allowed_relationships != upper.allowed_relationships
+                or lower.allowed_project_categories != upper.allowed_project_categories):
+            raise SearchPlanValidationError("Duration range bounds must constrain the same subject and activity scope.")
 
     # Check conflicting duration bounds across mandatory single-branch groups (conjunction) and within each branch.
     mandatory_conjunction_durations: dict[
@@ -1426,12 +1532,21 @@ def compile_search_plan(
 
     # 11. Build shared activity constraints (e.g. Q38 "sur un même projet").
     shared_constraints: list[SharedActivityConstraintV2] = []
-    for sa_idx, (_, entries) in enumerate(shared_groups_raw.items(), start=1):
+    same_activity = next(
+        (match for match in _SAME_ACTIVITY_RE.finditer(original_query)
+         if not _OPTIONAL_ACTIVITY_LINK_RE.search(original_query[:match.start()])),
+        None,
+    )
+    bound_groups = shared_groups_raw.values() if same_activity else ()
+    for sa_idx, entries in enumerate(bound_groups, start=1):
         if len(entries) < 2:
             raise SearchPlanValidationError(
                 "shared_activity_group must bind at least two distinct criteria."
             )
         atom_ids_sa = [aid for aid, _, _ in entries]
+        if not any(set(atom_ids_sa) <= set(branch.all_of)
+                   for group in (*req_groups, *pref_groups) for branch in group.any_of):
+            raise SearchPlanValidationError("A shared activity can only bind criteria in one conjunctive branch.")
         kinds: list[str] = []
         all_spans: list[SourceSpanV2] = []
         seen_span_pos: set[tuple[int, int]] = set()
@@ -1453,6 +1568,13 @@ def compile_search_plan(
                     all_spans.append(span)
         if not kinds:
             kinds = ["experience", "project"]
+        if same_activity and (same_activity["fr_project"] or same_activity["en_project"]):
+            kinds = ["project"]
+        elif same_activity and (same_activity["fr_job"] or same_activity["en_job"]):
+            kinds = ["experience"]
+        if same_activity:
+            anchor = SourceSpanV2(text=same_activity[0], start=same_activity.start(), end=same_activity.end())
+            all_spans = [anchor] + [span for span in all_spans if span != anchor]
         shared_constraints.append(
             SharedActivityConstraintV2(
                 id=f"sa{sa_idx}",
@@ -1462,7 +1584,7 @@ def compile_search_plan(
             )
         )
 
-    if _SAME_ACTIVITY_RE.search(original_query) and not shared_constraints:
+    if same_activity and not shared_constraints:
         raise SearchPlanValidationError(
             "Query states an explicit same-activity constraint that was not bound across criteria."
         )

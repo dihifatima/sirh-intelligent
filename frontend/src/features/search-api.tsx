@@ -171,6 +171,7 @@ const relationshipLabels: Record<string, string> = {
 };
 
 const comparisonSymbols: Record<DurationAuditV2["comparison"], string> = {
+  eq: "=",
   gte: "≥",
   gt: ">",
   lte: "≤",

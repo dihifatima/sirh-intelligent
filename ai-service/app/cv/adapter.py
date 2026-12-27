@@ -30,6 +30,7 @@ _EXPLICIT_RESIDENCE_RE = re.compile(
     r"|currently\s+(?:based|living|located|residing)\s+in"
     r"|currently\s+in"
     r"|(?:based|located|living|residing)\s+in"
+    r"|(?:r[ée]sidence\s+actuelle|current\s+residence)\s*:"
     r"|(?:adresse|address|ville|city|localisation|location)\s*:"
     r")\s*([^,;\n.|()—–]+)",
     re.I,
@@ -43,6 +44,7 @@ _DISQUALIFYING_CONTEXT_RE = re.compile(
     r"|target|desired|poste\s+[àa]|vis[ée]e?"
     r"|[ée]cole|universit[ée]|facult[ée]|institut|school|university|college"
     r"|entreprise|soci[ée]t[ée]|company|employer|stage|internship|projet|project"
+    r"|bureau|office|lieu\s+de\s+travail|work\s+location|travaille|working"
     r")\b",
     re.I,
 )
@@ -71,6 +73,10 @@ def _mentions_city(text: str, city: str) -> bool:
 def _extract_residence_targets(text: str) -> list[str]:
     """Extract conservative current-residence target phrases from a single block."""
     targets: list[str] = []
+    text = re.sub(
+        r"\s+(?:et|and|mais|but)\s+(?=(?:travaille|works?|working|(?:le\s+)?poste|(?:the\s+)?job)\b)",
+        "; ", text, flags=re.I,
+    )
     for clause in _CLAUSE_SPLIT_RE.split(text):
         stripped = clause.strip()
         if not stripped:

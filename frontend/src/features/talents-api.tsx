@@ -120,10 +120,14 @@ export function displaySkills(profile: CandidateProfile): string[] {
     .map((name) => name.trim())
     .filter((name) => {
       const key = name.replace(/\s+/g, " ").toLocaleLowerCase("fr-FR");
-      if (!key || seen.has(key)) return false;
+      if (!isSkillLabel(name) || seen.has(key)) return false;
       seen.add(key);
       return true;
     });
+}
+
+function isSkillLabel(name: string): boolean {
+  return /\p{L}/u.test(name) && !/^(?:v(?:ersion)?\s*)\d+(?:[.,_-]\d+)*[.+]?$/i.test(name.trim());
 }
 
 export function toDisplayCandidate(profile: CandidateProfile): Candidate {
@@ -133,7 +137,7 @@ export function toDisplayCandidate(profile: CandidateProfile): Candidate {
     id: `api-${profile.id}`,
     name: profile.name ?? v2?.draft.name?.text ?? "",
     email: profile.email ?? v2?.draft.email?.text ?? "",
-    city: profile.city ?? v2?.normalized.residence?.city_display ?? "",
+    city: (v2 ? v2.normalized.residence?.city_display : profile.city) ?? "",
     title: professionalTitle(profile) ?? "",
     years: 0,
     experienceYearsKnown: false,
@@ -209,7 +213,7 @@ export function ApiTalentsPage() {
           const v2 = isExtractionV2(p.analysis) ? p.analysis : null;
           next[p.id] = {
             title: professionalTitle(p),
-            residence: v2?.normalized.residence?.city_display ?? p.city,
+            residence: v2 ? v2.normalized.residence?.city_display ?? null : p.city,
             skills: displaySkills(p),
             experienceCount: v2
               ? v2.normalized.experiences.length
@@ -243,14 +247,14 @@ export function ApiTalentsPage() {
   const cities = [
     ...new Set(
       pageCandidates
-        .map((candidate) => details[candidate.id]?.residence ?? candidate.city)
+        .map((candidate) => candidate.id in details ? details[candidate.id].residence : candidate.city)
         .filter((value): value is string => !!value),
     ),
   ].sort((a, b) => a.localeCompare(b, "fr"));
 
   const visibleCandidates = pageCandidates.filter((candidate) => {
     const detail = details[candidate.id];
-    const effectiveCity = detail?.residence ?? candidate.city ?? "";
+    const effectiveCity = (detail ? detail.residence : candidate.city) ?? "";
     return (
       (!city || normalize(effectiveCity) === normalize(city)) &&
       (!query ||
@@ -432,7 +436,7 @@ export function ApiTalentsPage() {
         <div className="v2-talents-grid">
           {visibleCandidates.map((candidate) => {
             const detail = details[candidate.id];
-            const effectiveCity = detail?.residence ?? candidate.city;
+            const effectiveCity = detail ? detail.residence : candidate.city;
             return (
               <article className="v2-talent-card" key={candidate.id}>
                 <div className="v2-talent-card-head">
@@ -529,10 +533,11 @@ function V2CandidateDetailView({
     : null;
   const subtitle = draft.declared_titles.map((t) => t.text.trim()).filter(Boolean).join(" · ");
 
-  const activeSkills = normalized.skills.filter(
+  const namedSkills = normalized.skills.filter((skill) => isSkillLabel(skill.display_name));
+  const activeSkills = namedSkills.filter(
     (skill) => !skill.occurrences.every((occ) => occ.claim_flag === "negated"),
   );
-  const negatedSkills = normalized.skills.filter((skill) =>
+  const negatedSkills = namedSkills.filter((skill) =>
     skill.occurrences.every((occ) => occ.claim_flag === "negated"),
   );
 

@@ -130,8 +130,8 @@ class DurationAuditV2(_StrictWireBase):
     known_possible_months: int = Field(ge=0)
     possible_months: int | None = Field(default=None, ge=0)
     completeness: Literal["no_qualifying_evidence", "complete", "incomplete"]
-    comparison: Literal["gte", "gt", "lte", "lt"]
-    threshold_months: int = Field(ge=1)
+    comparison: Literal["eq", "gte", "gt", "lte", "lt"]
+    threshold_months: int = Field(ge=0)
     included_activity_ids: list[str] = Field(default_factory=list)
     unresolved_activity_ids: list[str] = Field(default_factory=list)
     excluded_activity_ids: list[str] = Field(default_factory=list)

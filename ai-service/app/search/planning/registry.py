@@ -24,6 +24,7 @@ from app.normalization.aliases import (
     normalize_language_proficiency,
     normalize_skill_name,
     normalize_title_and_signals,
+    split_skill_and_version,
 )
 from app.normalization.models import CefrLevel, EvidenceRef
 
@@ -135,29 +136,7 @@ V9_CAPABILITY_REGISTRY: dict[str, CapabilitySpec] = {
     ),
 }
 
-_TRAILING_VERSION_RE = re.compile(
-    r"^(?P<base>.+?)\s+(?P<version>\d+(?:\.\d+){0,2})(?:\+)?$"
-)
 _DUMMY_EVIDENCE_REF = EvidenceRef(json_pointer="/query", block_id=1)
-
-
-def split_skill_and_version(raw_subject: str) -> tuple[str, str | None]:
-    """Separate an explicit trailing version token (e.g. 'Java 21', '.NET 8') safely.
-
-    Protected tokens already present in ``SKILL_ALIASES`` (such as ``HTML5`` or ``CSS3``)
-    are kept intact without splitting.
-    """
-    cleaned = re.sub(r"\s+", " ", raw_subject.strip())
-    if cleaned.casefold() in SKILL_ALIASES:
-        return cleaned, None
-    match = _TRAILING_VERSION_RE.match(cleaned)
-    if match:
-        base = match.group("base").strip()
-        version = match.group("version").strip()
-        if base.casefold() in SKILL_ALIASES:
-            return base, version
-    return cleaned, None
-
 
 def canonicalize_skill(raw_subject: str, explicit_version: str | None = None) -> tuple[str, str, bool, str | None]:
     """Canonicalize a skill using Step 03's exact dictionary while preserving version constraints."""

@@ -133,6 +133,7 @@ _NEGATED_SKILL_RE = re.compile(
     r"sans\s+exp[ée]rience|pas\s+d['’]exp[ée]rience|aucune\s+ma[îi]trise|non\s+ma[îi]tris[ée]e?)\b",
     re.I,
 )
+_DIRECT_NEGATION_RE = re.compile(r"^(?:sans|without)\s+(.+)$", re.I)
 _ASPIRATIONAL_SKILL_RE = re.compile(
     r"\b(?:en\s+cours\s+d['’]apprentissage|en\s+formation|formation|learning|"
     r"aspiring|want\s+to\s+learn|souhaite\s+apprendre|notions)\b",
@@ -245,14 +246,31 @@ def expand_skill_tokens(raw: str, *, strip_category_prefix: bool = False) -> lis
             continue
         for sub in _split_paired_slash(cleaned):
             sub_clean = sub[:-1].rstrip() if sub.endswith(".") and len(sub) > 1 else sub
-            if sub_clean:
+            if is_skill_label(sub_clean):
                 tokens.append(sub_clean)
-    return tokens or [text]
+    return tokens
+
+
+def is_skill_label(raw: str) -> bool:
+    """Reject standalone numbers, versions and punctuation, preserving named technologies."""
+    text = _collapse_ws(strip_aspirational_qualifier(raw))
+    return any(char.isalpha() for char in text) and not re.fullmatch(
+        r"(?:v(?:ersion)?\s*)\d+(?:[.,_-]\d+)*[.+]?", text, re.I
+    )
+
+
+def split_skill_and_version(raw: str) -> tuple[str, str | None]:
+    text = _collapse_ws(raw).rstrip(".").rstrip()
+    if text.casefold() not in SKILL_ALIASES:
+        match = re.fullmatch(r"(.+?)\s+(\d+(?:\.\d+)*)(?:\+)?", text)
+        if match and match[1].casefold() in SKILL_ALIASES:
+            return match[1], match[2]
+    return text, None
 
 
 def normalize_skill_name(raw: str) -> tuple[str, str, bool]:
     """Return ``(canonical_key, display_name, known_alias)`` preserving punctuation."""
-    cleaned = _collapse_ws(raw)
+    cleaned, _ = split_skill_and_version(raw)
     lookup = cleaned.casefold()
     if lookup in SKILL_ALIASES:
         key, display = SKILL_ALIASES[lookup]
@@ -262,11 +280,14 @@ def normalize_skill_name(raw: str) -> tuple[str, str, bool]:
 
 def detect_skill_claim_flag(raw_fact: str, block_text: str | None = None) -> SkillClaimFlag | None:
     """Detect explicitly negated or aspirational/training skill mentions conservatively."""
-    if _NEGATED_SKILL_RE.search(raw_fact):
+    if _NEGATED_SKILL_RE.search(raw_fact) or _DIRECT_NEGATION_RE.match(raw_fact):
         return "negated"
     if _ASPIRATIONAL_SKILL_RE.search(raw_fact):
         return "aspirational_or_learning"
     if block_text:
+        direct_negation = re.compile(rf"\b(?:sans|without)\s+{re.escape(raw_fact)}(?![\w+#])", re.I)
+        if direct_negation.search(block_text):
+            return "negated"
         for clause in re.split(r"[\n;.|—–]+", block_text):
             if raw_fact not in clause:
                 continue
@@ -278,6 +299,13 @@ def detect_skill_claim_flag(raw_fact: str, block_text: str | None = None) -> Ski
                 if raw_fact in item and _ASPIRATIONAL_SKILL_RE.search(item):
                     return "aspirational_or_learning"
     return None
+
+
+def strip_direct_skill_negation(raw: str) -> str:
+    match = _DIRECT_NEGATION_RE.match(raw)
+    if match and not _NEGATED_SKILL_RE.search(raw):
+        return match[1]
+    return raw
 
 
 def normalize_employment_signals(

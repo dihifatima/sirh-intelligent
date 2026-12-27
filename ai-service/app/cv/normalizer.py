@@ -20,6 +20,7 @@ from app.normalization.aliases import (
     normalize_skill_name,
     normalize_title_and_signals,
     strip_aspirational_qualifier,
+    strip_direct_skill_negation,
 )
 from app.normalization.dates import (
     count_full_calendar_months,
@@ -172,6 +173,8 @@ def normalize_profile_v2(
                 if claim_flag == "aspirational_or_learning"
                 else token
             )
+            if claim_flag == "negated":
+                lookup_text = strip_direct_skill_negation(lookup_text)
             key, display, known_alias = normalize_skill_name(lookup_text)
             skill_meta.setdefault(key, (display, known_alias))
             needs_review = claim_flag is not None
@@ -251,15 +254,17 @@ def normalize_profile_v2(
             exp_skill_refs: list[EvidenceRef] = []
             for tech_idx, tech in enumerate(exp.technologies):
                 tech_ptr = f"{exp_ptr}/technologies/{tech_idx}"
-                for key in _record_skill(
+                keys = _record_skill(
                     tech,
                     pointer=tech_ptr,
                     context=skill_context,
                     activity_id=exp_id,
-                ):
+                )
+                for key in keys:
                     if key not in exp_skill_keys:
                         exp_skill_keys.append(key)
-                exp_skill_refs.append(EvidenceRef(json_pointer=tech_ptr, block_id=tech.block_id))
+                if keys:
+                    exp_skill_refs.append(EvidenceRef(json_pointer=tech_ptr, block_id=tech.block_id))
 
             resp_refs = [
                 EvidenceRef(json_pointer=f"{exp_ptr}/responsibilities/{r_idx}", block_id=resp.block_id)
@@ -317,15 +322,17 @@ def normalize_profile_v2(
             proj_skill_refs: list[EvidenceRef] = []
             for tech_idx, tech in enumerate(proj.technologies):
                 tech_ptr = f"{proj_ptr}/technologies/{tech_idx}"
-                for key in _record_skill(
+                keys = _record_skill(
                     tech,
                     pointer=tech_ptr,
                     context="project",
                     activity_id=proj_id,
-                ):
+                )
+                for key in keys:
                     if key not in proj_skill_keys:
                         proj_skill_keys.append(key)
-                proj_skill_refs.append(EvidenceRef(json_pointer=tech_ptr, block_id=tech.block_id))
+                if keys:
+                    proj_skill_refs.append(EvidenceRef(json_pointer=tech_ptr, block_id=tech.block_id))
 
             act_refs = [
                 EvidenceRef(json_pointer=f"{proj_ptr}/activities/{a_idx}", block_id=act.block_id)
@@ -584,7 +591,7 @@ def calculate_experience(
                     )
                 )
                 continue
-            if all(occ.claim_flag is not None for occ in occs):
+            if all(occ.claim_flag is not None or occ.needs_review for occ in occs):
                 unresolved_ids.append(activity_id)
                 evaluations.append(
                     ActivityEvaluation(

@@ -178,6 +178,13 @@ final class CriterionSqlCompiler {
         String guarMeets;
         String possPlausible;
         switch (dur.comparison()) {
+            case "eq" -> {
+                guarMeets = "(" + dAlias + ".unres_cnt = 0 AND " + dAlias + ".guar_m = " + pMonths
+                        + " AND " + dAlias + ".poss_m = " + pMonths + ")";
+                possPlausible = "(" + dAlias + ".guar_m <= " + pMonths
+                        + " AND " + dAlias + ".poss_m >= " + pMonths
+                        + " AND (" + dAlias + ".unres_cnt = 0 OR " + dAlias + ".poss_m > 0))";
+            }
             case "gte" -> {
                 guarMeets = "(" + dAlias + ".guar_m >= " + pMonths + ")";
                 possPlausible = "(" + dAlias + ".poss_m >= " + pMonths + ")";

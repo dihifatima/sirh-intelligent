@@ -160,7 +160,10 @@ def run_deterministic_verification(
         elif isinstance(cond, RoleConditionV2):
             result, needs_ai = _eval_role(atom, cond, catalog, lang)
         elif isinstance(cond, ExperienceDurationConditionV2):
-            result, needs_ai = _eval_duration(atom, cond, catalog, as_of, lang, out.per_activity_atom_verdicts)
+            result, needs_ai = _eval_duration(
+                atom, cond, catalog, as_of, lang, out.per_activity_atom_verdicts,
+                shared=any(atom.id in constraint.atom_ids for constraint in plan.shared_activity_constraints),
+            )
         elif isinstance(cond, EducationConditionV2):
             result, needs_ai = _eval_education(atom, cond, catalog, lang)
         elif isinstance(cond, CertificationConditionV2):
@@ -647,8 +650,9 @@ def _eval_skill(
                 if occ.activity_id:
                     per_activity_verdicts.setdefault(occ.activity_id, {}).setdefault(atom.id, "uncertain")
                 continue
-            if ref:
-                clean_refs.append(ref)
+            if not ref:
+                continue
+            clean_refs.append(ref)
             if occ.activity_id:
                 if occ.activity_id not in clean_activity_ids:
                     clean_activity_ids.append(occ.activity_id)
@@ -1005,6 +1009,15 @@ def _compare_duration_bounds(
     completeness: str,
 ) -> tuple[AtomVerdict, str]:
     """Apply exact Step 03 calendar-month bound comparison without weakening strict operators."""
+    if comparison == "eq":
+        if guaranteed > threshold or (possible is not None and possible < threshold):
+            return "not_established", "duration_exact_threshold_outside_bounds"
+        if guaranteed == threshold == possible and completeness == "complete":
+            return "satisfied", "duration_guaranteed_satisfied"
+        return (
+            "uncertain",
+            "duration_incomplete_dates" if completeness == "incomplete" else "duration_boundary_ambiguous",
+        )
     if comparison == "gte":
         if guaranteed >= threshold:
             return "satisfied", "duration_guaranteed_satisfied"
@@ -1063,6 +1076,8 @@ def _eval_duration(
     as_of: date,
     lang: str,
     per_activity_verdicts: dict[str, dict[str, AtomVerdict]],
+    *,
+    shared: bool,
 ) -> tuple[AtomVerificationResultV2, bool]:
     if catalog.normalized is None:
         return (
@@ -1143,17 +1158,35 @@ def _eval_duration(
         completeness=bounds.completeness,
     )
 
-    # Record per-activity contribution for shared-activity bindings
-    for act_id in bounds.included_activity_ids:
-        per_activity_verdicts.setdefault(act_id, {})[atom.id] = (
-            "satisfied" if verdict == "satisfied" else "uncertain" if verdict == "uncertain" else "not_established"
-        )
-    for act_id in bounds.unresolved_activity_ids:
-        per_activity_verdicts.setdefault(act_id, {})[atom.id] = "uncertain"
+    def subset(activity_ids: set[str]):
+        return scoped_profile.model_copy(update={
+            "experiences": [e for e in scoped_profile.experiences if e.id in activity_ids],
+            "projects": [p for p in scoped_profile.projects if p.id in activity_ids],
+        })
+
+    if shared:
+        for act_id in bounds.included_activity_ids:
+            activity_bounds = calculate_experience(subset({act_id}), as_of=as_of, scope=scope, subject=subject_arg)
+            activity_verdict, _ = _compare_duration_bounds(
+                comparison=cond.comparison, threshold=cond.months,
+                guaranteed=activity_bounds.guaranteed_activity_months,
+                possible=activity_bounds.possible_activity_months, completeness=activity_bounds.completeness,
+            )
+            if (
+                activity_verdict == "satisfied" and cond.subject_skill_key
+                and cond.comparison in ("eq", "gte", "gt")
+                and not _has_dedicated_subject_role_binding(
+                    act_id, catalog, cond.subject_skill_key, cond.subject_display or cond.subject_skill_key,
+                )
+            ):
+                activity_verdict = "uncertain"
+            per_activity_verdicts.setdefault(act_id, {})[atom.id] = activity_verdict
+        for act_id in bounds.unresolved_activity_ids:
+            per_activity_verdicts.setdefault(act_id, {})[atom.id] = "uncertain"
 
     # Subject-specific duration safeguard (V21):
     # General job windows alone cannot prove continuous skill usage across the full job duration!
-    if cond.subject_skill_key is not None and verdict == "satisfied" and cond.comparison in ("gte", "gt"):
+    if cond.subject_skill_key is not None and verdict == "satisfied" and cond.comparison in ("eq", "gte", "gt"):
         dedicated_ids = {
             act_id
             for act_id in bounds.included_activity_ids
@@ -1163,12 +1196,7 @@ def _eval_duration(
         }
         dedicated_meets = False
         if dedicated_ids:
-            ded_profile = scoped_profile.model_copy(
-                update={
-                    "experiences": [e for e in scoped_profile.experiences if e.id in dedicated_ids],
-                    "projects": [p for p in scoped_profile.projects if p.id in dedicated_ids],
-                }
-            )
+            ded_profile = subset(dedicated_ids)
             ded_bounds = calculate_experience(
                 ded_profile,
                 as_of=as_of,
@@ -1205,23 +1233,26 @@ def _eval_duration(
                 False,
             )
 
+    if verdict == "satisfied" and not refs:
+        verdict, reason_code = "uncertain", "duration_no_qualifying_activities"
+    operator = {"eq": "=", "gte": "≥", "gt": ">", "lte": "≤", "lt": "<"}[cond.comparison]
     if verdict == "satisfied":
         explanation = _msg(
             lang,
-            f"Durée déterministe validée ({bounds.guaranteed_activity_months} mois garantis, borne possible {bounds.possible_activity_months}, critère {cond.comparison} {cond.months} mois).",
-            f"Deterministic duration satisfied ({bounds.guaranteed_activity_months} guaranteed months, possible bound {bounds.possible_activity_months}, required {cond.comparison} {cond.months} months).",
+            f"Durée déterministe validée ({bounds.guaranteed_activity_months} mois garantis, borne possible {bounds.possible_activity_months}, critère {operator} {cond.months} mois).",
+            f"Deterministic duration satisfied ({bounds.guaranteed_activity_months} guaranteed months, possible bound {bounds.possible_activity_months}, required {operator} {cond.months} months).",
         )
     elif verdict == "not_established":
         explanation = _msg(
             lang,
-            f"Durée insuffisante dans le périmètre exigé ({bounds.guaranteed_activity_months} mois garantis, borne supérieure {bounds.possible_activity_months}, requis {cond.comparison} {cond.months} mois).",
-            f"Duration in the required scope does not meet the threshold ({bounds.guaranteed_activity_months} guaranteed months, upper bound {bounds.possible_activity_months}, required {cond.comparison} {cond.months} months).",
+            f"La durée dans le périmètre demandé ne satisfait pas le critère {operator} {cond.months} mois (borne garantie : {bounds.guaranteed_activity_months}).",
+            f"Duration in scope does not meet the requirement of {operator} {cond.months} months (guaranteed bound: {bounds.guaranteed_activity_months}).",
         )
     else:
         explanation = _msg(
             lang,
-            f"Durée incertaine : {bounds.guaranteed_activity_months} mois garantis et {bounds.possible_activity_months if bounds.possible_activity_months is not None else 'borne ouverte'} mois possibles pour un seuil {cond.comparison} {cond.months} mois.",
-            f"Duration uncertain: {bounds.guaranteed_activity_months} guaranteed months and {bounds.possible_activity_months if bounds.possible_activity_months is not None else 'unbounded'} possible months against threshold {cond.comparison} {cond.months} months.",
+            f"Durée incertaine : {bounds.guaranteed_activity_months} mois garantis et {bounds.possible_activity_months if bounds.possible_activity_months is not None else 'borne ouverte'} mois possibles pour un seuil {operator} {cond.months} mois.",
+            f"Duration uncertain: {bounds.guaranteed_activity_months} guaranteed months and {bounds.possible_activity_months if bounds.possible_activity_months is not None else 'unbounded'} possible months against threshold {operator} {cond.months} months.",
         )
 
     return (

@@ -122,7 +122,7 @@ export interface DurationAuditV2 {
   known_possible_months: number;
   possible_months: number | null;
   completeness: "no_qualifying_evidence" | "complete" | "incomplete";
-  comparison: "gte" | "gt" | "lte" | "lt";
+  comparison: "eq" | "gte" | "gt" | "lte" | "lt";
   threshold_months: number;
   included_activity_ids: string[];
   unresolved_activity_ids: string[];

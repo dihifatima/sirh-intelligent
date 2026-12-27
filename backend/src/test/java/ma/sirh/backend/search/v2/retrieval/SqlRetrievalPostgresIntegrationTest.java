@@ -681,6 +681,65 @@ class SqlRetrievalPostgresIntegrationTest {
     }
 
     @Test
+    void lot2aProfessionalPowerShellShortlistsOnlyGroundedPositiveEmployment() {
+        String query = "Un profil ayant une expérience professionnelle avec PowerShell";
+        var plan = planOf(query,
+                List.of(new SearchPlanV2.CriterionGroup("g1", List.of(new SearchPlanV2.Branch(List.of("r1"))))),
+                List.of(), List.of(skillAtom("r1", query, "PowerShell", "raw:powershell",
+                        "PowerShell", false, List.of("employment"), "positive")), List.of());
+        long professional = seedCandidate("QA emploi PowerShell");
+        long negated = seedCandidate("QA PowerShell nié");
+        long declared = seedCandidate("QA PowerShell déclaré");
+        LocalDate start = LocalDate.of(2023, 1, 1);
+        LocalDate end = LocalDate.of(2023, 12, 31);
+        for (long id : List.of(professional, negated)) {
+            addExperience(id, "exp_s0", 0, "employment", null, "bounded",
+                    "exact", start.toString(), "day", start, start,
+                    "exact", end.toString(), "day", end, end);
+        }
+        addSkillOcc(professional, "raw:powershell", "PowerShell", "employment", "exp_s0",
+                "experience", "/sections/0/experience/technologies/0", false, null);
+        addSkillOcc(negated, "raw:powershell", "PowerShell", "employment", "exp_s0",
+                "experience", "/sections/0/experience/technologies/0", true, "negated");
+        addSkillOcc(declared, "raw:powershell", "PowerShell", "declared_skill", null,
+                null, "/sections/0/declared_skills/0", false, null);
+        var result = coordinator.retrieve(plan, SqlRetrievalRequest.defaults(AS_OF));
+        assertEquals(SUPPORTED, findEntry(result.sqlHits().items(), professional).atomEvaluations().getFirst().state());
+        assertNull(findEntry(result.sqlHits().items(), negated));
+        assertNull(findEntry(result.sqlHits().items(), declared));
+    }
+
+    @Test
+    void lot2aExactDurationDistinguishes35_36_37AndUnboundedDates() {
+        String query = "Exactement 36 mois d’emploi";
+        var plan = planOf(query,
+                List.of(new SearchPlanV2.CriterionGroup("g1", List.of(new SearchPlanV2.Branch(List.of("r1"))))),
+                List.of(), List.of(durAtom("r1", query, query, null, null, "eq", 36,
+                        List.of("employment"), List.of())), List.of());
+        long[] candidates = new long[3];
+        LocalDate start = LocalDate.of(2021, 1, 1);
+        for (int months = 35; months <= 37; months++) {
+            long candidate = seedCandidate("QA " + months + " mois");
+            candidates[months - 35] = candidate;
+            LocalDate end = start.plusMonths(months).minusDays(1);
+            addExperience(candidate, "e1", 0, "employment", null, "bounded",
+                    "exact", start.toString(), "day", start, start,
+                    "exact", end.toString(), "day", end, end);
+        }
+        long incomplete = seedCandidate("QA durée sans fin");
+        addExperience(incomplete, "e1", 0, "employment", null, "incomplete",
+                "exact", start.toString(), "day", start, start,
+                "unknown", null, null, null, null);
+        var result = coordinator.retrieve(plan, SqlRetrievalRequest.defaults(AS_OF));
+        assertNull(findEntry(result.sqlHits().items(), candidates[0]));
+        assertEquals(SUPPORTED, findEntry(result.sqlHits().items(), candidates[1]).atomEvaluations().getFirst().state());
+        assertNull(findEntry(result.sqlHits().items(), candidates[2]));
+        var missing = findEntry(result.unresolvedOnly().items(), incomplete).atomEvaluations().getFirst();
+        assertEquals(UNKNOWN, missing.state());
+        assertNull(missing.durationMetrics().possibleMonths());
+    }
+
+    @Test
     void sql18ToSql23ExactStep03CalendarMonthParityAndCaveats() {
         String qDur = "24 mois";
         var genGte24 = planOf(qDur, List.of(new SearchPlanV2.CriterionGroup("g1", List.of(new SearchPlanV2.Branch(List.of("r1"))))),
