@@ -73,8 +73,10 @@ jobs:
           projectBaseDir: ai-service
           args: >
             -Dsonar.host.url=https://sonarcloud.io
+            -Dsonar.python.version=3.13
             -Dsonar.organization=dihifatima
             -Dsonar.projectKey=dihifatima_sirh-ai-service
+            -Dsonar.projectName=sirh-ia-service
             -Dsonar.sources=app
             -Dsonar.tests=tests
             -Dsonar.python.coverage.reportPaths=coverage.xml

@@ -81,6 +81,7 @@ jobs:
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=dihifatima
           -Dsonar.projectKey=dihifatima_sirh-intelligent
+          -Dsonar.projectName=sirh-backend
 
   # ---------- 3. DOCKER : construire, vérifier, publier ----------
   docker:
