@@ -49,11 +49,11 @@ flowchart LR
 ## Docker Configuration Layout
 
 ```text
-docker-compose.yml                        # Root entry point (includes modular docker/*.yml)
+docker-compose.yml                        # Root entry point (includes base & observability; both include infra)
 docker/
-├── docker-compose-infra.yml              # PostgreSQL + pgvector
-├── docker-compose-base.yml               # ai-service, backend, frontend
-├── docker-compose-observability.yml      # prometheus, postgres-exporter, blackbox-exporter, grafana
+├── docker-compose-infra.yml              # PostgreSQL + pgvector & single sirh-network definition
+├── docker-compose-base.yml               # ai-service, backend, frontend (includes infra)
+├── docker-compose-observability.yml      # prometheus, postgres-exporter, blackbox-exporter, grafana (includes infra)
 ├── blackbox/
 │   └── blackbox.yml                      # HTTP probe modules (http_2xx, http_2xx_or_redirect)
 ├── prometheus/

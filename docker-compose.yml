@@ -1,6 +1,5 @@
 name: sirh-intelligent
 
 include:
-  - ./docker/docker-compose-infra.yml
   - ./docker/docker-compose-base.yml
   - ./docker/docker-compose-observability.yml

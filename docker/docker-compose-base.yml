@@ -1,3 +1,6 @@
+include:
+  - ./docker-compose-infra.yml
+
 services:
   ai-service:
     build: ../ai-service
@@ -89,11 +92,6 @@ services:
       start_period: 25s
     networks:
       - shared-network
-
-networks:
-  shared-network:
-    name: sirh-network
-    driver: bridge
 
 volumes:
   docling_models:
