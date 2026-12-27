@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.search.planning.schemas import CriterionKind, SearchPlanV2
 
 VERIFICATION_V2_SCHEMA_VERSION: Literal["verification.v2"] = "verification.v2"
-VERIFICATION_V2_PROMPT_VERSION = "2026-12-26.v1"
+VERIFICATION_V2_PROMPT_VERSION = "2026-12-27.v1"
 
 AtomVerdict = Literal["satisfied", "not_established", "uncertain"]
 DecisionMethod = Literal[

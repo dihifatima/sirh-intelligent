@@ -73,9 +73,9 @@ final class VerificationResultAssembler {
             inspectedCount++;
             VerificationV2WireModels.VerifyResponse resp = execution.responses().get(cid);
             if (resp == null) {
-                deferredBudgetCount++;
+                failedCount++;
                 operationalIssues.add(issueEntry(entry, ev.candidateName(), ev.candidateCity(),
-                        "deferred_budget", "provider_timeout", "Verification deadline exceeded before inspection", plan));
+                        "technical_error", "provider_timeout", "Verification interrupted before a response was available", plan));
                 continue;
             }
 

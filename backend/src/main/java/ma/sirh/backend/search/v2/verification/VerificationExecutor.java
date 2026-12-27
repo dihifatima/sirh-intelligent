@@ -12,6 +12,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import ma.sirh.backend.search.v2.planning.SearchPlanV2;
@@ -64,26 +66,43 @@ final class VerificationExecutor {
             Map<Long, VerificationV2WireModels.VerifyResponse> responsesById,
             ExecutionMetrics metrics) {
         int perCandidateCap = request.allowCorrectionRetry() ? 2 : 1;
-        for (HybridRetrievalResult.HybridCandidateEntry entry : entries) {
-            if (System.nanoTime() >= deadlineNanos) {
-                break;
-            }
-            VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
-            int reserved = budget.acquireUpTo(perCandidateCap);
-            int used = 0;
-            try {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            for (HybridRetrievalResult.HybridCandidateEntry entry : entries) {
+                if (deadlineReached(deadlineNanos) || Thread.currentThread().isInterrupted()) {
+                    break;
+                }
+                VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
+                int reserved = budget.acquireUpTo(perCandidateCap);
+                int used = 0;
                 VerificationV2WireModels.VerifyRequest wireReq = buildWireRequest(
                         entry, ev, plan, asOf, reserved > 0, reserved, request.maxEvidenceChars(), null);
-                metrics.pythonRequest();
-                VerificationV2WireModels.VerifyResponse resp = invokeAndValidate(wireReq);
-                used = Math.min(reserved, resp.paidModelAttempts());
-                metrics.record(resp);
-                responsesById.put(entry.candidateId(), resp);
-            } finally {
-                if (reserved > used) {
-                    budget.release(reserved - used);
+                Future<VerificationV2WireModels.VerifyResponse> future = pool.submit(() ->
+                        invokeBeforeDeadline(wireReq, deadlineNanos, metrics));
+                try {
+                    VerificationV2WireModels.VerifyResponse resp = awaitResponse(future, deadlineNanos);
+                    used = Math.min(reserved, resp.paidModelAttempts());
+                    metrics.record(resp);
+                    responsesById.put(entry.candidateId(), resp);
+                } catch (TimeoutException ex) {
+                    future.cancel(true);
+                    responsesById.put(entry.candidateId(), deadlineError(wireReq, metrics));
+                    break;
+                } catch (InterruptedException ex) {
+                    future.cancel(true);
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (ExecutionException ex) {
+                    responsesById.put(entry.candidateId(), CandidateVerifierV2Client.syntheticTechnicalError(
+                            wireReq, "provider_transport_error", "Sequential verification task failed", 0, 0));
+                } finally {
+                    if (reserved > used) {
+                        budget.release(reserved - used);
+                    }
                 }
             }
+        } finally {
+            pool.shutdownNow();
         }
     }
 
@@ -108,66 +127,55 @@ final class VerificationExecutor {
 
         // Stage 1: Fast deterministic pass (0 paid calls) in parallel while preserving exact fused order
         long stage1Start = System.nanoTime();
-        if (entries.size() <= 1) {
+        int stage1Threads = Math.max(1, Math.min(Math.max(request.maxConcurrency(), 4), entries.size()));
+        ExecutorService stage1Pool = Executors.newFixedThreadPool(stage1Threads);
+        try {
+            List<Map.Entry<HybridRetrievalResult.HybridCandidateEntry, Future<VerificationV2WireModels.VerifyResponse>>> stage1Futures =
+                    new ArrayList<>(entries.size());
             for (HybridRetrievalResult.HybridCandidateEntry entry : entries) {
-                if (System.nanoTime() >= deadlineNanos) {
+                if (deadlineReached(deadlineNanos) || Thread.currentThread().isInterrupted()) {
                     break;
                 }
                 VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
-                VerificationV2WireModels.VerifyRequest detReq = buildWireRequest(
-                        entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
-                metrics.pythonRequest();
-                VerificationV2WireModels.VerifyResponse detResp = invokeAndValidate(detReq);
-                responsesById.put(entry.candidateId(), detResp);
-                if ("deferred_budget".equals(detResp.operationalStatus()) && detResp.needsAiReview()) {
-                    needsAiQueue.add(entry);
-                }
+                stage1Futures.add(Map.entry(entry, stage1Pool.submit(() -> {
+                    VerificationV2WireModels.VerifyRequest detReq = buildWireRequest(
+                            entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
+                    return invokeBeforeDeadline(detReq, deadlineNanos, metrics);
+                })));
             }
-        } else {
-            int stage1Threads = Math.min(Math.max(request.maxConcurrency(), 4), entries.size());
-            ExecutorService stage1Pool = Executors.newFixedThreadPool(stage1Threads);
-            try {
-                List<Map.Entry<HybridRetrievalResult.HybridCandidateEntry, Future<VerificationV2WireModels.VerifyResponse>>> stage1Futures =
-                        new ArrayList<>(entries.size());
-                for (HybridRetrievalResult.HybridCandidateEntry entry : entries) {
-                    if (System.nanoTime() >= deadlineNanos) {
-                        break;
+            for (var item : stage1Futures) {
+                HybridRetrievalResult.HybridCandidateEntry entry = item.getKey();
+                try {
+                    VerificationV2WireModels.VerifyResponse detResp = awaitResponse(item.getValue(), deadlineNanos);
+                    responsesById.put(entry.candidateId(), detResp);
+                    metrics.record(detResp);
+                    if ("deferred_budget".equals(detResp.operationalStatus()) && detResp.needsAiReview()) {
+                        needsAiQueue.add(entry);
                     }
+                } catch (TimeoutException ex) {
+                    item.getValue().cancel(true);
+                    VerificationV2WireModels.VerifyRequest dummy = buildWireRequest(
+                            entry, loadedById.get(entry.candidateId()), plan, asOf, false, 0,
+                            request.maxEvidenceChars(), null);
+                    responsesById.put(entry.candidateId(), deadlineError(dummy, metrics));
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (ExecutionException ee) {
                     VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
-                    stage1Futures.add(Map.entry(entry, stage1Pool.submit(() -> {
-                        VerificationV2WireModels.VerifyRequest detReq = buildWireRequest(
-                                entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
-                        metrics.pythonRequest();
-                        return invokeAndValidate(detReq);
-                    })));
+                    VerificationV2WireModels.VerifyRequest dummy = buildWireRequest(
+                            entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
+                    responsesById.put(entry.candidateId(), CandidateVerifierV2Client.syntheticTechnicalError(
+                            dummy, "provider_transport_error", "Deterministic verification task failed", 0, 0));
                 }
-                for (var item : stage1Futures) {
-                    HybridRetrievalResult.HybridCandidateEntry entry = item.getKey();
-                    try {
-                        VerificationV2WireModels.VerifyResponse detResp = item.getValue().get();
-                        responsesById.put(entry.candidateId(), detResp);
-                        if ("deferred_budget".equals(detResp.operationalStatus()) && detResp.needsAiReview()) {
-                            needsAiQueue.add(entry);
-                        }
-                    } catch (InterruptedException ie) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    } catch (ExecutionException ee) {
-                        VerificationEvidenceLoader.LoadedCandidateEvidence ev = loadedById.get(entry.candidateId());
-                        VerificationV2WireModels.VerifyRequest dummy = buildWireRequest(
-                                entry, ev, plan, asOf, false, 0, request.maxEvidenceChars(), null);
-                        responsesById.put(entry.candidateId(), CandidateVerifierV2Client.syntheticTechnicalError(
-                                dummy, "provider_transport_error", "Deterministic verification task failed", 0, 0));
-                    }
-                }
-            } finally {
-                stage1Pool.shutdownNow();
             }
+        } finally {
+            stage1Pool.shutdownNow();
         }
         metrics.recordStage1ElapsedMs((System.nanoTime() - stage1Start) / 1_000_000L);
         metrics.recordAiCandidateCount(needsAiQueue.size());
 
-        if (needsAiQueue.isEmpty() || request.maxPaidModelCalls() == 0) {
+        if (needsAiQueue.isEmpty() || request.maxPaidModelCalls() == 0 || Thread.currentThread().isInterrupted()) {
             return;
         }
 
@@ -178,8 +186,15 @@ final class VerificationExecutor {
         try {
             List<Map.Entry<Long, Future<VerificationV2WireModels.VerifyResponse>>> futures = new ArrayList<>();
             for (HybridRetrievalResult.HybridCandidateEntry entry : needsAiQueue) {
-                if (System.nanoTime() >= deadlineNanos) {
+                if (Thread.currentThread().isInterrupted()) {
                     break;
+                }
+                if (deadlineReached(deadlineNanos)) {
+                    VerificationV2WireModels.VerifyRequest dummy = buildWireRequest(
+                            entry, loadedById.get(entry.candidateId()), plan, asOf, true, 1,
+                            request.maxEvidenceChars(), null);
+                    responsesById.put(entry.candidateId(), deadlineError(dummy, metrics));
+                    continue;
                 }
                 int reserved = budget.acquireUpTo(1);
                 if (reserved == 0) {
@@ -192,8 +207,7 @@ final class VerificationExecutor {
                     try {
                         VerificationV2WireModels.VerifyRequest aiReq = buildWireRequest(
                                 entry, ev, plan, asOf, true, 1, request.maxEvidenceChars(), null);
-                        metrics.pythonRequest();
-                        VerificationV2WireModels.VerifyResponse resp = invokeAndValidate(aiReq);
+                        VerificationV2WireModels.VerifyResponse resp = invokeBeforeDeadline(aiReq, deadlineNanos, metrics);
                         used = Math.min(reserved, resp.paidModelAttempts());
                         metrics.record(resp);
 
@@ -201,15 +215,15 @@ final class VerificationExecutor {
                         if (request.allowCorrectionRetry()
                                 && resp.retryableValidationFailure()
                                 && resp.sanitizedRetryFeedback() != null
-                                && System.nanoTime() < deadlineNanos
+                                && !deadlineReached(deadlineNanos)
+                                && !Thread.currentThread().isInterrupted()
                                 && budget.acquireUpTo(1) == 1) {
                             int retryUsed = 0;
                             try {
                                 VerificationV2WireModels.VerifyRequest retryReq = buildWireRequest(
                                         entry, ev, plan, asOf, true, 1, request.maxEvidenceChars(),
                                         resp.sanitizedRetryFeedback());
-                                metrics.pythonRequest();
-                                VerificationV2WireModels.VerifyResponse retryResp = invokeAndValidate(retryReq);
+                                VerificationV2WireModels.VerifyResponse retryResp = invokeBeforeDeadline(retryReq, deadlineNanos, metrics);
                                 retryUsed = Math.min(1, retryResp.paidModelAttempts());
                                 metrics.record(retryResp);
                                 metrics.correctionAttempt();
@@ -233,9 +247,19 @@ final class VerificationExecutor {
 
             for (Map.Entry<Long, Future<VerificationV2WireModels.VerifyResponse>> item : futures) {
                 try {
-                    responsesById.put(item.getKey(), item.getValue().get());
+                    responsesById.put(item.getKey(), awaitResponse(item.getValue(), deadlineNanos));
+                } catch (TimeoutException ex) {
+                    item.getValue().cancel(true);
+                    HybridRetrievalResult.HybridCandidateEntry timedOutEntry = needsAiQueue.stream()
+                            .filter(e -> e.candidateId() == item.getKey())
+                            .findFirst().orElseThrow();
+                    VerificationV2WireModels.VerifyRequest dummy = buildWireRequest(
+                            timedOutEntry, loadedById.get(item.getKey()), plan, asOf, true, 1,
+                            request.maxEvidenceChars(), null);
+                    responsesById.put(item.getKey(), deadlineError(dummy, metrics));
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
+                    break;
                 } catch (ExecutionException ee) {
                     HybridRetrievalResult.HybridCandidateEntry failedEntry = needsAiQueue.stream()
                             .filter(e -> e.candidateId() == item.getKey())
@@ -252,6 +276,40 @@ final class VerificationExecutor {
             pool.shutdownNow();
             metrics.recordStage2ElapsedMs((System.nanoTime() - stage2Start) / 1_000_000L);
         }
+    }
+
+    private static boolean deadlineReached(long deadlineNanos) {
+        return deadlineNanos - System.nanoTime() <= 0;
+    }
+
+    private static VerificationV2WireModels.VerifyResponse awaitResponse(
+            Future<VerificationV2WireModels.VerifyResponse> future, long deadlineNanos)
+            throws InterruptedException, ExecutionException, TimeoutException {
+        // A completed later-ranked response can still be collected after an earlier timeout.
+        return future.get(Math.max(0L, deadlineNanos - System.nanoTime()), TimeUnit.NANOSECONDS);
+    }
+
+    private static VerificationV2WireModels.VerifyResponse deadlineError(
+            VerificationV2WireModels.VerifyRequest req, ExecutionMetrics metrics) {
+        VerificationV2WireModels.VerifyResponse response = timeoutResponse(req);
+        metrics.record(response);
+        return response;
+    }
+
+    private static VerificationV2WireModels.VerifyResponse timeoutResponse(
+            VerificationV2WireModels.VerifyRequest req) {
+        // No confirmed paid attempts: an interrupted transport may still be processing remotely.
+        return CandidateVerifierV2Client.syntheticTechnicalError(
+                req, "provider_timeout", "Verification deadline exceeded", 0, 0);
+    }
+
+    private VerificationV2WireModels.VerifyResponse invokeBeforeDeadline(
+            VerificationV2WireModels.VerifyRequest req, long deadlineNanos, ExecutionMetrics metrics) {
+        if (deadlineReached(deadlineNanos) || Thread.currentThread().isInterrupted()) {
+            return timeoutResponse(req);
+        }
+        metrics.pythonRequest();
+        return invokeAndValidate(req);
     }
 
     private VerificationV2WireModels.VerifyResponse invokeAndValidate(VerificationV2WireModels.VerifyRequest req) {

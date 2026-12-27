@@ -15,7 +15,12 @@ from app.core.errors import PipelineError
 from app.cv.adapter import adapt_v2_to_legacy_profile
 from app.cv.extractor import V2ExtractionResult
 from app.cv.schemas import ProfileDraftV2
-from app.search.verification.ai_verifier import verify_candidate_v2
+from app.search.verification.ai_verifier import (
+    _ModelValidationFailure,
+    _validate_and_apply_model_draft,
+    verify_candidate_v2,
+)
+from app.search.verification.evidence_catalog import build_candidate_evidence_catalog
 from app.core.config import SearchV2Settings
 from app.search.verification.group_evaluator import derive_final_status_from_groups, eval_and, eval_or
 from app.search.planning.schemas import (
@@ -1229,6 +1234,104 @@ class TestStep08SelectiveAiAndGuardrails(unittest.TestCase):
         self.assertEqual(r35.paid_model_attempts, 1)
         self.assertEqual(r35.correction_attempts, 0)
         self.assertTrue(r35.retryable_validation_failure)
+
+    def test_fix004_missing_citation_corrected_or_explicit_failure(self) -> None:
+        profile, blocks = _custom_candidate(
+            projects=[{"name": "P", "project_type_raw": "Projet", "activities": ["Développement microservices Kafka"]}]
+        )
+        q = "systèmes distribués"
+        plan = _make_plan(
+            q,
+            atoms=[PlanAtomV2(
+                id="r1", kind="semantic_capability", polarity="positive", source_spans=[_span(q, q)],
+                evidence_policy="semantic_passage", retrieval_mode="semantic_and_verification", v9_target="cv_passages",
+                condition=SemanticCapabilityConditionV2(capability_text=q),
+            )],
+            required_groups=[PlanGroupV2(id="g1", any_of=[PlanBranchV2(all_of=["r1"])])],
+        )
+        assessment = {
+            "criterion_id": "r1", "status": "satisfied", "reason": "Microservices Kafka.",
+            "demonstrated_action": "Développement", "evidence": [],
+        }
+        missing = json.dumps({"assessments": [assessment]})
+        good = json.dumps({"assessments": [{
+            **assessment, "evidence": [{"evidence_id": "s0", "quote": "Développement microservices Kafka"}],
+        }]})
+        for budget in (1, 2):
+            with self.subTest(budget=budget), \
+                 patch("app.search.verification.ai_verifier.openrouter_api_key", return_value="k"), \
+                 patch("app.search.verification.ai_verifier.openrouter_completion", return_value=(missing, "stop")) as llm:
+                resp = verify_candidate_v2(VerifyCandidateV2Request(
+                    candidate_id=404, plan=plan, as_of=AS_OF, profile=profile, blocks=blocks,
+                    max_paid_attempts=budget,
+                ))
+                self.assertEqual(llm.call_count, budget)
+                self.assertEqual(resp.paid_model_attempts, budget)
+                self.assertEqual(resp.correction_attempts, budget - 1)
+                self.assertEqual(resp.operational_status, "technical_error")
+                self.assertIsNone(resp.final_status)
+                self.assertIsNone(resp.atom_results[0].verdict)
+                self.assertFalse(resp.atom_results[0].evidence)
+                self.assertEqual(resp.retryable_validation_failure, budget == 1)
+        with patch("app.search.verification.ai_verifier.openrouter_api_key", return_value="k"), \
+             patch("app.search.verification.ai_verifier.openrouter_completion", side_effect=[(missing, "stop"), (good, "stop")]) as llm:
+            resp = verify_candidate_v2(VerifyCandidateV2Request(
+                candidate_id=405, plan=plan, as_of=AS_OF, profile=profile, blocks=blocks, max_paid_attempts=2,
+            ))
+            self.assertEqual(llm.call_count, 2)
+            self.assertIn("nonempty evidence list", llm.call_args.args[0][-1]["content"])
+        self.assertEqual(resp.final_status, "matched")
+        self.assertEqual(resp.correction_attempts, 1)
+        self.assertEqual(resp.atom_results[0].evidence[0].quote, "Développement microservices Kafka")
+
+        # A correction dispatched separately cannot initiate another correction.
+        with patch("app.search.verification.ai_verifier.openrouter_api_key", return_value="k"), \
+             patch("app.search.verification.ai_verifier.openrouter_completion", return_value=(missing, "stop")) as llm:
+            resp = verify_candidate_v2(VerifyCandidateV2Request(
+                candidate_id=406, plan=plan, as_of=AS_OF, profile=profile, blocks=blocks,
+                max_paid_attempts=2, correction_feedback="Criterion r1 needs a citation.",
+            ))
+            self.assertEqual(llm.call_count, 1)
+        self.assertEqual(resp.operational_status, "technical_error")
+        self.assertIsNone(resp.final_status)
+        self.assertFalse(resp.retryable_validation_failure)
+
+    def test_fix004_failed_draft_does_not_leak_activity_witnesses(self) -> None:
+        profile, blocks = _custom_candidate(
+            projects=[{"name": "P", "project_type_raw": "Projet", "activities": ["Conception API backend et systèmes distribués"]}]
+        )
+        catalog = build_candidate_evidence_catalog(
+            candidate_id=407, profile=profile, blocks=blocks, facts_reliable=True, facts_missing=False,
+        )
+        seg = next(s for s in catalog.segments.values() if s.section == "project" and s.activity_id)
+        plan = self._two_contextual_plan()
+        atoms = list(plan.atoms)[1:]
+        assessments = [
+            {"criterion_id": "r2", "status": "satisfied", "reason": "API backend.",
+             "demonstrated_action": "Conception", "evidence": [{"evidence_id": seg.evidence_id, "quote": "Conception API backend"}]},
+            {"criterion_id": "r3", "status": "satisfied", "reason": "Systèmes distribués.",
+             "demonstrated_action": "Conception", "evidence": []},
+        ]
+        activity_verdicts = {seg.activity_id: {"r1": "satisfied"}}
+        kwargs = dict(requested_atoms=atoms, sent_segments_by_id={seg.evidence_id: seg}, catalog=catalog,
+                      evidence_truncated=False, query_language="fr", per_activity_verdicts=activity_verdicts)
+        with self.assertRaises(_ModelValidationFailure):
+            _validate_and_apply_model_draft(raw_json=json.dumps({"assessments": assessments}), **kwargs)
+        self.assertEqual(activity_verdicts, {seg.activity_id: {"r1": "satisfied"}})
+
+        # Retry replaces the discarded claim with uncertainty, not a stale witness.
+        assessments[0].update(status="uncertain", evidence=[])
+        assessments[1]["evidence"] = [{"evidence_id": seg.evidence_id, "quote": "systèmes distribués"}]
+        result = _validate_and_apply_model_draft(raw_json=json.dumps({"assessments": assessments}), **kwargs)
+        self.assertEqual(result["r2"].verdict, "uncertain")
+        self.assertNotIn("r2", activity_verdicts[seg.activity_id])
+        self.assertEqual(activity_verdicts[seg.activity_id]["r3"], "satisfied")
+
+        # Untrusted model-provided evidence IDs must not leak to retry feedback/logs.
+        assessments[1]["evidence"][0]["evidence_id"] = "private.marker@example.invalid"
+        with self.assertRaises(_ModelValidationFailure) as err:
+            _validate_and_apply_model_draft(raw_json=json.dumps({"assessments": assessments}), **kwargs)
+        self.assertNotIn("private.marker@example.invalid", err.exception.sanitized_summary)
 
     def test_v30_v31_v32_wrong_context_negation_prompt_injection_and_shape(self) -> None:
         # V30: Negated passage in experience ("aucune expérience en systèmes distribués") -> rejected!

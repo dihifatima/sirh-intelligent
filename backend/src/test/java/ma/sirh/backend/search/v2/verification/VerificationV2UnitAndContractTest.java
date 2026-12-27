@@ -11,6 +11,8 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import ma.sirh.backend.search.v2.planning.SearchPlanV2;
 import ma.sirh.backend.search.v2.retrieval.HybridRetrievalCoordinator;
@@ -298,6 +300,99 @@ class VerificationV2UnitAndContractTest {
             assertEquals(List.of(102L, 101L, 106L),
                     result.allMatched().stream().map(VerifiedSearchV2Result.VerifiedCandidateEntry::candidateId).toList());
         }
+    }
+
+    @Test
+    void deadlineBoundsSequentialAndSingleCandidateConcurrentVerification() {
+        for (int concurrency : List.of(1, 2)) {
+            var entry = shortlistEntry(501L, 1, 0.032);
+            var evidence = Map.of(501L, loadedEv(501L, "Synthetic timeout"));
+            CountDownLatch interrupted = new CountDownLatch(1);
+            CandidateVerifierV2Provider provider = req -> {
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException ex) {
+                    interrupted.countDown();
+                    Thread.currentThread().interrupt();
+                }
+                return buildSimpleResponse(501L, goldenPlan, "completed", "matched",
+                        true, false, 0, 0, 0, false, null);
+            };
+            long start = System.nanoTime();
+            var result = new VerificationExecutor(provider, mapper).execute(
+                    List.of(entry), evidence, goldenPlan, AS_OF,
+                    VerificationV2Request.defaults().withBudget(10, 0, concurrency, false),
+                    start + TimeUnit.SECONDS.toNanos(1));
+            assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(4));
+            var response = result.responses().get(501L);
+            assertNotNull(response);
+            assertEquals("technical_error", response.operationalStatus());
+            assertEquals("provider_timeout", response.errorCategory());
+            assertNull(response.finalStatus());
+            assertFalse(response.assessmentComplete());
+            try {
+                assertTrue(interrupted.await(1, TimeUnit.SECONDS),
+                        "Timed-out local verification task must be interrupted");
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                fail(ex);
+            }
+        }
+    }
+
+    @Test
+    void concurrentDeadlineKeepsCompletedLaterRankedResponse() {
+        var entries = List.of(shortlistEntry(501L, 1, 0.032), shortlistEntry(502L, 2, 0.031));
+        var evidence = Map.of(501L, loadedEv(501L, "Slow"), 502L, loadedEv(502L, "Fast"));
+        CandidateVerifierV2Provider provider = req -> {
+            if (req.candidateId() == 501L) {
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return buildSimpleResponse(req.candidateId(), goldenPlan, "completed", "matched",
+                    true, false, 0, 0, 0, false, null);
+        };
+        long start = System.nanoTime();
+        var result = new VerificationExecutor(provider, mapper).execute(
+                entries, evidence, goldenPlan, AS_OF,
+                VerificationV2Request.defaults().withBudget(10, 0, 2, false),
+                start + TimeUnit.SECONDS.toNanos(1));
+        assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(4));
+        assertEquals("provider_timeout", result.responses().get(501L).errorCategory());
+        assertNull(result.responses().get(501L).finalStatus());
+        assertEquals("matched", result.responses().get(502L).finalStatus());
+    }
+
+    @Test
+    void deadlineBoundsAiPassInsteadOfReturningBudgetDeferral() {
+        var entry = shortlistEntry(501L, 1, 0.032);
+        var evidence = Map.of(501L, loadedEv(501L, "Synthetic timeout"));
+        CandidateVerifierV2Provider provider = req -> {
+            if (!req.allowAi()) {
+                return buildSimpleResponse(501L, goldenPlan, "deferred_budget", null,
+                        false, true, 0, 0, 0, false, null);
+            }
+            try {
+                Thread.sleep(5000);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            return buildSimpleResponse(501L, goldenPlan, "completed", "matched",
+                    true, false, 0, 1, 0, false, null);
+        };
+        long start = System.nanoTime();
+        var result = new VerificationExecutor(provider, mapper).execute(
+                List.of(entry), evidence, goldenPlan, AS_OF,
+                VerificationV2Request.defaults().withBudget(10, 1, 2, false),
+                start + TimeUnit.SECONDS.toNanos(1));
+        assertTrue(System.nanoTime() - start < TimeUnit.SECONDS.toNanos(4));
+        var response = result.responses().get(501L);
+        assertEquals("technical_error", response.operationalStatus());
+        assertEquals("provider_timeout", response.errorCategory());
+        assertNull(response.finalStatus());
     }
 
     @Test
