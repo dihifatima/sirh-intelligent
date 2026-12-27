@@ -1,0 +1,872 @@
+{
+  "profile": {
+    "name": "Salma Exemple",
+    "email": "salma@example.invalid",
+    "phone": null,
+    "identity_block_ids": [
+      1,
+      2,
+      3
+    ],
+    "sections": [
+      {
+        "kind": "experience",
+        "block_ids": [
+          4,
+          5,
+          6
+        ],
+        "text": "ABC — Casablanca — Stage — Développeuse Java\nJuin 2025 – Septembre 2025\nDéveloppement d'une API REST avec Spring Boot et PostgreSQL.",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "project",
+        "block_ids": [
+          7,
+          8
+        ],
+        "text": "Projet académique — Gestion de stock\nCréation d'une interface React et d'une API Java.",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "skills",
+        "block_ids": [
+          9
+        ],
+        "text": "Compétences : Java, Docker",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "languages",
+        "block_ids": [
+          10
+        ],
+        "text": "Français : Courant — Anglais : B2",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "education",
+        "block_ids": [
+          11
+        ],
+        "text": "Diplôme en informatique — École Exemple, Rabat — 2025",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "other",
+        "block_ids": [
+          12
+        ],
+        "text": "Centres d'intérêt : lecture",
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "warnings": [
+      "1 unclassified blocks preserved as other; not embedded."
+    ],
+    "location": "Marrakech",
+    "extraction_v2": {
+      "schema_version": "cv_v2.1",
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "draft": {
+        "name": {
+          "text": "Salma Exemple",
+          "block_id": 1
+        },
+        "email": {
+          "text": "salma@example.invalid",
+          "block_id": 3
+        },
+        "phone": null,
+        "residence_city": {
+          "text": "Marrakech",
+          "block_id": 2
+        },
+        "residence_country": {
+          "text": "Maroc",
+          "block_id": 2
+        },
+        "declared_titles": [
+          {
+            "text": "Développeuse Full Stack",
+            "block_id": 2
+          }
+        ],
+        "identity_block_ids": [
+          1,
+          2,
+          3
+        ],
+        "sections": [
+          {
+            "kind": "experience",
+            "block_ids": [
+              4,
+              5,
+              6
+            ],
+            "experience": {
+              "company": {
+                "text": "ABC",
+                "block_id": 4
+              },
+              "position": {
+                "text": "Développeuse Java",
+                "block_id": 4
+              },
+              "employment_type_raw": {
+                "text": "Stage",
+                "block_id": 4
+              },
+              "work_city": {
+                "text": "Casablanca",
+                "block_id": 4
+              },
+              "start_raw": {
+                "text": "Juin 2025",
+                "block_id": 5
+              },
+              "end_raw": {
+                "text": "Septembre 2025",
+                "block_id": 5
+              },
+              "technologies": [
+                {
+                  "text": "Java",
+                  "block_id": 4
+                },
+                {
+                  "text": "Spring Boot",
+                  "block_id": 6
+                },
+                {
+                  "text": "PostgreSQL",
+                  "block_id": 6
+                }
+              ],
+              "responsibilities": [
+                {
+                  "text": "Développement d'une API REST avec Spring Boot et PostgreSQL.",
+                  "block_id": 6
+                }
+              ]
+            },
+            "project": null,
+            "declared_skills": [],
+            "languages": [],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "project",
+            "block_ids": [
+              7,
+              8
+            ],
+            "experience": null,
+            "project": {
+              "name": {
+                "text": "Gestion de stock",
+                "block_id": 7
+              },
+              "project_type_raw": {
+                "text": "Projet académique",
+                "block_id": 7
+              },
+              "start_raw": null,
+              "end_raw": null,
+              "technologies": [
+                {
+                  "text": "React",
+                  "block_id": 8
+                },
+                {
+                  "text": "Java",
+                  "block_id": 8
+                }
+              ],
+              "activities": [
+                {
+                  "text": "Création d'une interface React et d'une API Java.",
+                  "block_id": 8
+                }
+              ]
+            },
+            "declared_skills": [],
+            "languages": [],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "skills",
+            "block_ids": [
+              9
+            ],
+            "experience": null,
+            "project": null,
+            "declared_skills": [
+              {
+                "text": "Java",
+                "block_id": 9
+              },
+              {
+                "text": "Docker",
+                "block_id": 9
+              }
+            ],
+            "languages": [],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "languages",
+            "block_ids": [
+              10
+            ],
+            "experience": null,
+            "project": null,
+            "declared_skills": [],
+            "languages": [
+              {
+                "name": {
+                  "text": "Français",
+                  "block_id": 10
+                },
+                "level_raw": {
+                  "text": "Courant",
+                  "block_id": 10
+                }
+              },
+              {
+                "name": {
+                  "text": "Anglais",
+                  "block_id": 10
+                },
+                "level_raw": {
+                  "text": "B2",
+                  "block_id": 10
+                }
+              }
+            ],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "education",
+            "block_ids": [
+              11
+            ],
+            "experience": null,
+            "project": null,
+            "declared_skills": [],
+            "languages": [],
+            "education": [
+              {
+                "qualification": {
+                  "text": "Diplôme en informatique",
+                  "block_id": 11
+                },
+                "institution": {
+                  "text": "École Exemple, Rabat",
+                  "block_id": 11
+                },
+                "dates_raw": {
+                  "text": "2025",
+                  "block_id": 11
+                }
+              }
+            ],
+            "certifications": []
+          }
+        ]
+      },
+      "normalized": {
+        "version": "1",
+        "rules_version": "1",
+        "residence": {
+          "city_key": "marrakech",
+          "city_display": "Marrakech",
+          "city_ref": {
+            "json_pointer": "/residence_city",
+            "block_id": 2
+          },
+          "country_key": "MA",
+          "country_display": "Maroc",
+          "country_ref": {
+            "json_pointer": "/residence_country",
+            "block_id": 2
+          }
+        },
+        "titles": [
+          {
+            "id": "title_0",
+            "normalized_text": "Développeuse Full Stack",
+            "role_family": "full_stack",
+            "evidence_ref": {
+              "json_pointer": "/declared_titles/0",
+              "block_id": 2
+            },
+            "derived_signals": [
+              {
+                "signal": "full_stack",
+                "rule_id": "title.explicit_full_stack",
+                "assertion_level": "retrieval_signal_only",
+                "supporting_refs": [
+                  {
+                    "json_pointer": "/declared_titles/0",
+                    "block_id": 2
+                  }
+                ]
+              },
+              {
+                "signal": "backend_compatible",
+                "rule_id": "title.full_stack_implies_backend_signal",
+                "assertion_level": "retrieval_signal_only",
+                "supporting_refs": [
+                  {
+                    "json_pointer": "/declared_titles/0",
+                    "block_id": 2
+                  }
+                ]
+              },
+              {
+                "signal": "frontend_compatible",
+                "rule_id": "title.full_stack_implies_frontend_signal",
+                "assertion_level": "retrieval_signal_only",
+                "supporting_refs": [
+                  {
+                    "json_pointer": "/declared_titles/0",
+                    "block_id": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "experiences": [
+          {
+            "id": "exp_s0",
+            "section_index": 0,
+            "relationship": "internship",
+            "contract_type": null,
+            "work_schedule": null,
+            "company_ref": {
+              "json_pointer": "/sections/0/experience/company",
+              "block_id": 4
+            },
+            "position_ref": {
+              "json_pointer": "/sections/0/experience/position",
+              "block_id": 4
+            },
+            "employment_type_ref": {
+              "json_pointer": "/sections/0/experience/employment_type_raw",
+              "block_id": 4
+            },
+            "work_city_key": "casablanca",
+            "work_city_display": "Casablanca",
+            "work_city_ref": {
+              "json_pointer": "/sections/0/experience/work_city",
+              "block_id": 4
+            },
+            "date_range": {
+              "status": "bounded",
+              "start": {
+                "state": "exact",
+                "value": "2025-06",
+                "precision": "month",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/start_raw",
+                  "block_id": 5
+                }
+              },
+              "end": {
+                "state": "exact",
+                "value": "2025-09",
+                "precision": "month",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/end_raw",
+                  "block_id": 5
+                }
+              },
+              "issue_codes": []
+            },
+            "skill_keys": [
+              "java",
+              "postgresql",
+              "spring_boot"
+            ],
+            "skill_refs": [
+              {
+                "json_pointer": "/sections/0/experience/technologies/0",
+                "block_id": 4
+              },
+              {
+                "json_pointer": "/sections/0/experience/technologies/1",
+                "block_id": 6
+              },
+              {
+                "json_pointer": "/sections/0/experience/technologies/2",
+                "block_id": 6
+              }
+            ],
+            "responsibility_refs": [
+              {
+                "json_pointer": "/sections/0/experience/responsibilities/0",
+                "block_id": 6
+              }
+            ]
+          }
+        ],
+        "projects": [
+          {
+            "id": "proj_s1",
+            "section_index": 1,
+            "category": "academic",
+            "name_ref": {
+              "json_pointer": "/sections/1/project/name",
+              "block_id": 7
+            },
+            "project_type_ref": {
+              "json_pointer": "/sections/1/project/project_type_raw",
+              "block_id": 7
+            },
+            "date_range": {
+              "status": "incomplete",
+              "start": {
+                "state": "unknown",
+                "value": null,
+                "precision": null,
+                "evidence_ref": null
+              },
+              "end": {
+                "state": "unknown",
+                "value": null,
+                "precision": null,
+                "evidence_ref": null
+              },
+              "issue_codes": [
+                "missing_start_date",
+                "missing_end_date"
+              ]
+            },
+            "skill_keys": [
+              "java",
+              "react"
+            ],
+            "skill_refs": [
+              {
+                "json_pointer": "/sections/1/project/technologies/0",
+                "block_id": 8
+              },
+              {
+                "json_pointer": "/sections/1/project/technologies/1",
+                "block_id": 8
+              }
+            ],
+            "activity_refs": [
+              {
+                "json_pointer": "/sections/1/project/activities/0",
+                "block_id": 8
+              }
+            ]
+          }
+        ],
+        "skills": [
+          {
+            "canonical_key": "docker",
+            "display_name": "Docker",
+            "known_alias": true,
+            "declared": true,
+            "contexts": [
+              "declared_skill"
+            ],
+            "activity_ids": [],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "declared_skill",
+                "activity_id": null,
+                "evidence_ref": {
+                  "json_pointer": "/sections/2/declared_skills/1",
+                  "block_id": 9
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "java",
+            "display_name": "Java",
+            "known_alias": true,
+            "declared": true,
+            "contexts": [
+              "declared_skill",
+              "internship",
+              "project"
+            ],
+            "activity_ids": [
+              "exp_s0",
+              "proj_s1"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "declared_skill",
+                "activity_id": null,
+                "evidence_ref": {
+                  "json_pointer": "/sections/2/declared_skills/0",
+                  "block_id": 9
+                },
+                "needs_review": false,
+                "claim_flag": null
+              },
+              {
+                "context": "internship",
+                "activity_id": "exp_s0",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/technologies/0",
+                  "block_id": 4
+                },
+                "needs_review": false,
+                "claim_flag": null
+              },
+              {
+                "context": "project",
+                "activity_id": "proj_s1",
+                "evidence_ref": {
+                  "json_pointer": "/sections/1/project/technologies/1",
+                  "block_id": 8
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "postgresql",
+            "display_name": "PostgreSQL",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "internship"
+            ],
+            "activity_ids": [
+              "exp_s0"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "internship",
+                "activity_id": "exp_s0",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/technologies/2",
+                  "block_id": 6
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "react",
+            "display_name": "React",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "project"
+            ],
+            "activity_ids": [
+              "proj_s1"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "project",
+                "activity_id": "proj_s1",
+                "evidence_ref": {
+                  "json_pointer": "/sections/1/project/technologies/0",
+                  "block_id": 8
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "spring_boot",
+            "display_name": "Spring Boot",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "internship"
+            ],
+            "activity_ids": [
+              "exp_s0"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "internship",
+                "activity_id": "exp_s0",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/technologies/1",
+                  "block_id": 6
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "code": "en",
+            "display_name": "Anglais",
+            "known_code": true,
+            "cefr_levels": [
+              "B2"
+            ],
+            "descriptive_levels": [],
+            "has_conflict": false,
+            "occurrences": [
+              {
+                "id": "lang_s3_1",
+                "cefr_level": "B2",
+                "descriptive_level": null,
+                "name_ref": {
+                  "json_pointer": "/sections/3/languages/1/name",
+                  "block_id": 10
+                },
+                "level_ref": {
+                  "json_pointer": "/sections/3/languages/1/level_raw",
+                  "block_id": 10
+                }
+              }
+            ]
+          },
+          {
+            "code": "fr",
+            "display_name": "Français",
+            "known_code": true,
+            "cefr_levels": [],
+            "descriptive_levels": [
+              "Courant"
+            ],
+            "has_conflict": false,
+            "occurrences": [
+              {
+                "id": "lang_s3_0",
+                "cefr_level": null,
+                "descriptive_level": "Courant",
+                "name_ref": {
+                  "json_pointer": "/sections/3/languages/0/name",
+                  "block_id": 10
+                },
+                "level_ref": {
+                  "json_pointer": "/sections/3/languages/0/level_raw",
+                  "block_id": 10
+                }
+              }
+            ]
+          }
+        ],
+        "education": [
+          {
+            "id": "edu_s4_0",
+            "section_index": 4,
+            "qualification_label": "Diplôme en informatique",
+            "qualification_ref": {
+              "json_pointer": "/sections/4/education/0/qualification",
+              "block_id": 11
+            },
+            "institution_ref": {
+              "json_pointer": "/sections/4/education/0/institution",
+              "block_id": 11
+            },
+            "dates_ref": {
+              "json_pointer": "/sections/4/education/0/dates_raw",
+              "block_id": 11
+            }
+          }
+        ],
+        "certifications": [],
+        "issues": []
+      }
+    }
+  },
+  "blocks": [
+    {
+      "id": 1,
+      "text": "Salma Exemple",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/0"
+    },
+    {
+      "id": 2,
+      "text": "Développeuse Full Stack — Réside à Marrakech, Maroc",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/1"
+    },
+    {
+      "id": 3,
+      "text": "salma@example.invalid",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/2"
+    },
+    {
+      "id": 4,
+      "text": "ABC — Casablanca — Stage — Développeuse Java",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/3"
+    },
+    {
+      "id": 5,
+      "text": "Juin 2025 – Septembre 2025",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/4"
+    },
+    {
+      "id": 6,
+      "text": "Développement d'une API REST avec Spring Boot et PostgreSQL.",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/5"
+    },
+    {
+      "id": 7,
+      "text": "Projet académique — Gestion de stock",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/6"
+    },
+    {
+      "id": 8,
+      "text": "Création d'une interface React et d'une API Java.",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/7"
+    },
+    {
+      "id": 9,
+      "text": "Compétences : Java, Docker",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/8"
+    },
+    {
+      "id": 10,
+      "text": "Français : Courant — Anglais : B2",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/9"
+    },
+    {
+      "id": 11,
+      "text": "Diplôme en informatique — École Exemple, Rabat — 2025",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/10"
+    },
+    {
+      "id": 12,
+      "text": "Centres d'intérêt : lecture",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/11"
+    }
+  ],
+  "passages": [
+    {
+      "section": "experience",
+      "text": "ABC — Casablanca — Stage — Développeuse Java\nJuin 2025 – Septembre 2025\nDéveloppement d'une API REST avec Spring Boot et PostgreSQL.",
+      "page_refs": [
+        {
+          "block_id": 4,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/3"
+        },
+        {
+          "block_id": 5,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/4"
+        },
+        {
+          "block_id": 6,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/5"
+        }
+      ]
+    },
+    {
+      "section": "project",
+      "text": "Projet académique — Gestion de stock\nCréation d'une interface React et d'une API Java.",
+      "page_refs": [
+        {
+          "block_id": 7,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/6"
+        },
+        {
+          "block_id": 8,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/7"
+        }
+      ]
+    },
+    {
+      "section": "skills",
+      "text": "Compétences : Java, Docker",
+      "page_refs": [
+        {
+          "block_id": 9,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/8"
+        }
+      ]
+    }
+  ],
+  "embedding_model": "qwen/qwen3-embedding-8b",
+  "embedding_dimensions": 4096
+}

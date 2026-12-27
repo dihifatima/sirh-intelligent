@@ -28,7 +28,7 @@ class CandidateQueryServiceTest {
     }
 
     /** Exécute les RowMapper réels sur les lignes correspondant à la table interrogée. */
-    JdbcTemplate jdbc() {
+    JdbcTemplate jdbc(String... storedJson) {
         return mock(JdbcTemplate.class, invocation -> {
             if (!invocation.getMethod().getName().equals("query")) {
                 return RETURNS_DEFAULTS.answer(invocation);
@@ -38,7 +38,7 @@ class CandidateQueryServiceTest {
             List<Map<String, Object>> rows =
                     sql.contains("FROM cv_activities\n") || sql.contains("SELECT activity_kind") ? activities
                     : sql.contains("FROM cv_education") ? education
-                    : List.of(map());
+                    : sql.contains("FROM cv_analyses") ? Arrays.stream(storedJson).map(json -> map("profile", json, "blocks", "[]")).toList() : List.of(map());
             List<Object> result = new ArrayList<>();
             for (var values : rows) result.add(mapper.mapRow(row(values), 0));
             return result;
@@ -46,8 +46,7 @@ class CandidateQueryServiceTest {
     }
 
     CandidateProfile profile(String... storedJson) {
-        JdbcTemplate jdbc = jdbc();
-        doReturn(List.of(storedJson)).when(jdbc).queryForList(anyString(), eq(String.class), any());
+        JdbcTemplate jdbc = jdbc(storedJson);
         var candidate = new Candidate();
         candidate.id = 1L;
         candidate.fullName = "Test";

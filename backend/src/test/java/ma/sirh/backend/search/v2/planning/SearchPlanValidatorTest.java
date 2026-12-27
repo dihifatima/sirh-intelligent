@@ -54,7 +54,7 @@ class SearchPlanValidatorTest {
         "/atoms/1/condition/normalized_text|''", "/atoms/1/condition/match_mode|'x'",
         "/atoms/1/condition/allowed_role_signals|['a']",
         "/atoms/2/condition/allowed_contexts|[]",
-        "/atoms/3/condition/comparison|'eq'", "/atoms/3/condition/months|0",
+        "/atoms/3/condition/comparison|'bogus'", "/atoms/3/condition/months|-1",
         "/atoms/3/condition/allowed_relationships|['x']", "/atoms/3/condition/allowed_project_categories|['x']",
         "/atoms/4/condition/display_name|''", "/atoms/4/condition/cefr_level|'Z'",
         "/atoms/5/condition/no_automatic_equivalence|false",

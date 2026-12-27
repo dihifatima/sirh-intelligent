@@ -55,11 +55,11 @@ class CvJobServiceTest {
 
     @Test void echecs() throws Exception {
         assertThat(traiter(json("[]")).error()).contains("invalide");
-        assertThat(traiter(withServerError()).error()).contains("500");
-        assertThat(traiter(withException(new IOException())).error()).isEqualTo("FastAPI indisponible");
+        assertThat(traiter(withServerError()).error()).contains("refus").doesNotContain("500");
+        assertThat(traiter(withException(new IOException())).error()).contains("indisponible").doesNotContain("FastAPI");
         assertThat(traiter(withException(new SocketTimeoutException())).error()).contains("Délai");
         when(importer.save(any(), anyString(), any())).thenThrow(new RuntimeException());
-        assertThat(traiter(json("{}")).error()).contains("persistance");
+        assertThat(traiter(json("{}")).error()).contains("enregistrement");
     }
 
     @Test void candidatExistant() {

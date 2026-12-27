@@ -1,0 +1,988 @@
+{
+  "profile": {
+    "name": "Karim Exemple",
+    "email": "karim@example.invalid",
+    "phone": null,
+    "identity_block_ids": [
+      1,
+      2,
+      3
+    ],
+    "sections": [
+      {
+        "kind": "experience",
+        "block_ids": [
+          4
+        ],
+        "text": "Société Alpha — CDI temps plein — Casablanca — 2024-01 à 2024-06 — Java, SpringBoot, ProprietaryTool-X",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "experience",
+        "block_ids": [
+          5
+        ],
+        "text": "Société Beta — CDI — Rabat — 2024-04 à Présent — Java, Postgres",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "project",
+        "block_ids": [
+          6
+        ],
+        "text": "Projet académique — Plateforme Analytics — 2020 à 2022 — Python, ReactJS",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "skills",
+        "block_ids": [
+          7
+        ],
+        "text": "Compétences : Docker, JS",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "languages",
+        "block_ids": [
+          8,
+          9
+        ],
+        "text": "Anglais : B1\nAnglais : C1",
+        "pages": [
+          1
+        ]
+      },
+      {
+        "kind": "other",
+        "block_ids": [
+          10
+        ],
+        "text": "AWS Cloud Practitioner — Amazon — 2025",
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "warnings": [],
+    "location": "Rabat",
+    "extraction_v2": {
+      "schema_version": "cv_v2.1",
+      "model": "deepseek/deepseek-v4.1-flash-1214",
+      "draft": {
+        "name": {
+          "text": "Karim Exemple",
+          "block_id": 1
+        },
+        "email": {
+          "text": "karim@example.invalid",
+          "block_id": 3
+        },
+        "phone": null,
+        "residence_city": {
+          "text": "Rabat",
+          "block_id": 2
+        },
+        "residence_country": {
+          "text": "Maroc",
+          "block_id": 2
+        },
+        "declared_titles": [
+          {
+            "text": "Chef de projet",
+            "block_id": 2
+          },
+          {
+            "text": "Développeur Backend",
+            "block_id": 2
+          }
+        ],
+        "identity_block_ids": [
+          1,
+          2,
+          3
+        ],
+        "sections": [
+          {
+            "kind": "experience",
+            "block_ids": [
+              4
+            ],
+            "experience": {
+              "company": {
+                "text": "Société Alpha",
+                "block_id": 4
+              },
+              "position": null,
+              "employment_type_raw": {
+                "text": "CDI temps plein",
+                "block_id": 4
+              },
+              "work_city": {
+                "text": "Casablanca",
+                "block_id": 4
+              },
+              "start_raw": {
+                "text": "2024-01",
+                "block_id": 4
+              },
+              "end_raw": {
+                "text": "2024-06",
+                "block_id": 4
+              },
+              "technologies": [
+                {
+                  "text": "Java",
+                  "block_id": 4
+                },
+                {
+                  "text": "SpringBoot",
+                  "block_id": 4
+                },
+                {
+                  "text": "ProprietaryTool-X",
+                  "block_id": 4
+                }
+              ],
+              "responsibilities": []
+            },
+            "project": null,
+            "declared_skills": [],
+            "languages": [],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "experience",
+            "block_ids": [
+              5
+            ],
+            "experience": {
+              "company": {
+                "text": "Société Beta",
+                "block_id": 5
+              },
+              "position": null,
+              "employment_type_raw": {
+                "text": "CDI",
+                "block_id": 5
+              },
+              "work_city": {
+                "text": "Rabat",
+                "block_id": 5
+              },
+              "start_raw": {
+                "text": "2024-04",
+                "block_id": 5
+              },
+              "end_raw": {
+                "text": "Présent",
+                "block_id": 5
+              },
+              "technologies": [
+                {
+                  "text": "Java",
+                  "block_id": 5
+                },
+                {
+                  "text": "Postgres",
+                  "block_id": 5
+                }
+              ],
+              "responsibilities": []
+            },
+            "project": null,
+            "declared_skills": [],
+            "languages": [],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "project",
+            "block_ids": [
+              6
+            ],
+            "experience": null,
+            "project": {
+              "name": {
+                "text": "Plateforme Analytics",
+                "block_id": 6
+              },
+              "project_type_raw": {
+                "text": "Projet académique",
+                "block_id": 6
+              },
+              "start_raw": {
+                "text": "2020",
+                "block_id": 6
+              },
+              "end_raw": {
+                "text": "2022",
+                "block_id": 6
+              },
+              "technologies": [
+                {
+                  "text": "Python",
+                  "block_id": 6
+                },
+                {
+                  "text": "ReactJS",
+                  "block_id": 6
+                }
+              ],
+              "activities": []
+            },
+            "declared_skills": [],
+            "languages": [],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "skills",
+            "block_ids": [
+              7
+            ],
+            "experience": null,
+            "project": null,
+            "declared_skills": [
+              {
+                "text": "Docker",
+                "block_id": 7
+              },
+              {
+                "text": "JS",
+                "block_id": 7
+              }
+            ],
+            "languages": [],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "languages",
+            "block_ids": [
+              8,
+              9
+            ],
+            "experience": null,
+            "project": null,
+            "declared_skills": [],
+            "languages": [
+              {
+                "name": {
+                  "text": "Anglais",
+                  "block_id": 8
+                },
+                "level_raw": {
+                  "text": "B1",
+                  "block_id": 8
+                }
+              },
+              {
+                "name": {
+                  "text": "Anglais",
+                  "block_id": 9
+                },
+                "level_raw": {
+                  "text": "C1",
+                  "block_id": 9
+                }
+              }
+            ],
+            "education": [],
+            "certifications": []
+          },
+          {
+            "kind": "other",
+            "block_ids": [
+              10
+            ],
+            "experience": null,
+            "project": null,
+            "declared_skills": [],
+            "languages": [],
+            "education": [],
+            "certifications": [
+              {
+                "name": {
+                  "text": "AWS Cloud Practitioner",
+                  "block_id": 10
+                },
+                "issuer": {
+                  "text": "Amazon",
+                  "block_id": 10
+                },
+                "date_raw": {
+                  "text": "2025",
+                  "block_id": 10
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "normalized": {
+        "version": "1",
+        "rules_version": "1",
+        "residence": {
+          "city_key": "rabat",
+          "city_display": "Rabat",
+          "city_ref": {
+            "json_pointer": "/residence_city",
+            "block_id": 2
+          },
+          "country_key": "MA",
+          "country_display": "Maroc",
+          "country_ref": {
+            "json_pointer": "/residence_country",
+            "block_id": 2
+          }
+        },
+        "titles": [
+          {
+            "id": "title_0",
+            "normalized_text": "Chef de projet",
+            "role_family": null,
+            "evidence_ref": {
+              "json_pointer": "/declared_titles/0",
+              "block_id": 2
+            },
+            "derived_signals": []
+          },
+          {
+            "id": "title_1",
+            "normalized_text": "Développeur Backend",
+            "role_family": "backend",
+            "evidence_ref": {
+              "json_pointer": "/declared_titles/1",
+              "block_id": 2
+            },
+            "derived_signals": [
+              {
+                "signal": "backend_compatible",
+                "rule_id": "title.explicit_backend",
+                "assertion_level": "retrieval_signal_only",
+                "supporting_refs": [
+                  {
+                    "json_pointer": "/declared_titles/1",
+                    "block_id": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "experiences": [
+          {
+            "id": "exp_s0",
+            "section_index": 0,
+            "relationship": "employment",
+            "contract_type": "cdi",
+            "work_schedule": "full_time",
+            "company_ref": {
+              "json_pointer": "/sections/0/experience/company",
+              "block_id": 4
+            },
+            "position_ref": null,
+            "employment_type_ref": {
+              "json_pointer": "/sections/0/experience/employment_type_raw",
+              "block_id": 4
+            },
+            "work_city_key": "casablanca",
+            "work_city_display": "Casablanca",
+            "work_city_ref": {
+              "json_pointer": "/sections/0/experience/work_city",
+              "block_id": 4
+            },
+            "date_range": {
+              "status": "bounded",
+              "start": {
+                "state": "exact",
+                "value": "2024-01",
+                "precision": "month",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/start_raw",
+                  "block_id": 4
+                }
+              },
+              "end": {
+                "state": "exact",
+                "value": "2024-06",
+                "precision": "month",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/end_raw",
+                  "block_id": 4
+                }
+              },
+              "issue_codes": []
+            },
+            "skill_keys": [
+              "java",
+              "raw:proprietarytool-x",
+              "spring_boot"
+            ],
+            "skill_refs": [
+              {
+                "json_pointer": "/sections/0/experience/technologies/0",
+                "block_id": 4
+              },
+              {
+                "json_pointer": "/sections/0/experience/technologies/1",
+                "block_id": 4
+              },
+              {
+                "json_pointer": "/sections/0/experience/technologies/2",
+                "block_id": 4
+              }
+            ],
+            "responsibility_refs": []
+          },
+          {
+            "id": "exp_s1",
+            "section_index": 1,
+            "relationship": "employment",
+            "contract_type": "cdi",
+            "work_schedule": null,
+            "company_ref": {
+              "json_pointer": "/sections/1/experience/company",
+              "block_id": 5
+            },
+            "position_ref": null,
+            "employment_type_ref": {
+              "json_pointer": "/sections/1/experience/employment_type_raw",
+              "block_id": 5
+            },
+            "work_city_key": "rabat",
+            "work_city_display": "Rabat",
+            "work_city_ref": {
+              "json_pointer": "/sections/1/experience/work_city",
+              "block_id": 5
+            },
+            "date_range": {
+              "status": "ongoing",
+              "start": {
+                "state": "exact",
+                "value": "2024-04",
+                "precision": "month",
+                "evidence_ref": {
+                  "json_pointer": "/sections/1/experience/start_raw",
+                  "block_id": 5
+                }
+              },
+              "end": {
+                "state": "ongoing",
+                "value": null,
+                "precision": null,
+                "evidence_ref": {
+                  "json_pointer": "/sections/1/experience/end_raw",
+                  "block_id": 5
+                }
+              },
+              "issue_codes": []
+            },
+            "skill_keys": [
+              "java",
+              "postgresql"
+            ],
+            "skill_refs": [
+              {
+                "json_pointer": "/sections/1/experience/technologies/0",
+                "block_id": 5
+              },
+              {
+                "json_pointer": "/sections/1/experience/technologies/1",
+                "block_id": 5
+              }
+            ],
+            "responsibility_refs": []
+          }
+        ],
+        "projects": [
+          {
+            "id": "proj_s2",
+            "section_index": 2,
+            "category": "academic",
+            "name_ref": {
+              "json_pointer": "/sections/2/project/name",
+              "block_id": 6
+            },
+            "project_type_ref": {
+              "json_pointer": "/sections/2/project/project_type_raw",
+              "block_id": 6
+            },
+            "date_range": {
+              "status": "bounded",
+              "start": {
+                "state": "exact",
+                "value": "2020",
+                "precision": "year",
+                "evidence_ref": {
+                  "json_pointer": "/sections/2/project/start_raw",
+                  "block_id": 6
+                }
+              },
+              "end": {
+                "state": "exact",
+                "value": "2022",
+                "precision": "year",
+                "evidence_ref": {
+                  "json_pointer": "/sections/2/project/end_raw",
+                  "block_id": 6
+                }
+              },
+              "issue_codes": []
+            },
+            "skill_keys": [
+              "python",
+              "react"
+            ],
+            "skill_refs": [
+              {
+                "json_pointer": "/sections/2/project/technologies/0",
+                "block_id": 6
+              },
+              {
+                "json_pointer": "/sections/2/project/technologies/1",
+                "block_id": 6
+              }
+            ],
+            "activity_refs": []
+          }
+        ],
+        "skills": [
+          {
+            "canonical_key": "docker",
+            "display_name": "Docker",
+            "known_alias": true,
+            "declared": true,
+            "contexts": [
+              "declared_skill"
+            ],
+            "activity_ids": [],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "declared_skill",
+                "activity_id": null,
+                "evidence_ref": {
+                  "json_pointer": "/sections/3/declared_skills/0",
+                  "block_id": 7
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "java",
+            "display_name": "Java",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "employment"
+            ],
+            "activity_ids": [
+              "exp_s0",
+              "exp_s1"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "employment",
+                "activity_id": "exp_s0",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/technologies/0",
+                  "block_id": 4
+                },
+                "needs_review": false,
+                "claim_flag": null
+              },
+              {
+                "context": "employment",
+                "activity_id": "exp_s1",
+                "evidence_ref": {
+                  "json_pointer": "/sections/1/experience/technologies/0",
+                  "block_id": 5
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "javascript",
+            "display_name": "JavaScript",
+            "known_alias": true,
+            "declared": true,
+            "contexts": [
+              "declared_skill"
+            ],
+            "activity_ids": [],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "declared_skill",
+                "activity_id": null,
+                "evidence_ref": {
+                  "json_pointer": "/sections/3/declared_skills/1",
+                  "block_id": 7
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "postgresql",
+            "display_name": "PostgreSQL",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "employment"
+            ],
+            "activity_ids": [
+              "exp_s1"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "employment",
+                "activity_id": "exp_s1",
+                "evidence_ref": {
+                  "json_pointer": "/sections/1/experience/technologies/1",
+                  "block_id": 5
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "python",
+            "display_name": "Python",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "project"
+            ],
+            "activity_ids": [
+              "proj_s2"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "project",
+                "activity_id": "proj_s2",
+                "evidence_ref": {
+                  "json_pointer": "/sections/2/project/technologies/0",
+                  "block_id": 6
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "raw:proprietarytool-x",
+            "display_name": "ProprietaryTool-X",
+            "known_alias": false,
+            "declared": false,
+            "contexts": [
+              "employment"
+            ],
+            "activity_ids": [
+              "exp_s0"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "employment",
+                "activity_id": "exp_s0",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/technologies/2",
+                  "block_id": 4
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "react",
+            "display_name": "React",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "project"
+            ],
+            "activity_ids": [
+              "proj_s2"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "project",
+                "activity_id": "proj_s2",
+                "evidence_ref": {
+                  "json_pointer": "/sections/2/project/technologies/1",
+                  "block_id": 6
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          },
+          {
+            "canonical_key": "spring_boot",
+            "display_name": "Spring Boot",
+            "known_alias": true,
+            "declared": false,
+            "contexts": [
+              "employment"
+            ],
+            "activity_ids": [
+              "exp_s0"
+            ],
+            "needs_review": false,
+            "occurrences": [
+              {
+                "context": "employment",
+                "activity_id": "exp_s0",
+                "evidence_ref": {
+                  "json_pointer": "/sections/0/experience/technologies/1",
+                  "block_id": 4
+                },
+                "needs_review": false,
+                "claim_flag": null
+              }
+            ]
+          }
+        ],
+        "languages": [
+          {
+            "code": "en",
+            "display_name": "Anglais",
+            "known_code": true,
+            "cefr_levels": [
+              "B1",
+              "C1"
+            ],
+            "descriptive_levels": [],
+            "has_conflict": true,
+            "occurrences": [
+              {
+                "id": "lang_s4_0",
+                "cefr_level": "B1",
+                "descriptive_level": null,
+                "name_ref": {
+                  "json_pointer": "/sections/4/languages/0/name",
+                  "block_id": 8
+                },
+                "level_ref": {
+                  "json_pointer": "/sections/4/languages/0/level_raw",
+                  "block_id": 8
+                }
+              },
+              {
+                "id": "lang_s4_1",
+                "cefr_level": "C1",
+                "descriptive_level": null,
+                "name_ref": {
+                  "json_pointer": "/sections/4/languages/1/name",
+                  "block_id": 9
+                },
+                "level_ref": {
+                  "json_pointer": "/sections/4/languages/1/level_raw",
+                  "block_id": 9
+                }
+              }
+            ]
+          }
+        ],
+        "education": [],
+        "certifications": [
+          {
+            "id": "cert_s5_0",
+            "section_index": 5,
+            "label": "AWS Cloud Practitioner",
+            "name_ref": {
+              "json_pointer": "/sections/5/certifications/0/name",
+              "block_id": 10
+            },
+            "issuer_ref": {
+              "json_pointer": "/sections/5/certifications/0/issuer",
+              "block_id": 10
+            },
+            "date_ref": {
+              "json_pointer": "/sections/5/certifications/0/date_raw",
+              "block_id": 10
+            }
+          }
+        ],
+        "issues": [
+          {
+            "code": "conflicting_language_proficiency",
+            "record_id": "lang_s4_0",
+            "evidence_ref": {
+              "json_pointer": "/sections/4/languages/0/level_raw",
+              "block_id": 8
+            }
+          },
+          {
+            "code": "conflicting_language_proficiency",
+            "record_id": "lang_s4_1",
+            "evidence_ref": {
+              "json_pointer": "/sections/4/languages/1/level_raw",
+              "block_id": 9
+            }
+          }
+        ]
+      }
+    }
+  },
+  "blocks": [
+    {
+      "id": 1,
+      "text": "Karim Exemple",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/0"
+    },
+    {
+      "id": 2,
+      "text": "Chef de projet · Développeur Backend — Basé à Rabat, Maroc",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/1"
+    },
+    {
+      "id": 3,
+      "text": "karim@example.invalid",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/2"
+    },
+    {
+      "id": 4,
+      "text": "Société Alpha — CDI temps plein — Casablanca — 2024-01 à 2024-06 — Java, SpringBoot, ProprietaryTool-X",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/3"
+    },
+    {
+      "id": 5,
+      "text": "Société Beta — CDI — Rabat — 2024-04 à Présent — Java, Postgres",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/4"
+    },
+    {
+      "id": 6,
+      "text": "Projet académique — Plateforme Analytics — 2020 à 2022 — Python, ReactJS",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/5"
+    },
+    {
+      "id": 7,
+      "text": "Compétences : Docker, JS",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/6"
+    },
+    {
+      "id": 8,
+      "text": "Anglais : B1",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/7"
+    },
+    {
+      "id": 9,
+      "text": "Anglais : C1",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/8"
+    },
+    {
+      "id": 10,
+      "text": "AWS Cloud Practitioner — Amazon — 2025",
+      "pages": [
+        1
+      ],
+      "docling_ref": "#/texts/9"
+    }
+  ],
+  "passages": [
+    {
+      "section": "experience",
+      "text": "Société Alpha — CDI temps plein — Casablanca — 2024-01 à 2024-06 — Java, SpringBoot, ProprietaryTool-X",
+      "page_refs": [
+        {
+          "block_id": 4,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/3"
+        }
+      ]
+    },
+    {
+      "section": "experience",
+      "text": "Société Beta — CDI — Rabat — 2024-04 à Présent — Java, Postgres",
+      "page_refs": [
+        {
+          "block_id": 5,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/4"
+        }
+      ]
+    },
+    {
+      "section": "project",
+      "text": "Projet académique — Plateforme Analytics — 2020 à 2022 — Python, ReactJS",
+      "page_refs": [
+        {
+          "block_id": 6,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/5"
+        }
+      ]
+    },
+    {
+      "section": "skills",
+      "text": "Compétences : Docker, JS",
+      "page_refs": [
+        {
+          "block_id": 7,
+          "pages": [
+            1
+          ],
+          "docling_ref": "#/texts/6"
+        }
+      ]
+    }
+  ],
+  "embedding_model": "qwen/qwen3-embedding-8b",
+  "embedding_dimensions": 4096
+}
