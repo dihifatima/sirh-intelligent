@@ -14,6 +14,7 @@ import { createSession } from "../src/services/backend-session";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
+
   globalThis.fetch = originalFetch;
   delete process.env.SPRING_BOOT_URL;
 });
@@ -30,13 +31,14 @@ test("client typé conserve la pagination et les erreurs HTTP", async () => {
       totalPages: 2,
     });
   }) as typeof fetch;
+
   const page = await getCandidates(1, 5, fetcher);
   assert.equal(calls[0], "/api/candidates?page=1&size=5");
   assert.equal(page.content[0].eventCount, 2);
   assert.equal(page.totalPages, 2);
   await assert.rejects(
-    getCandidate(7, (async () => new Response(null, { status: 404 })) as typeof fetch),
-    (error: unknown) => error instanceof CandidateApiError && error.status === 404,
+      getCandidate(7, (async () => new Response(null, { status: 404 })) as typeof fetch),
+      (error: unknown) => error instanceof CandidateApiError && error.status === 404,
   );
 });
 
@@ -46,31 +48,33 @@ test("proxy serveur transmet les réponses et traite l'indisponibilité", async 
   globalThis.fetch = (async (url: string) => {
     assert.equal(String(url), "http://localhost:18080/api/candidates?page=2&size=3");
     return Response.json({ content: [], page: 2, size: 3, totalElements: 0, totalPages: 0 });
+
   }) as typeof fetch;
   assert.equal(
-    (
-      await listRoute(
-        new Request("http://localhost/api/candidates?page=2&size=3", { headers: { Cookie: session } }),
-      )
-    ).status,
-    200,
+      (
+          await listRoute(
+              new Request("http://localhost/api/candidates?page=2&size=3", { headers: { Cookie: session } }),
+          )
+      ).status,
+      200,
   );
   globalThis.fetch = (async () => new Response(null, { status: 404 })) as typeof fetch;
   assert.equal(
-    (
-      await detailRoute(
-        new Request("http://localhost/api/candidates/9", { headers: { Cookie: session } }),
-        { params: Promise.resolve({ id: "9" }) },
-      )
-    ).status,
-    404,
+      (
+          await detailRoute(
+              new Request("http://localhost/api/candidates/9", { headers: { Cookie: session } }),
+              { params: Promise.resolve({ id: "9" }) },
+          )
+
+      ).status,
+      404,
   );
   globalThis.fetch = (async () => {
     throw new Error("offline");
   }) as typeof fetch;
   assert.equal(
-    (await listRoute(new Request("http://localhost/api/candidates", { headers: { Cookie: session } }))).status,
-    503,
+      (await listRoute(new Request("http://localhost/api/candidates", { headers: { Cookie: session } }))).status,
+      503,
   );
 });
 
@@ -78,7 +82,7 @@ test("adaptateur projette extraction_v2 avec dates en cours, technologies et pre
   const v2: ExtractionV2 = {
     schema_version: "cv_v2.1",
     model: "deepseek/deepseek-v4.1-flash-1214",
-    prompt_version: "2026-12-25.v1",
+
     draft: {
       name: { text: "Youssef", block_id: 1 },
       email: null,
@@ -95,6 +99,7 @@ test("adaptateur projette extraction_v2 avec dates en cours, technologies et pre
             company: { text: "Acme", block_id: 10 },
             position: { text: "Développeur Backend", block_id: 10 },
             employment_type_raw: { text: "CDI", block_id: 10 },
+
             work_city: { text: "Marrakech", block_id: 10 },
             start_raw: { text: "Janvier 2024", block_id: 10 },
             end_raw: { text: "Présent", block_id: 10 },
@@ -104,14 +109,16 @@ test("adaptateur projette extraction_v2 avec dates en cours, technologies et pre
           project: null,
           declared_skills: [],
           languages: [],
-          education_entries: [],
+          education: [],
           certifications: [],
         },
       ],
     },
     normalized: {
-      normalization_version: "1",
+      version: "1",
+
       rules_version: "1",
+      titles: [],
       residence: null,
       experiences: [
         {
@@ -126,17 +133,24 @@ test("adaptateur projette extraction_v2 avec dates en cours, technologies et pre
           contract_type: "cdi",
           employment_type_ref: null,
           date_range: {
-            start: { raw_ref: null, precision: "year_month", value: "2024-01" },
-            end: { raw_ref: null, state: "ongoing", precision: "ongoing", value: null },
+
+            start: { state: "exact", value: "2024-01", precision: "month", evidence_ref: null },
+            end: { state: "ongoing", value: null, precision: null, evidence_ref: null },
             status: "ongoing",
-            issues: [],
+            issue_codes: [],
           },
-          block_ids: [10, 11],
+          work_schedule: null,
+          skill_keys: ["spring boot"],
+          skill_refs: [{ json_pointer: "/sections/0/experience/technologies/0", block_id: 11 }],
+          responsibility_refs: [
+            { json_pointer: "/sections/0/experience/responsibilities/0", block_id: 11 },
+          ],
         },
       ],
       projects: [],
       skills: [],
       languages: [],
+
       education: [],
       certifications: [],
       issues: [],
@@ -153,13 +167,15 @@ test("adaptateur projette extraction_v2 avec dates en cours, technologies et pre
     events: [],
     analysis: v2,
   };
+
   const adapted = toCareerEvents(profile);
   assert.equal(adapted.length, 1);
   assert.equal(adapted[0].kind, "employment");
   assert.equal(adapted[0].title, "Développeur Backend");
   assert.equal(adapted[0].organization, "Acme");
   assert.equal(adapted[0].start, "2024-01");
-  assert.equal(adapted[0].end, "En cours");
+  assert.equal(adapted[0].end, "");
+  assert.equal(adapted[0].ongoing, true);
   assert.deepEqual(adapted[0].skills, ["Spring Boot"]);
-  assert.equal(adapted[0].evidence?.text, "Conception d'API REST");
+  assert.equal(adapted[0].evidence?.text, "Développeur Backend");
 });
