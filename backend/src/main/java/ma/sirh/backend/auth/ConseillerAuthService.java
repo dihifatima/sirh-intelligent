@@ -1,6 +1,7 @@
 package ma.sirh.backend.auth;
 
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -35,7 +36,8 @@ public class ConseillerAuthService implements ApplicationRunner {
     }
     @Override public void run(ApplicationArguments args) {
         if (username.isBlank()) return;
-        if (password.length() < 12) throw new IllegalArgumentException("CONSEILLER_PASSWORD doit contenir au moins 12 caractères");
+        if (password.length() < 12 || password.getBytes(StandardCharsets.UTF_8).length > 72)
+            throw new IllegalArgumentException("CONSEILLER_PASSWORD doit contenir au moins 12 caractères et au plus 72 octets UTF-8");
         var hashes = jdbc.query("SELECT password_hash FROM conseiller_accounts WHERE username = ?",
                 (row, index) -> row.getString(1), username);
         if (hashes.isEmpty()) jdbc.update("INSERT INTO conseiller_accounts(username, password_hash) VALUES (?, ?)", username, passwords.encode(password));
@@ -44,7 +46,7 @@ public class ConseillerAuthService implements ApplicationRunner {
     }
     public String login(String suppliedUsername, String suppliedPassword) {
         if (suppliedUsername == null || suppliedPassword == null) return null;
-        if (suppliedUsername.length() > 100 || suppliedPassword.length() > 1024) return null;
+        if (suppliedUsername.length() > 100 || suppliedPassword.getBytes(StandardCharsets.UTF_8).length > 72) return null;
         var accounts = jdbc.query("SELECT password_hash FROM conseiller_accounts WHERE username = ? AND enabled = true",
                 (row, index) -> row.getString(1), suppliedUsername);
         boolean matches = passwords.matches(suppliedPassword, accounts.size() == 1 ? accounts.getFirst() : dummyHash);

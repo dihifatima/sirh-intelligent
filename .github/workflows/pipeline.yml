@@ -4,6 +4,16 @@ name: Pipeline
 on:
   push:
     branches: [develop]
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: "Promouvoir les images validées au tag latest"
+        type: boolean
+        default: false
+      deploy:
+        description: "Déployer Kubernetes (uniquement avec promotion)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,7 +33,14 @@ jobs:
   ai-service:
     uses: ./.github/workflows/ci-ai-service.yml
     secrets: inherit
-  cd:
+  smoke:
     needs: [backend, frontend, ai-service]
+    uses: ./.github/workflows/smoke-interservices.yml
+    secrets: inherit
+  cd:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop' && inputs.promote
+    needs: [smoke]
     uses: ./.github/workflows/cd-deployment.yml
+    with:
+      deploy_to_kubernetes: ${{ inputs.deploy }}
     secrets: inherit

@@ -1,0 +1,98 @@
+name: Smoke interservices
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull des images du commit
+        run: |
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          for SERVICE in backend frontend ai-service; do
+            docker pull "ghcr.io/$OWNER/sirh-$SERVICE:$GITHUB_SHA"
+          done
+          docker pull pgvector/pgvector:0.8.7-pg16-trixie
+      - name: Smoke santé, Flyway, authentification et lecture (aucun fournisseur live)
+        shell: bash
+        run: |
+          set -euo pipefail
+          OWNER=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          cleanup() {
+            docker rm -f qa-web qa-backend qa-ai qa-db >/dev/null 2>&1 || true
+            docker network rm sirh-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker network create --internal sirh-ci
+          docker run -d --name qa-db --network sirh-ci \
+            -e POSTGRES_DB=sirh_candidates_test -e POSTGRES_USER=sirh \
+            -e POSTGRES_PASSWORD=ci-synthetic-postgres-password \
+            pgvector/pgvector:0.8.7-pg16-trixie
+          for n in {1..60}; do
+            if docker exec qa-db pg_isready -U sirh -d sirh_candidates_test; then break; fi
+            sleep 2
+          done
+          docker exec qa-db pg_isready -U sirh -d sirh_candidates_test
+          docker run -d --name qa-ai --network sirh-ci \
+            -e OPENROUTER_API_KEY=qa-no-live-key \
+            "ghcr.io/$OWNER/sirh-ai-service:$GITHUB_SHA"
+          docker run -d --name qa-backend --network sirh-ci \
+            -e SPRING_SERVER_ADDRESS=0.0.0.0 -e SPRING_SERVER_PORT=18080 \
+            -e SPRING_DATASOURCE_URL=jdbc:postgresql://qa-db:5432/sirh_candidates_test \
+            -e SPRING_DATASOURCE_USERNAME=sirh \
+            -e POSTGRES_PASSWORD=ci-synthetic-postgres-password \
+            -e AI_SERVICE_URL=http://qa-ai:8000 \
+            -e JWT_SECRET=qa-synthetic-jwt-secret-32-bytes-minimum \
+            -e CONSEILLER_USERNAME=qa-conseiller \
+            -e CONSEILLER_PASSWORD=qa-synthetic-password \
+            -e APIFY_TOKEN= \
+            "ghcr.io/$OWNER/sirh-backend:$GITHUB_SHA"
+          docker run -d --name qa-web --network sirh-ci \
+            -e SPRING_BOOT_URL=http://qa-backend:18080 \
+            -e SESSION_SECRET=qa-independent-session-secret-32-bytes \
+            -e NEXT_ALLOWED_HOSTS=127.0.0.1:3000 \
+            "ghcr.io/$OWNER/sirh-frontend:$GITHUB_SHA"
+          ready=false
+          for n in {1..90}; do
+            if docker exec qa-web node -e 'Promise.all(["http://qa-backend:18080/api/health","http://qa-backend:18080/api/ai/health","http://127.0.0.1:3000/"].map(u => fetch(u).then(r => {if(!r.ok) throw Error(r.status)}))).catch(()=>process.exit(1))'; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then echo "::error::Pile de smoke indisponible"; exit 1; fi
+          VERSION=$(docker exec qa-db psql -X -At -U sirh -d sirh_candidates_test -c "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1")
+          test "$VERSION" = 11
+          docker exec -i qa-web node <<'JS'
+          const assert = require("node:assert/strict");
+          (async () => {
+            const base = "http://127.0.0.1:3000";
+            const absent = await fetch(base+"/api/candidates");
+            assert.equal(absent.status, 401);
+            const res = await fetch(base+"/api/auth/login", {
+              method:"POST", headers:{ Origin:base, "Content-Type":"application/json" },
+              body:JSON.stringify({username:"qa-conseiller",password:"qa-synthetic-password"})
+            });
+            assert.equal(res.status, 200);
+            const body = await res.json();
+            assert.equal(body.authenticated, true);
+            assert.equal(body.accessToken, undefined);
+            const cookies = res.headers.getSetCookie().map(v=>v.split(";")[0]).join("; ");
+            const list = await fetch(base+"/api/candidates?page=0&size=1",{headers:{Cookie:cookies}});
+            assert.equal(list.status, 200);
+            const data = await list.json();
+            assert.ok(Array.isArray(data.content));
+            assert.equal(data.totalElements,0);
+            console.log("Smoke health / Flyway V11 / login / protected read: PASS");
+          })().catch(e=>{ console.error(e.message); process.exit(1); });
+          JS

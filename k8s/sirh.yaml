@@ -26,8 +26,9 @@ spec:
         - name: postgres
           image: pgvector/pgvector:0.8.7-pg16-trixie
           ports: [{ containerPort: 5432 }]
-          envFrom: [{ secretRef: { name: sirh-secrets } }]
           env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: sirh-secrets, key: POSTGRES_PASSWORD } }
             - { name: POSTGRES_DB, value: "sirh" }
             - { name: POSTGRES_USER, value: "sirh" }
             - { name: PGDATA, value: "/var/lib/postgresql/data/pgdata" }
@@ -59,7 +60,9 @@ spec:
         - name: ai-service
           image: ghcr.io/image-owner/sirh-ai-service:image-tag
           ports: [{ containerPort: 8000 }]
-          envFrom: [{ secretRef: { name: sirh-secrets } }]
+          env:
+            - name: OPENROUTER_API_KEY
+              valueFrom: { secretKeyRef: { name: sirh-secrets, key: OPENROUTER_API_KEY } }
           readinessProbe:
             httpGet: { path: /health, port: 8000 }
             periodSeconds: 10
@@ -87,8 +90,15 @@ spec:
         - name: backend
           image: ghcr.io/image-owner/sirh-backend:image-tag
           ports: [{ containerPort: 18080 }]
-          envFrom: [{ secretRef: { name: sirh-secrets } }]
           env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: sirh-secrets, key: POSTGRES_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: sirh-secrets, key: JWT_SECRET } }
+            - name: CONSEILLER_PASSWORD
+              valueFrom: { secretKeyRef: { name: sirh-secrets, key: CONSEILLER_PASSWORD } }
+            - name: APIFY_TOKEN
+              valueFrom: { secretKeyRef: { name: sirh-secrets, key: APIFY_TOKEN, optional: true } }
             - { name: SPRING_SERVER_ADDRESS, value: "0.0.0.0" }
             - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/sirh" }
             - { name: SPRING_DATASOURCE_USERNAME, value: "sirh" }
@@ -121,10 +131,12 @@ spec:
         - name: frontend
           image: ghcr.io/image-owner/sirh-frontend:image-tag
           ports: [{ containerPort: 3000 }]
-          envFrom: [{ secretRef: { name: sirh-secrets } }]
           env:
+            - name: SESSION_SECRET
+              valueFrom: { secretKeyRef: { name: sirh-secrets, key: SESSION_SECRET } }
             - { name: SPRING_BOOT_URL, value: "http://backend:18080" }
-            - { name: NEXT_ALLOWED_HOSTS, value: "localhost:3000,127.0.0.1:3000" }
+            - name: NEXT_ALLOWED_HOSTS
+              valueFrom: { configMapKeyRef: { name: sirh-frontend-config, key: NEXT_ALLOWED_HOSTS, optional: true } }
           readinessProbe:
             httpGet: { path: /, port: 3000 }
             periodSeconds: 10

@@ -148,7 +148,13 @@ test("cookies, borne de session et expiration JWT côté serveur", async () => {
   const environment = process.env as unknown as { NODE_ENV: string | undefined };
   const originalMode = environment.NODE_ENV;
   environment.NODE_ENV = "production";
-  process.env.SESSION_SECRET = "test-secret";
+  const originalSecret = process.env.SESSION_SECRET;
+  process.env.SESSION_SECRET = "short-test-key";
+  try {
+    assert.throws(() => createSession("opaque-test-token", 7200), /32 octets/);
+  } finally {
+    process.env.SESSION_SECRET = "synthetic-session-key-at-least-32-bytes";
+  }
   try {
     const values = createSession("opaque-test-token", 7200);
     assert.match(values[0], /HttpOnly/);
@@ -158,7 +164,11 @@ test("cookies, borne de session et expiration JWT côté serveur", async () => {
     assert.doesNotMatch(values[1], /HttpOnly/);
     assert.match(values[1], /Secure/);
     assert.match(values[1], /SameSite=Lax/);
-  } finally { environment.NODE_ENV = originalMode; }
+  } finally {
+    environment.NODE_ENV = originalMode;
+    if (originalSecret === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = originalSecret;
+  }
   const now = Date.now();
   const token = `e30.${Buffer.from(JSON.stringify({ exp: Math.floor(now / 1000) + 40 })).toString("base64url")}.c2ln`;
   const session = createSession(token, 3600)[0].split(";")[0];
@@ -193,4 +203,17 @@ test("hôtes publics autorisés exacts et transmission de Retry-After", async ()
     { headers: { Host: "localhost:3100", Cookie: session } }))).status, 401);
   assert.equal((await candidates(new Request(origin + "/api/candidates", { headers: { Cookie: session } }))).headers.get("Retry-After"), "42");
   assert.equal(calls, 2);
+});
+
+test("le proxy ne transmet aucun détail interne d'un 5xx", async () => {
+  const session = createSession("private-test-token", 3600)[0].split(";")[0];
+  globalThis.fetch = (async () => Response.json(
+    { error: "internal diagnostic test-marker", trace: "test-stack" }, { status: 500 },
+  )) as typeof fetch;
+  const result = await candidates(new Request(origin + "/api/candidates", {
+    headers: { Cookie: session },
+  }));
+  assert.equal(result.status, 500);
+  assert.equal(result.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await result.json(), { error: "Backend indisponible." });
 });

@@ -3,6 +3,10 @@ name: CD - Deployment
 
 on:
   workflow_call:
+    inputs:
+      deploy_to_kubernetes:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +34,7 @@ jobs:
 
   # ---------- 4b. Déploiement Kubernetes (ignoré tant que KUBE_CONFIG est absent) ----------
   deploy:
+    if: inputs.deploy_to_kubernetes
     name: 4b. Déploiement Kubernetes
     needs: promote
     runs-on: ubuntu-latest

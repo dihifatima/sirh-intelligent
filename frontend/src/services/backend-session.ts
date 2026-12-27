@@ -7,7 +7,8 @@ type Session = { token: string; csrf: string; expiresAt: number };
 // entre deux invocations serverless (Vercel), ce qui renvoyait l'utilisateur sur /connexion après le login.
 function secretKey(): Buffer {
   const secret = process.env.SESSION_SECRET;
-  if (!secret && process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET manquant");
+  if (process.env.NODE_ENV === "production" && (!secret || Buffer.byteLength(secret, "utf8") < 32))
+    throw new Error("SESSION_SECRET requis (32 octets UTF-8 minimum)");
   return createHash("sha256").update(secret || "sirh-dev-only-secret").digest();
 }
 function seal(session: Session): string {

@@ -40,13 +40,18 @@ import static org.junit.jupiter.api.Assertions.*;
  * - Complete offline end-to-end V2 search pipeline (Step 05 plan -> Step 06 SQL -> Step 07 pgvector RRF
  *   -> Step 08 batched evidence loader + deterministic-first + mocked selective AI verification)
  */
+@org.springframework.test.context.ContextConfiguration(initializers = ma.sirh.backend.testing.QaDatabaseGuard.class)
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude=",
-        "spring.config.import=optional:file:../.env[.properties]",
-        "spring.datasource.url=${CANDIDATE_TEST_DATABASE_URL:jdbc:postgresql://127.0.0.1:5434/sirh_candidates_test}",
-        "spring.datasource.username=sirh",
-        "spring.datasource.password=${POSTGRES_PASSWORD}",
-        "spring.jpa.hibernate.ddl-auto=validate"
+        "spring.config.import=",
+        "spring.datasource.url=${CANDIDATE_TEST_DATABASE_URL}",
+        "spring.datasource.username=${CANDIDATE_TEST_DATABASE_USER:sirh}",
+        "spring.datasource.password=${CANDIDATE_TEST_DATABASE_PASSWORD}",
+        "spring.jpa.hibernate.ddl-auto=validate",
+    "ai.service.url=http://127.0.0.1:1",
+    "apify.token=",
+    "security.conseiller.username=",
+    "security.conseiller.password="
 })
 @Transactional
 class VerificationV2PostgresIntegrationTest {

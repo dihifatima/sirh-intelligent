@@ -39,13 +39,18 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
  * database-backed STEP 06 acceptance cases (SQL04-SQL36), the worked Q01 anchor
  * query end-to-end with MockRestServiceServer, and EXPLAIN (ANALYZE, BUFFERS).
  */
+@org.springframework.test.context.ContextConfiguration(initializers = ma.sirh.backend.testing.QaDatabaseGuard.class)
 @SpringBootTest(properties = {
         "spring.autoconfigure.exclude=",
-        "spring.config.import=optional:file:../.env[.properties]",
-        "spring.datasource.url=${CANDIDATE_TEST_DATABASE_URL:jdbc:postgresql://127.0.0.1:5434/sirh_candidates_test}",
-        "spring.datasource.username=sirh",
-        "spring.datasource.password=${POSTGRES_PASSWORD}",
-        "spring.jpa.hibernate.ddl-auto=validate"
+        "spring.config.import=",
+        "spring.datasource.url=${CANDIDATE_TEST_DATABASE_URL}",
+        "spring.datasource.username=${CANDIDATE_TEST_DATABASE_USER:sirh}",
+        "spring.datasource.password=${CANDIDATE_TEST_DATABASE_PASSWORD}",
+        "spring.jpa.hibernate.ddl-auto=validate",
+    "ai.service.url=http://127.0.0.1:1",
+    "apify.token=",
+    "security.conseiller.username=",
+    "security.conseiller.password="
 })
 @Transactional
 class SqlRetrievalPostgresIntegrationTest {

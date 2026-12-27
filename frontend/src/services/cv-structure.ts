@@ -226,7 +226,7 @@ function eventFromBlock(
   if (!content.length) return null;
   const parts = content[0]
     .split(
-      kind === "project"
+      /\s+\|\s+/.test(content[0]) ? /\s+\|\s+/ : kind === "project"
         ? /\s+[|]\s+|\s+chez\s+|\s+at\s+/i
         : /\s+[|–—]\s+|\s+-\s+|\s+chez\s+|\s+at\s+/i,
     )
