@@ -1,346 +1,238 @@
-import "./setup-dom";
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import {
-  ApiTalentPage,
-  ApiTalentsPage,
-  displaySkills,
-  professionalTitle,
-  toDisplayCandidate,
-} from "../src/features/talents-api";
-import type { CandidateEvent, CandidateProfile } from "../src/services/candidates-api";
+  CandidateApiError,
+  getCandidate,
+  getCandidates,
+  toCareerEvents,
+  type CandidateProfile,
+} from "../src/services/candidates-api";
 import type { ExtractionV2 } from "../src/services/extraction-v2-types";
+import { GET as listRoute } from "../src/app/api/candidates/route";
+import { GET as detailRoute } from "../src/app/api/candidates/[id]/route";
+import { createSession } from "../src/services/backend-session";
 
 const originalFetch = globalThis.fetch;
+
 afterEach(() => {
-  cleanup();
   globalThis.fetch = originalFetch;
+  delete process.env.SPRING_BOOT_URL;
 });
 
-const sampleV2Analysis: ExtractionV2 = {
-  schema_version: "cv_v2.1",
-  model: "deepseek/deepseek-v4.1-flash-1214",
-  prompt_version: "2026-12-25.v1",
-  draft: {
-    name: { text: "Profil fictif", block_id: 1 },
-    email: { text: "profil@example.com", block_id: 2 },
-    phone: null,
-    residence_city: { text: "Marrakech", block_id: 3 },
-    residence_country: { text: "Maroc", block_id: 3 },
-    declared_titles: [{ text: "Ingénieure Full Stack", block_id: 4 }],
-    identity_block_ids: [1, 2, 3, 4],
-    sections: [
-      {
-        kind: "project",
-        block_ids: [12],
-        experience: null,
-        project: {
-          name: { text: "Plateforme de réservation", block_id: 12 },
-          project_type_raw: { text: "Projet académique", block_id: 12 },
-          start_raw: null,
-          end_raw: null,
-          technologies: [{ text: "Next.js", block_id: 12 }],
-          activities: [{ text: "Développement d'une plateforme de réservation avec Next.js.", block_id: 12 }],
-        },
-        declared_skills: [],
-        languages: [],
-        education_entries: [],
-        certifications: [],
-      },
-    ],
-  },
-  normalized: {
-    normalization_version: "1",
-    rules_version: "1",
-    residence: {
-      city_key: "marrakech",
-      city_display: "Marrakech",
-      country_key: "maroc",
-      country_display: "Maroc",
-      city_ref: { json_pointer: "/residence_city", block_id: 3 },
-      country_ref: { json_pointer: "/residence_country", block_id: 3 },
-    },
-    experiences: [],
-    projects: [
-      {
-        id: "proj_s0",
-        section_index: 0,
-        name_ref: { json_pointer: "/sections/0/project/name", block_id: 12 },
-        category: "academic",
-        project_type_ref: null,
-        date_range: {
-          start: { raw_ref: null, precision: "unknown", value: null },
-          end: { raw_ref: null, state: "unknown", precision: "unknown", value: null },
-          status: "undated",
-          issues: [],
-        },
-        block_ids: [12],
-      },
-    ],
-    skills: [
-      {
-        canonical_key: "nextjs",
-        display_name: "Next.js",
-        known_alias: true,
-        contexts: ["project"],
-        occurrences: [
-          {
-            canonical_key: "nextjs",
-            display_name: "Next.js",
-            known_alias: true,
-            context: "project",
-            activity_id: "proj_s0",
-            claim_flag: "none",
-            evidence_ref: { json_pointer: "/sections/0/project/technologies/0", block_id: 12 },
-          },
-        ],
-        needs_review: false,
-      },
-    ],
-    languages: [
-      {
-        code: "fr",
-        display_name: "Français",
-        cefr_levels: ["C1"],
-        descriptive_levels: [],
-        has_conflict: false,
-        occurrences: [],
-      },
-    ],
-    education: [],
-    certifications: [],
-    issues: [],
-  },
-};
+test("client typé conserve la pagination et les erreurs HTTP", async () => {
+  const calls: string[] = [];
 
-test("le titre professionnel provient du parcours ou de extraction_v2, sinon reste neutre", () => {
-  const base: CandidateProfile = {
-    id: 1,
-    name: null,
+  const fetcher = (async (url: string) => {
+    calls.push(url);
+
+    return Response.json({
+      content: [{ id: 7, name: "Salma", city: "Rabat", eventCount: 2 }],
+      page: 1,
+      size: 5,
+      totalElements: 6,
+      totalPages: 2,
+    });
+  }) as typeof fetch;
+
+  const page = await getCandidates(1, 5, fetcher);
+
+  assert.equal(calls[0], "/api/candidates?page=1&size=5");
+  assert.equal(page.content[0].eventCount, 2);
+  assert.equal(page.totalPages, 2);
+
+  await assert.rejects(
+      getCandidate(
+          7,
+          (async () => new Response(null, { status: 404 })) as typeof fetch,
+      ),
+      (error: unknown) =>
+          error instanceof CandidateApiError && error.status === 404,
+  );
+});
+
+test("proxy serveur transmet les réponses et traite l'indisponibilité", async () => {
+  const session = createSession("test-jwt", 3600)[0].split(";")[0];
+
+  process.env.SPRING_BOOT_URL = "http://localhost:18080";
+
+  globalThis.fetch = (async (url: string) => {
+    assert.equal(
+        String(url),
+        "http://localhost:18080/api/candidates?page=2&size=3",
+    );
+
+    return Response.json({
+      content: [],
+      page: 2,
+      size: 3,
+      totalElements: 0,
+      totalPages: 0,
+    });
+  }) as typeof fetch;
+
+  assert.equal(
+      (
+          await listRoute(
+              new Request("http://localhost/api/candidates?page=2&size=3", {
+                headers: { Cookie: session },
+              }),
+          )
+      ).status,
+      200,
+  );
+
+  globalThis.fetch = (async () =>
+      new Response(null, { status: 404 })) as typeof fetch;
+
+  assert.equal(
+      (
+          await detailRoute(
+              new Request("http://localhost/api/candidates/9", {
+                headers: { Cookie: session },
+              }),
+              { params: Promise.resolve({ id: "9" }) },
+          )
+      ).status,
+      404,
+  );
+
+  globalThis.fetch = (async () => {
+    throw new Error("offline");
+  }) as typeof fetch;
+
+  assert.equal(
+      (
+          await listRoute(
+              new Request("http://localhost/api/candidates", {
+                headers: { Cookie: session },
+              }),
+          )
+      ).status,
+      503,
+  );
+});
+
+test("adaptateur projette extraction_v2 avec dates en cours, technologies et preuves", () => {
+  const v2: ExtractionV2 = {
+    schema_version: "cv_v2.1",
+    model: "deepseek/deepseek-v4.1-flash-1214",
+    draft: {
+      name: { text: "Youssef", block_id: 1 },
+      email: null,
+      phone: null,
+      residence_city: null,
+      residence_country: null,
+      declared_titles: [],
+      identity_block_ids: [1],
+      sections: [
+        {
+          kind: "experience",
+          block_ids: [10, 11],
+          experience: {
+            company: { text: "Acme", block_id: 10 },
+            position: { text: "Développeur Backend", block_id: 10 },
+            employment_type_raw: { text: "CDI", block_id: 10 },
+            work_city: { text: "Marrakech", block_id: 10 },
+            start_raw: { text: "Janvier 2024", block_id: 10 },
+            end_raw: { text: "Présent", block_id: 10 },
+            technologies: [{ text: "Spring Boot", block_id: 11 }],
+            responsibilities: [
+              { text: "Conception d'API REST", block_id: 11 },
+            ],
+          },
+          project: null,
+          declared_skills: [],
+          languages: [],
+          education: [],
+          certifications: [],
+        },
+      ],
+    },
+    normalized: {
+      version:"1",
+      rules_version: "1",
+      titles: [],
+      residence: null,
+      experiences: [
+        {
+          id: "exp_s0",
+          section_index: 0,
+          company_ref: {
+            json_pointer: "/sections/0/experience/company",
+            block_id: 10,
+          },
+          position_ref: {
+            json_pointer: "/sections/0/experience/position",
+            block_id: 10,
+          },
+          work_city_key: "marrakech",
+          work_city_display: "Marrakech",
+          work_city_ref: null,
+          relationship: "employment",
+          contract_type: "cdi",
+          employment_type_ref: null,
+          date_range: {
+            start: {
+              state: "exact",
+              value: "2024-01",
+              precision: "month",
+              evidence_ref: null,
+            },
+            end: {
+              state: "ongoing",
+              value: null,
+              precision: null,
+              evidence_ref: null,
+            },
+            status: "ongoing",
+            issue_codes: [],
+          },
+          work_schedule: null,
+          skill_keys: ["spring boot"],
+          skill_refs: [
+            {
+              json_pointer: "/sections/0/experience/technologies/0",
+              block_id: 11,
+            },
+          ],
+          responsibility_refs: [
+            {
+              json_pointer: "/sections/0/experience/responsibilities/0",
+              block_id: 11,
+            },
+          ],
+        },
+      ],
+      projects: [],
+      skills: [],
+      languages: [],
+      education: [],
+      certifications: [],
+      issues: [],
+    },
+  };
+
+  const profile: CandidateProfile = {
+    id: 7,
+    name: "Youssef",
     email: null,
     phone: null,
     city: null,
     identitySources: [],
     skills: [],
     events: [],
+    analysis: v2,
   };
-  assert.equal(professionalTitle(base), null);
-  assert.equal(professionalTitle({ ...base, analysis: sampleV2Analysis }), "Ingénieure Full Stack");
-  assert.equal(
-    professionalTitle({
-      ...base,
-      events: [
-        {
-          type: "EXPERIENCE",
-          title: "Développeuse Java",
-          organization: null,
-          startDate: null,
-          endDate: null,
-          description: null,
-          evidence: "preuve",
-          sourcePage: 1,
-          sourceBlock: 1,
-        },
-      ],
-    }),
-    "Développeuse Java",
-  );
-  assert.equal(toDisplayCandidate(base).title, "");
-});
 
-test("profil V2 : la fiche affiche résidence approuvée, projets, compétences canoniques et langues", async () => {
-  const profile: CandidateProfile = {
-    id: 22,
-    name: "Profil fictif",
-    email: null,
-    phone: null,
-    city: "Marrakech",
-    identitySources: [],
-    skills: [],
-    events: [],
-    analysis: sampleV2Analysis,
-  };
-  globalThis.fetch = (async () => Response.json(profile)) as typeof fetch;
-  render(<ApiTalentPage id="22" role="recruteur" />);
-  await screen.findByText(/plateforme de réservation/);
-  assert.ok(screen.getByText(/Marrakech, Maroc/));
-  assert.ok(screen.getByText("Ingénieure Full Stack"));
-  assert.ok(screen.getByText("Projet académique"));
-  assert.ok(screen.getByText("Français"));
-  assert.ok(screen.getByText("C1"));
-  assert.equal(screen.queryByTestId("career-route"), null);
-});
+  const adapted = toCareerEvents(profile);
 
-test("base API : métier, ville et badges de compétences sans doublon", async () => {
-  const profile: CandidateProfile = {
-    id: 21,
-    name: "Profil fictif",
-    city: "Fès",
-    email: null,
-    phone: null,
-    identitySources: [],
-    skills: ["FastAPI", " fastapi ", "Spring Boot"].map((name) => ({
-      name,
-      evidence: name,
-      sourcePage: 1,
-      sourceBlock: 2,
-    })),
-    events: [
-      {
-        type: "EXPERIENCE",
-        title: "Développeuse Backend",
-        organization: null,
-        startDate: null,
-        endDate: null,
-        description: null,
-        evidence: "Développeuse Backend",
-        sourcePage: 1,
-        sourceBlock: 3,
-      },
-    ],
-  };
-  assert.deepEqual(displaySkills(profile), ["FastAPI", "Spring Boot"]);
-  globalThis.fetch = (async (url: string) =>
-    String(url).startsWith("/api/candidates?")
-      ? Response.json({
-          content: [{ id: 21, name: profile.name, city: profile.city, eventCount: 1 }],
-          page: 0,
-          size: 20,
-          totalElements: 1,
-          totalPages: 1,
-        })
-      : Response.json(profile)) as typeof fetch;
-  render(<ApiTalentsPage />);
-  const card = await screen.findByRole("article");
-  await waitFor(() => assert.match(card.textContent || "", /Développeuse Backend/));
-  assert.match(card.textContent || "", /Fès/);
-  assert.equal(within(card).getAllByText("FastAPI").length, 1);
-  assert.match(card.textContent || "", /1 exp\. · 0 projet/);
-});
-
-test("base API : filtre rapide accentué, ville et pagination conservée", async () => {
-  const profiles = [
-    { id: 31, name: "Inès", city: "Fès", title: "Développeuse React", skill: "React" },
-    { id: 32, name: "Nora", city: "Rabat", title: "Développeuse Java", skill: "Java" },
-  ];
-  globalThis.fetch = (async (url: string) =>
-    String(url).startsWith("/api/candidates?")
-      ? Response.json({
-          content: profiles.map(({ id, name, city }) => ({ id, name, city, eventCount: 1 })),
-          page: 0,
-          size: 20,
-          totalElements: 24,
-          totalPages: 2,
-        })
-      : Response.json(
-          (() => {
-            const match = profiles.find(({ id }) => String(url).endsWith(`/${id}`))!;
-            return {
-              id: match.id,
-              name: match.name,
-              city: match.city,
-              email: null,
-              phone: null,
-              identitySources: [],
-              skills: [{ name: match.skill, evidence: match.skill, sourcePage: 1, sourceBlock: 1 }],
-              events: [
-                {
-                  type: "EXPERIENCE",
-                  title: match.title,
-                  organization: null,
-                  startDate: null,
-                  endDate: null,
-                  description: null,
-                  evidence: match.title,
-                  sourcePage: 1,
-                  sourceBlock: 2,
-                },
-              ],
-            };
-          })(),
-        )) as typeof fetch;
-  render(<ApiTalentsPage />);
-  await waitFor(() =>
-    assert.match(screen.getAllByRole("article")[0].textContent || "", /Développeuse React/),
-  );
-  assert.match(screen.getByText("24").textContent || "", /24/);
-  fireEvent.change(screen.getByRole("textbox", { name: "Filtrer les talents sur cette page" }), {
-    target: { value: "INES" },
-  });
-  assert.equal(screen.getAllByRole("article").length, 1);
-  assert.match(screen.getByRole("article").textContent || "", /Inès/);
-  fireEvent.change(screen.getByRole("textbox", { name: "Filtrer les talents sur cette page" }), {
-    target: { value: "" },
-  });
-  fireEvent.change(screen.getByRole("combobox", { name: "Filtrer par ville sur cette page" }), {
-    target: { value: "Rabat" },
-  });
-  assert.equal(screen.getAllByRole("article").length, 1);
-  assert.match(screen.getByRole("article").textContent || "", /Nora/);
-  assert.ok(screen.getByRole("button", { name: "Suivant" }));
-});
-
-test("fiche API historique : le parcours daté conserve ses preuves", async () => {
-  const events: CandidateEvent[] = [
-    {
-      type: "EDUCATION",
-      title: "Formation informatique",
-      organization: "École fictive",
-      startDate: "2020-09",
-      endDate: "2022-06",
-      description: "Formation",
-      evidence: "Formation informatique",
-      sourcePage: 1,
-      sourceBlock: 1,
-    },
-    {
-      type: "EXPERIENCE",
-      title: "Développeuse Full Stack",
-      organization: "Entreprise fictive",
-      startDate: "2022-07",
-      endDate: "2024-08",
-      description: "Développement d'applications",
-      evidence: "Développeuse Full Stack",
-      sourcePage: 2,
-      sourceBlock: 3,
-    },
-  ];
-  const profile: CandidateProfile = {
-    id: 17,
-    name: "Salma El Fassi",
-    email: null,
-    phone: null,
-    city: "Rabat",
-    identitySources: [],
-    skills: [],
-    events,
-  };
-  globalThis.fetch = (async (url: string) => {
-    assert.equal(url, "/api/candidates/17");
-    return Response.json(profile);
-  }) as typeof fetch;
-  render(<ApiTalentPage id="17" role="recruteur" />);
-  const route = await screen.findByTestId("career-route");
-  assert.ok(route.querySelector("svg.career-rail path"));
-  assert.equal(route.querySelectorAll("ol.career-events > li").length, 2);
-  const legend = screen.getByLabelText("Résumé du parcours");
-  for (const count of ["Formation · 1", "Expérience professionnelle · 1"])
-    assert.ok(legend.textContent?.includes(count));
-  const target = events.find((event) => event.title.includes("Développeuse Full Stack"))!;
-  fireEvent.click(
-    within(route).getByRole("button", {
-      name: `Étape ${
-        Array.from(route.querySelectorAll("ol.career-events > li")).findIndex((li) =>
-          li.textContent?.includes(target.title),
-        ) + 1
-      } : ${target.title}`,
-    }),
-  );
-  const detail = screen.getByRole("region", { name: "Détails de l’étape sélectionnée" });
-  await waitFor(() => assert.ok(detail.textContent?.includes(target.title)));
-  assert.ok(detail.textContent?.includes(target.organization!));
-  assert.ok(detail.textContent?.includes(target.description || "Description non renseignée"));
-  assert.ok(detail.textContent?.includes(`page ${target.sourcePage} · bloc ${target.sourceBlock}`));
-  assert.ok(detail.textContent?.includes(target.evidence));
+  assert.equal(adapted.length, 1);
+  assert.equal(adapted[0].kind, "employment");
+  assert.equal(adapted[0].title, "Développeur Backend");
+  assert.equal(adapted[0].organization, "Acme");
+  assert.equal(adapted[0].start, "2024-01");
+  assert.equal(adapted[0].end, "");
+  assert.equal(adapted[0].ongoing, true);
+  assert.deepEqual(adapted[0].skills, ["Spring Boot"]);
+  assert.equal(adapted[0].evidence?.text, "Développeur Backend");
 });
