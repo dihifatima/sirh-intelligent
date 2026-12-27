@@ -118,7 +118,9 @@ public class ApifyLinkedInClient {
                 if (!items.isArray()) {
                     throw new EnrichmentException("Jeu de données Apify invalide");
                 }
-                return new Result(items, data.path("usageTotalUsd").asDouble(0));
+                JsonNode cost = data.path("usageTotalUsd");
+                double billed = cost.isNumber() ? cost.asDouble() : Double.NaN;
+                return new Result(items, billed);
             }
             if (!"READY".equals(status) && !"RUNNING".equals(status)) {
                 throw new EnrichmentException("Extraction Apify terminée en échec (" + status + ")");

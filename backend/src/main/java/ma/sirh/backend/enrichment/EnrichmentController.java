@@ -63,6 +63,11 @@ public class EnrichmentController {
         }
     }
 
+    @GetMapping("/limits")
+    public Map<String, Integer> limits() {
+        return Map.of("maxProfiles", service.maxProfiles());
+    }
+
     @GetMapping("/runs")
     public List<EnrichmentRunResponse> recent() {
         return service.recent();

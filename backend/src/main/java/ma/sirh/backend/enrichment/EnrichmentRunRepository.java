@@ -50,20 +50,25 @@ class EnrichmentRunRepository {
 
     void complete(
             long id, String status, int found, int imported, int duplicates, int skipped,
-            BigDecimal cost, String error) {
+            BigDecimal cost, String error, int missingIdentity, int missingEmail,
+            int invalid, int failed, int notProcessed) {
         jdbc.update("""
                 UPDATE enrichment_runs
                    SET status=?, found_profiles=?, imported_profiles=?, duplicate_profiles=?,
-                       skipped_profiles=?, cost_usd=?, error=?, finished_at=now()
+                       skipped_profiles=?, cost_usd=?, error=?, finished_at=now(),
+                       missing_identity_profiles=?, missing_email_profiles=?, invalid_profiles=?,
+                       failed_profiles=?, not_processed_profiles=?
                  WHERE id=?
-                """, status, found, imported, duplicates, skipped, cost, error, id);
+                """, status, found, imported, duplicates, skipped, cost, error, missingIdentity, missingEmail, invalid, failed, notProcessed, id);
     }
 
     List<EnrichmentRunResponse> recent() {
         return jdbc.query("""
                 SELECT id, status, provider, search_query, location, requested_profiles,
                        found_profiles, imported_profiles, duplicate_profiles, skipped_profiles,
-                       cost_usd, apify_run_id, error, started_at, finished_at
+                       cost_usd, apify_run_id, error, started_at, finished_at,
+                       missing_identity_profiles, missing_email_profiles, invalid_profiles,
+                       failed_profiles, not_processed_profiles
                   FROM enrichment_runs
                  ORDER BY started_at DESC
                  LIMIT 20
@@ -74,7 +79,9 @@ class EnrichmentRunRepository {
         var rows = jdbc.query("""
                 SELECT id, status, provider, search_query, location, requested_profiles,
                        found_profiles, imported_profiles, duplicate_profiles, skipped_profiles,
-                       cost_usd, apify_run_id, error, started_at, finished_at
+                       cost_usd, apify_run_id, error, started_at, finished_at,
+                       missing_identity_profiles, missing_email_profiles, invalid_profiles,
+                       failed_profiles, not_processed_profiles
                   FROM enrichment_runs
                  WHERE id = ?
                 """, this::mapRow, id);
@@ -97,7 +104,12 @@ class EnrichmentRunRepository {
                 rs.getString("apify_run_id"),
                 rs.getString("error"),
                 rs.getObject("started_at", OffsetDateTime.class),
-                rs.getObject("finished_at", OffsetDateTime.class));
+                rs.getObject("finished_at", OffsetDateTime.class),
+                (Integer) rs.getObject("missing_identity_profiles"),
+                (Integer) rs.getObject("missing_email_profiles"),
+                (Integer) rs.getObject("invalid_profiles"),
+                (Integer) rs.getObject("failed_profiles"),
+                (Integer) rs.getObject("not_processed_profiles"));
     }
 
     void markFailed(long id, String message) {

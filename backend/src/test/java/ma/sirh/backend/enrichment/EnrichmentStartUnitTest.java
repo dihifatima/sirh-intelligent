@@ -34,6 +34,15 @@ class EnrichmentStartUnitTest {
         verifyNoMoreInteractions(runs, apify, ingestor);
     }
 
+    @Test void exposesConfiguredLimitAndHardCap() {
+        assertEquals(20, service().maxProfiles());
+        assertEquals(350, new EnrichmentService(runs, apify, ingestor, 500, 2).maxProfiles());
+        assertThrows(IllegalArgumentException.class, () ->
+                new EnrichmentService(runs, apify, ingestor, 500, 2)
+                        .start(new EnrichmentRequest("java", null, null, 351), "alice"));
+        verifyNoInteractions(runs, apify, ingestor);
+    }
+
     @Test void enforcesDailyQuota() {
         when(runs.countToday()).thenReturn(2);
         EnrichmentService service = service();

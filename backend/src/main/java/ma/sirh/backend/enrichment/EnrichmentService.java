@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class EnrichmentService {
     private static final Logger log = LoggerFactory.getLogger(EnrichmentService.class);
-    static final int HARD_PROFILE_LIMIT = 400;
+    static final int HARD_PROFILE_LIMIT = 350;
     static final int MAX_CONSECUTIVE_FAILURES = 5;
 
     private final EnrichmentRunRepository runs;
@@ -60,7 +60,7 @@ public class EnrichmentService {
         if (title.length() > 120) {
             throw new IllegalArgumentException("Intitulé de poste trop long");
         }
-        int limit = request.maxProfiles() == null ? 10 : request.maxProfiles();
+        int limit = request.maxProfiles() == null ? Math.min(10, maxProfiles) : request.maxProfiles();
         if (limit < 1 || limit > maxProfiles) {
             throw new IllegalArgumentException("Nombre de profils invalide (1 à " + maxProfiles + ")");
         }
@@ -90,7 +90,7 @@ public class EnrichmentService {
             throw new IllegalArgumentException("Ce run n'a pas d'identifiant Apify réutilisable");
         }
         return startReplay(
-                source.apifyRunId(), source.query(), source.location(), source.requestedProfiles(), username);
+                source.apifyRunId(), source.query(), source.location(), Math.min(source.requestedProfiles(), maxProfiles), username);
     }
 
     /** Re-imports profiles from an existing Apify run ID without triggering a new paid scrape. */
@@ -105,7 +105,7 @@ public class EnrichmentService {
     private long startReplay(String apifyRunId, String query, String location, int requestedProfiles, String username) {
         long id = runs.createReplay(apifyRunId, query, location, requestedProfiles, username);
         try {
-            worker.execute(() -> executeReplay(id, apifyRunId));
+            worker.execute(() -> executeReplay(id, apifyRunId, requestedProfiles));
         } catch (RejectedExecutionException busy) {
             runs.markFailed(id, "Un enrichissement est déjà en cours");
             throw new IllegalStateException("Un enrichissement est déjà en cours");
@@ -119,7 +119,9 @@ public class EnrichmentService {
             ApifyLinkedInClient.Start start = apify.start(query, location, title, limit);
             runs.recordApifyRunId(id, start.runId());
             ApifyLinkedInClient.Result result = apify.waitForDataset(start.runId(), start.datasetId());
-            ingestDataset(id, result, BigDecimal.valueOf(result.costUsd()));
+            double billed = result.costUsd();
+            BigDecimal cost = Double.isFinite(billed) && billed >= 0 ? BigDecimal.valueOf(billed) : null;
+            ingestDataset(id, result, cost, limit);
         } catch (EnrichmentException failure) {
             runs.markFailed(id, failure.getMessage());
         } catch (RuntimeException failure) {
@@ -128,11 +130,11 @@ public class EnrichmentService {
         }
     }
 
-    void executeReplay(long id, String apifyRunId) {
+    void executeReplay(long id, String apifyRunId, int limit) {
         runs.markRunning(id);
         try {
             ApifyLinkedInClient.Result result = apify.fetchRunDataset(apifyRunId);
-            ingestDataset(id, result, BigDecimal.ZERO);
+            ingestDataset(id, result, BigDecimal.ZERO, limit);
         } catch (EnrichmentException | IllegalArgumentException failure) {
             runs.markFailed(id, failure.getMessage());
         } catch (RuntimeException failure) {
@@ -141,41 +143,39 @@ public class EnrichmentService {
         }
     }
 
-    private void ingestDataset(long id, ApifyLinkedInClient.Result result, BigDecimal recordedCost) {
+    private void ingestDataset(long id, ApifyLinkedInClient.Result result, BigDecimal recordedCost, int limit) {
         int found = result.items().size();
         runs.recordDataset(id, found, recordedCost);
 
         int imported = 0;
         int duplicates = 0;
-        int skipped = 0;
+        int missingIdentity = 0;
+        int invalid = 0;
         int noEmail = 0;
         int failed = 0;
         int consecutiveFailures = 0;
         boolean aborted = false;
-        String lastError = null;
 
+        int processed = 0;
         for (JsonNode profile : result.items()) {
+            if (processed >= limit) break;
+            processed++;
             try {
                 switch (ingestor.ingest(profile)) {
-                    case IMPORTED -> {
-                        imported++;
-                        consecutiveFailures = 0;
-                    }
+                    case IMPORTED -> imported++;
                     case DUPLICATE -> duplicates++;
-                    case SKIPPED -> skipped++;
-                    case MISSING_EMAIL -> {
-                        noEmail++;
-                        skipped++;
-                    }
+                    case SKIPPED -> missingIdentity++;
+                    case MISSING_EMAIL -> noEmail++;
                 }
+                consecutiveFailures = 0;
             } catch (IllegalArgumentException unexploitable) {
-                log.debug("Skipped unexploitable LinkedIn profile in run {}: {}", id, unexploitable.getMessage());
-                skipped++;
+                log.debug("Skipped unexploitable LinkedIn profile in run {}", id);
+                invalid++;
+                consecutiveFailures = 0;
             } catch (EnrichmentException providerError) {
                 failed++;
                 consecutiveFailures++;
-                lastError = providerError.getMessage();
-                log.warn("LinkedIn V2 ingestion failed in run {}: {}", id, providerError.getMessage());
+                log.warn("LinkedIn V2 ingestion failed in run {}", id);
                 if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
                     aborted = true;
                     break;
@@ -183,8 +183,7 @@ public class EnrichmentService {
             } catch (RuntimeException unexpected) {
                 failed++;
                 consecutiveFailures++;
-                lastError = "Erreur lors de l'enregistrement d'un profil";
-                log.warn("Unexpected error ingesting LinkedIn profile in run {}", id, unexpected);
+                log.warn("Unexpected error ingesting LinkedIn profile in run {}", id);
                 if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
                     aborted = true;
                     break;
@@ -196,14 +195,20 @@ public class EnrichmentService {
         String summaryError = null;
         if (aborted) {
             summaryError = "Arrêt anticipé après " + MAX_CONSECUTIVE_FAILURES
-                    + " échecs consécutifs (" + (lastError != null ? lastError : "service indisponible") + ")";
+                    + " échecs consécutifs";
         } else if (failed > 0) {
-            summaryError = failed + " profil(s) en erreur" + (lastError != null ? " (" + lastError + ")" : "");
+            summaryError = failed + " profil(s) en erreur";
         } else if (found > 0 && imported == 0 && duplicates == 0 && noEmail == found) {
             summaryError = "Aucun profil avec e-mail réel trouvé sur ce lot";
         }
 
-        runs.complete(id, finalStatus, found, imported, duplicates, skipped, recordedCost, summaryError);
+        runs.complete(id, finalStatus, found, imported, duplicates,
+                missingIdentity + noEmail + invalid, recordedCost, summaryError,
+                missingIdentity, noEmail, invalid, failed, found - processed);
+    }
+
+    public int maxProfiles() {
+        return maxProfiles;
     }
 
     public List<EnrichmentRunResponse> recent() {

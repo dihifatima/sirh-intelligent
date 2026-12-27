@@ -12,6 +12,11 @@ export interface EnrichmentRun {
   importedProfiles: number | null;
   duplicateProfiles: number | null;
   skippedProfiles: number | null;
+  missingIdentityProfiles?: number | null;
+  missingEmailProfiles?: number | null;
+  invalidProfiles?: number | null;
+  failedProfiles?: number | null;
+  notProcessedProfiles?: number | null;
   costUsd: number | null;
   apifyRunId: string | null;
   error: string | null;
@@ -97,4 +102,14 @@ export async function listEnrichmentRuns(fetcher: typeof fetch = fetch) {
     throw new CandidateApiError(503, "Enrichissement indisponible.");
   }
   return readJson<EnrichmentRun[]>(response);
+}
+
+export async function getEnrichmentLimits(fetcher: typeof fetch = fetch) {
+  const body = await readJson<{ maxProfiles: number }>(
+    await fetcher("/api/enrichment/limits", { cache: "no-store" }),
+  );
+  if (!Number.isInteger(body.maxProfiles) || body.maxProfiles < 1 || body.maxProfiles > 350) {
+    throw new CandidateApiError(502, "Limite de collecte invalide.");
+  }
+  return body;
 }

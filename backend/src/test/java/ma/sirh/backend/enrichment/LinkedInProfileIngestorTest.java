@@ -23,7 +23,7 @@ class LinkedInProfileIngestorTest {
         assertEquals(LinkedInProfileIngestor.Outcome.SKIPPED, ingestor.ingest(mapper.createObjectNode()));
         assertEquals(LinkedInProfileIngestor.Outcome.MISSING_EMAIL,
                 ingestor.ingest(mapper.createObjectNode().put("id", "profile-one")));
-        verifyNoInteractions(candidates, ai, writer);
+        verifyNoInteractions(ai, writer);
     }
 
     @Test
@@ -33,6 +33,14 @@ class LinkedInProfileIngestorTest {
 
         assertEquals(LinkedInProfileIngestor.Outcome.DUPLICATE, ingestor.ingest(profile));
 
+        verifyNoInteractions(ai, writer);
+    }
+
+    @Test
+    void replayRecognizesExistingProfileEvenWithoutEmailInDataset() {
+        when(candidates.findByProviderProfileId("profile-one")).thenReturn(Optional.of(new Candidate()));
+        assertEquals(LinkedInProfileIngestor.Outcome.DUPLICATE,
+                ingestor.ingest(mapper.createObjectNode().put("id", "profile-one")));
         verifyNoInteractions(ai, writer);
     }
 

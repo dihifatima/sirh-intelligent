@@ -36,21 +36,22 @@ class LinkedInProfileIngestor {
     }
 
     Outcome ingest(JsonNode profile) {
+        if (profile == null || !profile.isObject()) return Outcome.SKIPPED;
         String url = linkedinUrl(profile);
         String urn = text(profile, "id");
         if (urn.isBlank()) urn = url;
         if (urn.isBlank()) return Outcome.SKIPPED;
-
-        String email = extractEmail(profile);
-        if (requireEmail && email.isBlank()) {
-            return Outcome.MISSING_EMAIL;
-        }
 
         String sourceKey = "apify:" + urn;
         String hash = sha256(sourceKey);
         if (candidates.findByProviderProfileId(urn).isPresent()
                 || candidates.findByPdfSha256(hash).isPresent()) {
             return Outcome.DUPLICATE;
+        }
+
+        String email = extractEmail(profile);
+        if (requireEmail && email.isBlank()) {
+            return Outcome.MISSING_EMAIL;
         }
 
         JsonNode v2Document = ai.ingest(profile);

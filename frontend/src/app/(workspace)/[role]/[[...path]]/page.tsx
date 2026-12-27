@@ -51,6 +51,17 @@ export default async function Page({ params, searchParams }: Props) {
   }
   if (path.length > 2 || (path.length === 2 && section !== "talents"))
     notFound();
+  const apiMode = process.env.NEXT_PUBLIC_CANDIDATES_MODE === "api";
+  if (apiMode && (section === "recherches" || section === "collectes")) {
+    redirect(section === "recherches" ? "/app/recherche" : "/app/enrichir");
+  }
+  if (apiMode && section === "recherche" && query.saved !== undefined) {
+    const clean = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (key !== "saved" && typeof value === "string") clean.set(key, value);
+    }
+    redirect(`/app/recherche${clean.size ? `?${clean}` : ""}`);
+  }
   if (!section) return <BusinessDashboard />;
   if (section === "importer-cv")
     return (

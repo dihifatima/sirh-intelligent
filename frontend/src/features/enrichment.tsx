@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -14,6 +14,7 @@ import { ActionLink, Badge, Button } from "@/components/ui";
 import { CandidateApiError } from "@/services/candidates-api";
 import {
   getEnrichmentRun,
+  getEnrichmentLimits,
   listEnrichmentRuns,
   replayApifyRun,
   replayEnrichmentRun,
@@ -52,7 +53,7 @@ const ENRICHMENT_TIPS = [
   "Zéro appel LLM supplémentaire : les profils LinkedIn structurés passent directement dans votre normalisation V2.",
   "Les profils déjà enregistrés sont reconnus automatiquement et jamais importés en doublon.",
   "Seules les coordonnées réelles sont conservées : aucune adresse e-mail ou numéro fictif n’est généré.",
-  "Chaque collecte conserve son identifiant Apify pour pouvoir être rejouée gratuitement à tout moment.",
+  "Le rejeu d’un dataset disponible ne déclenche pas de nouveau scraping ; l’indexation peut utiliser le fournisseur d’embeddings.",
   "Dès l’import terminé, les profils LinkedIn apparaissent dans votre recherche hybride SQL + sémantique.",
 ];
 
@@ -135,13 +136,9 @@ function EnrichmentLiveLoader({ run }: { run: EnrichmentRun }) {
   const stages = [
     {
       id: "connect",
-      label: isReplay ? "Reprise" : "Connexion",
-      headline: isReplay
-        ? "Récupération du dataset Apify existant…"
-        : "Lancement de la collecte LinkedIn…",
-      detail: isReplay
-        ? "Chargement des profils déjà collectés sans nouveau coût de scraping."
-        : "Envoi des critères de recherche au collecteur Apify.",
+      label: "File d’attente",
+      headline: "Collecte en attente…",
+      detail: "Le traitement est dans la file d’attente du serveur.",
     },
     {
       id: "scrape",
@@ -163,30 +160,12 @@ function EnrichmentLiveLoader({ run }: { run: EnrichmentRun }) {
       detail:
         "Conversion déterministe en faits normalisés et calcul des embeddings Qwen 4096-d.",
     },
-    {
-      id: "persist",
-      label: "Enregistrement",
-      headline: "Enregistrement dans votre base de talents…",
-      detail:
-        "Mise à jour des expériences, compétences et provenance LinkedIn.",
-    },
   ];
 
   const elapsedSec = elapsedMs / 1000;
-  let stageIndex = 0;
-  if (run.foundProfiles !== null) {
-    stageIndex = elapsedSec > 18 ? 3 : 2;
-  } else if (run.status === "RUNNING") {
-    stageIndex = isReplay ? (elapsedSec > 5 ? 2 : 1) : elapsedSec > 25 ? 2 : 1;
-  } else {
-    stageIndex = elapsedSec > 2.2 ? 1 : 0;
-  }
-
+  // Only server-confirmed transitions, not elapsed time.
+  const stageIndex = run.status === "QUEUED" ? 0 : run.foundProfiles !== null ? 2 : 1;
   const stage = stages[stageIndex];
-  const progressPct =
-    run.foundProfiles !== null
-      ? Math.min(93, Math.round(68 + 25 * (1 - Math.exp(-Math.max(0, elapsedSec - 6) / 14))))
-      : Math.min(82, Math.round(80 * (1 - Math.exp(-elapsedSec / (isReplay ? 7 : 22))) + 6));
 
   const autoTipStep = Math.floor(elapsedMs / 4200);
   const tipIndex = (run.id + autoTipStep + tipOffset) % ENRICHMENT_TIPS.length;
@@ -195,7 +174,7 @@ function EnrichmentLiveLoader({ run }: { run: EnrichmentRun }) {
   const pills = [
     run.query ? run.query : null,
     run.location ? run.location : null,
-    isReplay ? "Reprise gratuite · 0 $" : `${run.requestedProfiles} profils max`,
+    isReplay ? "Reprise · 0 $ de scraping" : `${run.requestedProfiles} profils max`,
     run.foundProfiles !== null
       ? `${run.foundProfiles} trouvé${run.foundProfiles > 1 ? "s" : ""}`
       : null,
@@ -209,9 +188,7 @@ function EnrichmentLiveLoader({ run }: { run: EnrichmentRun }) {
       aria-label={`${stage.headline} ${stage.detail}`}
     >
       <div className="v2-loader-stage-card">
-        <div className="v2-loader-progress-track" aria-hidden="true">
-          <div className="v2-loader-progress-bar" style={{ width: `${progressPct}%` }} />
-        </div>
+        <progress aria-label="Collecte en cours, progression indéterminée" className="w-full" />
 
         <div className="v2-loader-top">
           <LinkedInCollectorArt />
@@ -317,9 +294,27 @@ function RunMetricsLine({ run }: { run: EnrichmentRun }) {
     run.skippedProfiles !== null && run.skippedProfiles > 0
       ? `${run.skippedProfiles} ignorés`
       : null,
-    run.costUsd !== null ? `${Number(run.costUsd).toFixed(3)} $` : null,
+    run.failedProfiles ? `${run.failedProfiles} en erreur` : null,
+    run.notProcessedProfiles ? `${run.notProcessedProfiles} non traités` : null,
+    run.costUsd !== null ? `Coût réel Apify : ${Number(run.costUsd).toFixed(3)} $`
+      : run.status === "SUCCEEDED" || run.status === "FAILED" ? "Coût Apify non communiqué" : null,
   ].filter(Boolean);
-  return <p className="v2-enrich-metrics">{parts.join(" · ")}</p>;
+  const reasons = [
+    run.missingIdentityProfiles ? `${run.missingIdentityProfiles} sans identifiant` : null,
+    run.missingEmailProfiles ? `${run.missingEmailProfiles} sans e-mail requis` : null,
+    run.invalidProfiles ? `${run.invalidProfiles} sans contenu exploitable` : null,
+  ].filter(Boolean);
+  return (
+    <>
+      <p className="v2-enrich-metrics">{parts.join(" · ")}</p>
+      {reasons.length > 0 && (
+        <p className="v2-enrich-metrics">Motifs des profils ignorés : {reasons.join(" · ")}</p>
+      )}
+      {(run.skippedProfiles ?? 0) > 0 && run.missingIdentityProfiles == null && (
+        <p className="v2-enrich-metrics">Motifs non enregistrés pour cette collecte historique.</p>
+      )}
+    </>
+  );
 }
 
 export function EnrichmentPage() {
@@ -327,18 +322,38 @@ export function EnrichmentPage() {
   const [location, setLocation] = useState("");
   const [currentJobTitle, setCurrentJobTitle] = useState("");
   const [maxProfiles, setMaxProfiles] = useState(25);
+  const [profileLimit, setProfileLimit] = useState<number | null>(null);
+  const [limitsError, setLimitsError] = useState(false);
+  const [limitsRetry, setLimitsRetry] = useState(0);
   const [replayIdInput, setReplayIdInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [run, setRun] = useState<EnrichmentRun | null>(null);
   const [history, setHistory] = useState<EnrichmentRun[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
-  const pollingRunId = useRef<number | null>(null);
+  const [trackingId, setTrackingId] = useState<number | null>(null);
+  const [historyError, setHistoryError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getEnrichmentLimits()
+      .then(({ maxProfiles: limit }) => {
+        if (!active) return;
+        setProfileLimit(limit);
+        setMaxProfiles((value) => Math.min(value, limit));
+        setLimitsError(false);
+      })
+      .catch(() => { if (active) setLimitsError(true); });
+    return () => { active = false; };
+  }, [limitsRetry]);
 
   const loadHistory = useCallback(() => {
     listEnrichmentRuns()
-      .then((items) => setHistory(items))
-      .catch(() => setHistory([]))
+      .then((items) => {
+        setHistory(items);
+        setHistoryError(false);
+      })
+      .catch(() => setHistoryError(true))
       .finally(() => setLoadingHistory(false));
   }, []);
 
@@ -347,30 +362,43 @@ export function EnrichmentPage() {
   }, [loadHistory]);
 
   useEffect(() => {
-    if (!pollingRunId.current) return;
-    const id = pollingRunId.current;
-    const timer = setInterval(() => {
-      getEnrichmentRun(id)
-        .then((value) => {
-          setRun(value);
-          if (value.status === "SUCCEEDED" || value.status === "FAILED") {
-            clearInterval(timer);
-            pollingRunId.current = null;
-            setBusy(false);
-            loadHistory();
-          }
-        })
-        .catch(() => {
-          clearInterval(timer);
-          pollingRunId.current = null;
+    if (trackingId === null) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function poll() {
+      try {
+        const value = await getEnrichmentRun(trackingId!);
+        if (!active) return;
+        setRun(value);
+        if (value.status === "SUCCEEDED" || value.status === "FAILED") {
+          setTrackingId(null);
           setBusy(false);
-        });
-    }, 3500);
-    return () => clearInterval(timer);
-  }, [run, loadHistory]);
+          loadHistory();
+        } else {
+          timer = setTimeout(poll, 3500);
+        }
+      } catch {
+        if (!active) return;
+        setTrackingId(null);
+        setError("Suivi interrompu. La collecte peut être encore en cours. Reprenez son suivi sans lancer une nouvelle collecte.");
+      }
+    }
+    void poll();
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [trackingId, loadHistory]);
+
+  function resumeTracking(source: EnrichmentRun) {
+    setError("");
+    setBusy(true);
+    setRun(source);
+    setTrackingId(source.id);
+  }
 
   function beginTracking(runId: number, seed: Partial<EnrichmentRun>) {
-    pollingRunId.current = runId;
+    setTrackingId(runId);
     setRun({
       id: runId,
       status: "QUEUED",
@@ -392,6 +420,7 @@ export function EnrichmentPage() {
 
   async function handleStart(event: React.FormEvent) {
     event.preventDefault();
+    if (busy || !validProfiles || !query.trim()) return;
     setError("");
     setRun(null);
     setBusy(true);
@@ -440,7 +469,7 @@ export function EnrichmentPage() {
   async function handleReplayByApifyId(event: React.FormEvent) {
     event.preventDefault();
     const clean = replayIdInput.trim();
-    if (!clean) return;
+    if (busy || !/^[A-Za-z0-9_-]{4,64}$/.test(clean)) return;
     setError("");
     setRun(null);
     setBusy(true);
@@ -460,8 +489,11 @@ export function EnrichmentPage() {
     }
   }
 
-  const safeProfiles = Math.max(1, Math.min(350, Number.isFinite(maxProfiles) ? maxProfiles : 1));
-  const estimatedCost = (Math.ceil(safeProfiles / 25) * 0.1 + safeProfiles * 0.01).toFixed(2);
+  const validProfiles = profileLimit !== null && Number.isInteger(maxProfiles)
+    && maxProfiles >= 1 && maxProfiles <= profileLimit;
+  const estimatedCost = validProfiles
+    ? (Math.ceil(maxProfiles / 25) * 0.1 + maxProfiles * 0.01).toFixed(2)
+    : null;
   const isRunning = run !== null && (run.status === "QUEUED" || run.status === "RUNNING");
 
   return (
@@ -518,20 +550,30 @@ export function EnrichmentPage() {
             </label>
 
             <label className="v2-enrich-field v2-enrich-field-compact">
-              <span>Profils (1 à 350)</span>
+              <span>Profils (1 à {profileLimit ?? "…"})</span>
               <input
                 type="number"
                 min={1}
-                max={350}
-                value={maxProfiles}
-                onChange={(event) => setMaxProfiles(Number(event.target.value))}
-                disabled={busy}
+                max={profileLimit ?? 350}
+                step={1}
+                required
+                value={Number.isFinite(maxProfiles) ? maxProfiles : ""}
+                onChange={(event) => setMaxProfiles(event.target.valueAsNumber)}
+                disabled={busy || profileLimit === null}
               />
             </label>
           </div>
 
+          {limitsError && (
+            <div role="alert">
+              Limite de collecte indisponible.
+              <Button type="button" variant="secondary" onClick={() => setLimitsRetry((value) => value + 1)}>
+                Réessayer
+              </Button>
+            </div>
+          )}
           <p className="v2-enrich-note">
-            Coût estimé : <strong>{estimatedCost} $</strong> (0,10 $ / page de 25 résultats + 0,01 $
+            Coût estimé : <strong>{estimatedCost === null ? "—" : `${estimatedCost} $`}</strong> (0,10 $ / page de 25 résultats + 0,01 $
             / profil, recherche d’e-mail incluse). Seules les coordonnées réelles sont conservées ;
             aucune donnée fictive n’est générée.
           </p>
@@ -540,7 +582,7 @@ export function EnrichmentPage() {
             <ActionLink href="/app/talents" variant="secondary">
               Voir les talents
             </ActionLink>
-            <Button type="submit" busy={busy} disabled={busy || !query.trim()}>
+            <Button type="submit" busy={busy} disabled={busy || !query.trim() || !validProfiles}>
               {busy ? "Collecte en cours…" : "Lancer la collecte"}
               {!busy && <ArrowRight size={15} aria-hidden="true" />}
             </Button>
@@ -561,14 +603,19 @@ export function EnrichmentPage() {
               disabled={busy}
               aria-label="Identifiant de run Apify"
             />
-            <Button type="submit" variant="secondary" disabled={busy || !replayIdInput.trim()}>
+            <Button type="submit" variant="secondary" disabled={busy || !/^[A-Za-z0-9_-]{4,64}$/.test(replayIdInput.trim())}>
               <RotateCcw size={14} aria-hidden="true" />
               Réimporter ce dataset
             </Button>
           </form>
         </details>
 
-        {run && isRunning && <EnrichmentLiveLoader run={run} />}
+        {run && isRunning && trackingId !== null && <EnrichmentLiveLoader run={run} />}
+        {run && isRunning && trackingId === null && (
+          <Button type="button" variant="secondary" onClick={() => resumeTracking(run)}>
+            Reprendre le suivi
+          </Button>
+        )}
 
         {run && !isRunning && (
           <div className="v2-enrich-active v2-enrich-finished" role="status">
@@ -628,6 +675,8 @@ export function EnrichmentPage() {
             <div className="v2-skel v2-enrich-skel-row" />
             <div className="v2-skel v2-enrich-skel-row" />
           </div>
+        ) : historyError ? (
+          <p role="alert">Historique indisponible. Actualisez pour réessayer.</p>
         ) : history.length === 0 ? (
           <p className="v2-enrich-empty">
             Aucune collecte enregistrée pour le moment. Lancez une recherche ci-dessus ou rejouez un
@@ -655,7 +704,13 @@ export function EnrichmentPage() {
                 </div>
                 <div className="v2-enrich-list-side">
                   <span className="v2-enrich-date">{formatRunDate(item.startedAt)}</span>
-                  {item.apifyRunId && (
+                  {(item.status === "QUEUED" || item.status === "RUNNING") && (
+                    <button type="button" className="v2-enrich-replay-btn" disabled={busy}
+                      onClick={() => resumeTracking(item)}>
+                      Suivre
+                    </button>
+                  )}
+                  {item.apifyRunId && (item.status === "SUCCEEDED" || item.status === "FAILED") && (
                     <button
                       type="button"
                       className="v2-enrich-replay-btn"
