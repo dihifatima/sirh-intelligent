@@ -192,8 +192,35 @@ export function ApiTalentsPage() {
   const [query, setQuery] = useState("");
   const [city, setCity] = useState("");
   const [details, setDetails] = useState<Record<number, DirectoryDetail>>({});
+  const [contextReady, setContextReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    let stored: { page?: unknown; query?: unknown; city?: unknown } | null = null;
+    try {
+      stored = JSON.parse(window.sessionStorage.getItem("talents-context") || "null");
+    } catch {
+      // Storage may be unavailable; start with the default view.
+    }
+    queueMicrotask(() => {
+      if (!active) return;
+      if (typeof stored?.page === "number" && Number.isSafeInteger(stored.page) && stored.page >= 0) setPage(stored.page);
+      if (typeof stored?.query === "string") setQuery(stored.query);
+      if (typeof stored?.city === "string") setCity(stored.city);
+      setContextReady(true);
+    });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!contextReady) return;
+    try {
+      window.sessionStorage.setItem("talents-context", JSON.stringify({ page, query, city }));
+    } catch {
+      // Keep the current view usable if storage is blocked.
+    }
+  }, [contextReady, page, query, city]);
 
   useEffect(() => {
+    if (!contextReady) return;
     let active = true;
     getCandidates(page)
       .then((value) => {
@@ -241,7 +268,7 @@ export function ApiTalentsPage() {
     return () => {
       active = false;
     };
-  }, [page, retry]);
+  }, [page, retry, contextReady]);
 
   const pageCandidates = data?.content ?? [];
   const cities = [

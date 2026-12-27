@@ -26,7 +26,8 @@ import type { Availability, Candidate } from "@/lib/types";
 import { parseSkills, today } from "@/lib/utils";
 import { cities } from "@/services/matching";
 import { readCV, saveCV, validatePDF } from "@/services/cv-storage";
-import { simulateDelay, simulateExtraction } from "@/services/mock";
+import { isReadablePDF } from "@/services/pdf-structure";
+import { simulateExtraction } from "@/services/mock";
 import {
   createPublicDraft,
   upsertPublicProfile,
@@ -328,6 +329,14 @@ export function CVPage({
   const [edited, setEdited] = useState(false);
   const uploadStarted = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const uploadPending = useRef(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const [errorVersion, setErrorVersion] = useState(0);
+  useEffect(() => {
+    if (!error) return;
+    errorRef.current?.focus({ preventScroll: true });
+    errorRef.current?.scrollIntoView?.({ block: "center" });
+  }, [error, errorVersion]);
   useEffect(() => {
     if (publicDeposit) return;
     let active = true;
@@ -355,29 +364,37 @@ export function CVPage({
     [url],
   );
   async function upload(next: File) {
-    if (stage === "extracting" || saving) return;
-    setError("");
-    let invalid: string | null;
-    try {
-      invalid = await validatePDF(next);
-    } catch {
-      setError(
-        "Ce fichier ne peut pas être lu. Sélectionnez un PDF accessible sur votre ordinateur.",
-      );
-      return;
-    }
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-    setFile(next);
+    if (uploadPending.current || stage === "extracting" || saving) return;
+    uploadPending.current = true;
     uploadStarted.current = true;
-    setEdited(false);
-    setUrl(URL.createObjectURL(next));
+    setError("");
+    setFile(null);
+    setDraft(null);
+    setUrl(null);
     setStage("extracting");
-    await simulateDelay(300);
-    setDraft(simulateExtraction(profile));
-    setStage("review");
+    try {
+      const invalid = await validatePDF(next);
+      if (invalid) {
+        setError(invalid);
+        setStage("idle");
+        return;
+      }
+      if (!(await isReadablePDF(next))) {
+        setError("Ce PDF est illisible ou corrompu.");
+        setStage("idle");
+        return;
+      }
+      setFile(next);
+      setEdited(false);
+      setUrl(URL.createObjectURL(next));
+      setDraft(simulateExtraction(profile));
+      setStage("review");
+    } catch {
+      setError("Ce fichier ne peut pas \u00eatre lu. S\u00e9lectionnez un PDF accessible sur votre ordinateur.");
+      setStage("idle");
+    } finally {
+      uploadPending.current = false;
+    }
   }
   async function validate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -424,6 +441,7 @@ export function CVPage({
       onValidated?.(validated.id);
       toast("CV enregistré et informations validées. Votre profil est à jour.");
     } catch (cause) {
+      setErrorVersion((version) => version + 1);
       setError(
         cause instanceof Error
           ? cause.message
@@ -474,7 +492,7 @@ export function CVPage({
         </div>
       </div>
       {error && (
-        <div role="alert" className="alert alert-error">
+        <div ref={errorRef} tabIndex={-1} role="alert" className="alert alert-error">
           {error}
         </div>
       )}

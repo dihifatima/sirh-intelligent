@@ -1,3 +1,4 @@
+import { validPDF } from "./helpers/valid-pdf";
 import "./setup-dom";
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
@@ -255,9 +256,7 @@ test("CV : rejet du format, simulation, correction, validation et conservation d
   fireEvent.change(input, {
     target: {
       files: [
-        new File(["%PDF-1.4\nDocument fictif de test"], "cv-test.pdf", {
-          type: "application/pdf",
-        }),
+        await validPDF("cv-test.pdf"),
       ],
     },
   });
@@ -349,7 +348,7 @@ test("V2 : correction complète du profil, dépôt CV prérempli et identité pa
   fireEvent.change(screen.getByLabelText("Choisir un CV PDF"), {
     target: {
       files: [
-        new File(["%PDF-1.4\nCV V2"], "cv-v2.pdf", { type: "application/pdf" }),
+        await validPDF("cv-v2.pdf"),
       ],
     },
   });

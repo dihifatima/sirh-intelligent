@@ -1,3 +1,4 @@
+import { validPDF } from "./helpers/valid-pdf";
 import "./setup-dom";
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
@@ -89,9 +90,7 @@ test("B : dépôt sans session, correction, PDF associé, confirmation, persista
   fireEvent.change(screen.getByLabelText("Choisir un CV PDF"), {
     target: {
       files: [
-        new File(["%PDF-1.4\nFichier fictif"], "cv-public-test.pdf", {
-          type: "application/pdf",
-        }),
+        await validPDF("cv-public-test.pdf"),
       ],
     },
   });
